@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+
+# Django
+db.sqlite3
+/media/
+/staticfiles/
+
+# Docker
+.env
+docker-compose.override.yml

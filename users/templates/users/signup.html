@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up{% endblock %}
+
+{% block navbar %}{% endblock %} 
+
+{% block content %}
+<div class="min-h-screen bg-base-200 flex items-center justify-center">
+    <div class="card w-96 bg-base-100 shadow-xl">
+        <div class="card-body">
+
+            <form method="POST">
+                <header class="font-bold text-xl text-center mb-6">
+                    Create an Account
+                </header>
+        
+                <div class="form-control mb-6">
+                    <input type="email" placeholder="Email" class="input input-bordered" />
+                </div>
+                <div class="form-control mb-6">
+                    <input type="password" placeholder="Password" class="input input-bordered" />
+                </div>
+                <div class="form-control">
+                    <input type="password" placeholder="Confirm Password" class="input input-bordered" />
+                </div>
+        
+                <div class="form-control mt-6">
+                    <a href="home.htm" type="submit" class="btn btn-primary">Sign Up</a>
+                </div>
+        
+                <p class="text-sm mt-6 text-center">
+                    Already have an account? <a href="login.html" class="text-blue-500">Login</a>
+                </p>
+            </form>
+        
+            <div class="divider">OR</div>
+        
+            <div class="flex flex-col gap-2 mb-4">
+                <button class="btn btn-outline gap-2">
+                    <i class="fab fa-google text-red-500"></i> Sign In with Google
+                </button>
+                <button class="btn btn-outline gap-2">
+                    <i class="fab fa-facebook text-blue-600"></i> Sign In with Facebook
+                </button>
+                <button class="btn btn-outline gap-2">
+                    <i class="fab fa-twitter text-blue-400"></i> Sign In with Twitter
+                </button>
+            </div>
+        
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %} 
