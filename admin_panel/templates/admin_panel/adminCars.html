@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Bookings{% endblock %}
+
+{% block navbar %}
+    {% include "partials/_admin-nav.html" %}
+{% endblock %} 
+
+{% block content %}
+{% load static %}
+
+ <!-- Main Content -->
+ <div class="pt-20 px-8">
+    <div class="flex justify-between items-center mb-[20px] mt-[20px]">
+        <h1 class="text-[30px] font-bold">Manage Cars</h1>
+        <button class="btn btn-primary"><i class="fas fa-plus mr-2"></i>Add New Car</button>
+    </div>
+
+    <!-- Car List Table -->
+    <div class="shadow-xl overflow-x-auto">
+        <table class="table w-full">
+            <thead>
+                <tr>
+                    <th>Image</th>
+                    <th>Car Name</th>
+                    <th>Brand</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Price/Day</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><img src="{% static 'rentals/img/toyota-vios.png' %}" alt="Car" class="w-[80px] h-16 object-cover"></td>
+                    <td>Toyota Vios</td>
+                    <td>Toyota</td>
+                    <td>Automatic</td>
+                    <td>Sedan</td>
+                    <td>₱2000</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-error"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+
+

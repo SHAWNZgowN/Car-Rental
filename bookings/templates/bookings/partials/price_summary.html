@@ -1,0 +1,55 @@
+<div class="flex flex-col md:flex-row gap-6 mt-6">
+    <!-- Price Breakdown Card -->
+    {% csrf_token %}
+    <div class="card bg-base-100 shadow-xl flex-1">
+        <div class="card-body">
+            <h2 class="card-title text-2xl mb-4">Price Breakdown</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span>Daily Rate:</span>
+                    <span>₱{{ car.price }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Rental Period:</span>
+                    <span>x{{ number_of_days }}</span>
+                </div>
+                <div class="divider"></div>
+                <div class="flex justify-between text-xl font-bold">
+                    <span>Total:</span>
+                    <span>₱{{ total_price }}</span>
+                </div>
+                
+                <!-- Hidden Inputs for Price Breakdown -->
+                <input type="hidden" name="daily_rate" value="{{ car.price }}">
+                <input type="hidden" name="total_price" value="{{ total_price }}">
+                <input type="hidden" name="number_of_days" value="{{ number_of_days }}">
+            </div>
+        </div>
+    </div>
+
+    <!-- Grand Total Card -->
+    <div class="card bg-base-100 shadow-xl flex-1">
+        <div class="card-body">
+            <h2 class="card-title text-2xl mb-4">Grand Total</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span>Total:</span>
+                    <span>₱{{ total_price }}</span>
+                </div>
+                <div class="flex justify-between text-red-600">
+                    <span>Online Payment Fee (2.6%):</span>
+                    <span>₱{{ convenience_fee|default:0 }}</span>
+                </div>
+                <div class="divider"></div>
+                <div class="flex justify-between text-xl font-bold">
+                    <span>Grand Total:</span>
+                    <span>₱{{ grand_total }}</span>
+                </div>
+                
+                <!-- Hidden Inputs for Grand Total -->
+                <input type="hidden" name="convenience_fee" value="{{ convenience_fee|default:0 }}">
+                <input type="hidden" name="grand_total" value="{{ grand_total }}">
+            </div>
+        </div>
+    </div>
+</div>

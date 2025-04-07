@@ -1,0 +1,131 @@
+<div id="step-1" x-data="{ loading: false, cardHeight: 0 }">
+    <!-- Normal Card (Hidden when loading) -->
+    <div
+        x-show="!loading"
+        x-ref="cardBody"
+        x-init="cardHeight = $refs.cardBody.offsetHeight"
+        class="card bg-base-100 shadow-xl overflow-hidden border border-gray-100"
+    >
+        <div class="bg-gradient-to-r from-blue-500 to-blue-600 p-6 text-white">
+            <h2 class="text-2xl font-bold flex items-center gap-3">
+                <i class="fas fa-calendar-check"></i>
+                <span>Booking Details</span>
+            </h2>
+            <p class="text-blue-100 mt-1">Please fill in your rental preferences</p>
+        </div>
+        
+        <div class="card-body p-6">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Date Section -->
+                <div class="space-y-5">
+                    <h3 class="font-medium text-gray-700 flex items-center gap-2 pb-2 border-b border-gray-100">
+                        <i class="fas fa-calendar-alt text-blue-500"></i>
+                        <span>Rental Period</span>
+                    </h3>
+                    
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-medium text-gray-600">Pick-up Date</span>
+                        </label>
+                        <div class="relative">
+                            <i class="fas fa-calendar-day absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="date" name="pickup_date" class="input input-bordered pl-12 w-full focus:border-blue-500" required />
+                        </div>
+                    </div>
+                    
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-medium text-gray-600">Return Date</span>
+                        </label>
+                        <div class="relative">
+                            <i class="fas fa-calendar-check absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="date" name="return_date" class="input input-bordered pl-12 w-full focus:border-blue-500" required />
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Time Section -->
+                <div class="space-y-5">
+                    <h3 class="font-medium text-gray-700 flex items-center gap-2 pb-2 border-b border-gray-100">
+                        <i class="fas fa-clock text-blue-500"></i>
+                        <span>Time Details</span>
+                    </h3>
+                    
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-medium text-gray-600">Pick-up Time</span>
+                        </label>
+                        <div class="relative">
+                            <i class="fas fa-hourglass-start absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="time" name="pickup_time" class="input input-bordered pl-12 w-full focus:border-blue-500" required />
+                        </div>
+                    </div>
+                    
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-medium text-gray-600">Return Time</span>
+                        </label>
+                        <div class="relative">
+                            <i class="fas fa-hourglass-end absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="time" name="return_time" class="input input-bordered pl-12 w-full focus:border-blue-500" required />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Location & Payment Section -->
+            <div class="divider my-6"></div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-medium text-gray-600">Pickup Location</span>
+                    </label>
+                    <div class="relative">
+                        <i class="fas fa-map-marker-alt absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" name="pickup_location" class="input input-bordered pl-12 w-full focus:border-blue-500" required />
+                    </div>
+                </div>
+                
+                <!-- Payment Method -->
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-medium text-gray-600">Payment Method</span>
+                    </label>
+                    <div class="relative">
+                        <i class="fas fa-credit-card absolute left-4 top-3.5 text-gray-400"></i>
+                        <select name="payment_method" class="select select-bordered pl-12 w-full focus:border-blue-500" required>
+                            <option value="" disabled selected>Select Payment Method</option>
+                            <option value="pay on pick-up">Pay on Pick-up</option>
+                            <option value="online payment">GCash Payment</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Next Button -->
+            <div class="card-actions justify-end mt-8">
+                <button
+                    type="button"
+                    class="btn btn-primary gap-2 px-6 hover:bg-blue-600 transition-colors duration-300"
+                    hx-post="{% url 'booking_step_1' %}"
+                    hx-target="#booking-form"
+                    hx-swap="innerHTML"
+                    @click="loading = true"
+                    :disabled="loading"
+                >
+                    <span>Continue</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Skeleton Loader (Dynamically Matching Card Size) -->
+    <div
+        x-show="loading"
+        class="skeleton w-full rounded-lg"
+        :style="'height:' + cardHeight + 'px'"
+    ></div>
+</div>

@@ -1,0 +1,37 @@
+
+
+<!-- Navbar (Sticky & Centered) -->
+<div class="navbar bg-white shadow-md fixed top-0 w-full z-50 flex items-center">
+    <!-- Left Section (Logo) -->
+    <div class="flex-1 flex justify-start ml-[50px]">
+        <a class="btn btn-ghost text-[40px] font-bold text-blue-700">LCR</a>
+    </div>
+
+    <!-- Center Section (Nav Menu) -->
+    <div class="flex justify-center mt-[8px]">
+        <ul class="menu menu-horizontal text-[20px] font-medium gap-[50px]">
+            <li><a href="{% url 'adminReport' %}">REPORTS</a></li>
+            <li><a href="{% url 'adminCars' %}">CARS</a></li>
+            <li><a href="{% url 'adminBookings' %}">BOOKINGS</a></li>
+        </ul>
+    </div>
+
+    <!-- Right Section (Search & Profile) -->
+    <div class="flex-1 flex justify-end mr-[50px] gap-4 mt-[8px]">
+        <div class="form-control">
+            <input type="text" placeholder="Search" class="input input-bordered h-9 bg-gray-50 md:w-auto" />
+        </div>
+        <div class="dropdown dropdown-end">
+            <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar">
+                <div class="w-10 rounded-full">
+                    <img alt="Profile" src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp" />
+                </div>
+            </div>
+            <ul tabindex="0" class="menu menu-sm dropdown-content bg-white rounded-box z-[1] mt-3 w-52 p-2 shadow-lg">
+                <li><a class="text-gray-700">Profile<span class="badge badge-primary ml-2">New</span></a></li>
+                <li><a class="text-gray-700">Settings</a></li>
+                <li><a href="{% url 'adminLogin' %}" class="text-gray-700">Logout</a></li>
+            </ul>
+        </div>
+    </div>
+</div>

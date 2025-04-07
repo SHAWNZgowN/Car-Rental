@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Bookings{% endblock %}
+
+{% block navbar %}
+    {% include "partials/_admin-nav.html" %}
+{% endblock %} 
+
+{% block content %}
+{% load static %}
+
+<main class="container mx-auto pt-24 px-4">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Admin Bookings</h1>
+    <div class="overflow-x-auto bg-white shadow-md rounded-lg p-6">
+        <table class="table w-full">
+            <thead>
+                <tr class="text-black">
+                    <th><input type="checkbox" id="selectAll" class="checkbox"></th>
+                    <th>Customer</th>
+                    <th>Car</th>
+                    <th>Pick-up Date</th>
+                    <th>Return Date</th>
+                    <th>Contact</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input type="checkbox" class="checkbox booking-checkbox"></td>
+                    <td>John Doe</td>
+                    <td>Toyota Vios</td>
+                    <td>2024-12-10</td>
+                    <td>2024-12-15</td>
+                    <td>0912345678</td>
+                    <td><span class="badge badge-warning">Pending</span></td>
+                </tr>
+                <tr>
+                    <td><input type="checkbox" class="checkbox booking-checkbox"></td>
+                    <td>Jane Smith</td>
+                    <td>Honda Civic</td>
+                    <td>2024-12-12</td>
+                    <td>2024-12-18</td>
+                    <td>0912345678</td>
+                    <td><span class="badge badge-warning">Pending</span></td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="mt-6 flex justify-end">
+            <button class="btn btn-primary mr-[10px]">Approve</button>
+            <button class="btn btn-error">Decline</button>
+        </div>
+    </div>
+</main>
+
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+

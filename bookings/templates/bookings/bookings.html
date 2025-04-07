@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Vehicle Booking{% endblock %}
+{% block content %}
+{% load static %}
+<main class="container mx-auto pt-24 px-4 pb-16 max-w-6xl">
+    
+    <!-- Selected Car Details -->
+    <div id="selected-car-details" class="card lg:card-side bg-base-100 shadow-xl mb-10 overflow-hidden border border-base-200 hover:shadow-2xl transition-all duration-300">
+        <!-- Car Image with Overlay -->
+        <figure class="lg:w-2/5 relative group">
+            <img src="{{ car.image.url }}" alt="{{ car.name }}" class="object-cover h-full w-full aspect-auto group-hover:scale-105 transition-transform duration-500" />
+            <div class="absolute inset-0 bg-gradient-to-t from-base-300/70 to-transparent flex items-end p-4 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300">
+                <div class="badge badge-primary">{{ car.get_category_display }}</div>
+            </div>
+        </figure>
+        
+        <div class="card-body lg:w-3/5 relative">
+            <!-- Car Name and Rate -->
+            <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+                <h2 class="card-title text-2xl md:text-3xl font-bold text-base-content flex items-center gap-2">
+                    {{ car.name }}
+                </h2>
+                <div class="flex items-center">
+                    <p class="text-3xl font-bold text-primary">₱{{ car.price }}</p>
+                    <span class="text-sm text-base-content/70 ml-1">/day</span>
+                </div>
+            </div>
+            
+            <!-- Car Features -->
+            <div class="divider my-2"></div>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 mt-2">
+                <div class="flex items-center gap-3">
+                    <div class="bg-primary/10 p-2 rounded-lg">
+                        <i class="fa-solid fa-car text-primary"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-base-content/60">Brand</p>
+                        <p class="font-semibold">{{ car.get_brand_display }}</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <div class="bg-primary/10 p-2 rounded-lg">
+                        <i class="fa-solid fa-gas-pump text-primary"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-base-content/60">Fuel</p>
+                        <p class="font-semibold">{{ car.get_fuel_type_display }}</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <div class="bg-primary/10 p-2 rounded-lg">
+                        <i class="fa-solid fa-gear text-primary"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-base-content/60">Transmission</p>
+                        <p class="font-semibold">{{ car.get_transmission_display }}</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <div class="bg-primary/10 p-2 rounded-lg">
+                        <i class="fa-solid fa-tag text-primary"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-base-content/60">Category</p>
+                        <p class="font-semibold">{{ car.get_category_display }}</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <div class="bg-primary/10 p-2 rounded-lg">
+                        <i class="fa-solid fa-road text-primary"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-base-content/60">Mileage</p>
+                        <p class="font-semibold">{{ car.mileage }} km</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <div class="bg-primary/10 p-2 rounded-lg">
+                        <i class="fa-solid fa-user-group text-primary"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-base-content/60">Seats</p>
+                        <p class="font-semibold">{{ car.seats }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Booking Process Steps -->
+    <div class="mb-8">
+        <ul class="steps steps-horizontal w-full">
+            <li class="step step-primary">Select Vehicle</li>
+            <li class="step step-primary">Booking Details</li>
+            <li class="step">Personal Info</li>
+            <li class="step">Confirmation</li>
+        </ul>
+    </div>
+    
+    <!-- Booking Form -->  
+    <form
+        id="booking-form"
+        class="mb-4"
+        method="POST"
+        action="{% url 'submit_booking' car_id=car.id %}"
+        enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="car_id" value="{{ car.id }}">
+        {% include "bookings/partials/booking_step_1.html" %}
+    </form>
+
+        {% comment %}
+            <!-- Features Section -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
+                <div class="card bg-base-100 border border-base-200 shadow-md hover:shadow-lg transition-shadow">
+                    <div class="card-body items-center text-center">
+                        <div class="text-3xl text-primary mb-3">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <h3 class="card-title">Insurance Included</h3>
+                        <p class="text-base-content/70 text-sm">Full coverage insurance included with all bookings</p>
+                    </div>
+                </div>
+                
+                <div class="card bg-base-100 border border-base-200 shadow-md hover:shadow-lg transition-shadow">
+                    <div class="card-body items-center text-center">
+                        <div class="text-3xl text-primary mb-3">
+                            <i class="fa-solid fa-clock"></i>
+                        </div>
+                        <h3 class="card-title">24/7 Support</h3>
+                        <p class="text-base-content/70 text-sm">Our customer service team is available around the clock</p>
+                    </div>
+                </div>
+                
+                <div class="card bg-base-100 border border-base-200 shadow-md hover:shadow-lg transition-shadow">
+                    <div class="card-body items-center text-center">
+                        <div class="text-3xl text-primary mb-3">
+                            <i class="fa-solid fa-credit-card"></i>
+                        </div>
+                        <h3 class="card-title">Secure Payment</h3>
+                        <p class="text-base-content/70 text-sm">Multiple payment options with secure processing</p>
+                    </div>
+                </div>
+            </div>
+        {% endcomment %}
+</main>
+{% endblock %}

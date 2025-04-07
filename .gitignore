@@ -12,4 +12,5 @@ db.sqlite3
 
 # Docker
 .env
-docker-compose.override.yml
+
+.qodo

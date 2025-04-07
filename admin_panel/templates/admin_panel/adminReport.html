@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Bookings{% endblock %}
+
+{% block navbar %}
+    {% include "partials/_admin-nav.html" %}
+{% endblock %} 
+
+{% block content %}
+
+{% load static %}
+
+<main class="container mx-auto pt-24 px-6">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Admin Reports</h1>
+    
+    <!-- Total Sales Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="stats shadow-lg bg-white p-6 rounded-lg">
+            <div class="stat">
+                <div class="stat-title text-gray-500">Total Sales This Year</div>
+                <div class="stat-value text-blue-700">₱2000</div>
+            </div>
+        </div>
+        <div class="stats shadow-lg bg-white p-6 rounded-lg">
+            <div class="stat">
+                <div class="stat-title text-gray-500">Total Sales This Month</div>
+                <div class="stat-value text-blue-700">₱2000</div>
+            </div>
+        </div>
+        <div class="stats shadow-lg bg-white p-6 rounded-lg">
+            <div class="stat">
+                <div class="stat-title text-gray-500">Total Bookings</div>
+                <div class="stat-value text-blue-700">1</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reports Table -->
+    <div class="overflow-x-auto bg-base-100 shadow-md rounded-lg p-6">
+        <table class="table w-full" id="reportTable">
+            <thead>
+                <tr class="text-gray-700">
+                    <th>Booking ID</th>
+                    <th>Customer</th>
+                    <th>Car</th>
+                    <th>Total Price</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>#1001</td>
+                    <td>John Doe</td>
+                    <td>Toyota Vios</td>
+                    <td>₱6000</td>
+                    <td><span class="badge badge-success">Paid</span></td>
+                </tr>
+                <tr>
+                    <td>#1002</td>
+                    <td>Jane Smith</td>
+                    <td>Honda Civic</td>
+                    <td>₱8000</td>
+                    <td><span class="badge badge-error">Unpaid</span></td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="mt-6 flex justify-end">
+            <button class="btn btn-primary" onclick="exportTableToExcel('reportTable', 'admin_reports')">
+                <i class="fas fa-file-export mr-2"></i>Export to Excel
+            </button>
+        </div>
+    </div>
+</main>
+
+{% endblock %}
+
+{% block footer %}{% endblock %}

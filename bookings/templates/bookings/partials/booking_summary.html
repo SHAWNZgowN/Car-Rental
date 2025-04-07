@@ -1,0 +1,253 @@
+<div id="booking-summary" x-data="{ loading: false, cardHeight: 0 }" class="container w-full">
+    <div 
+        x-show="!loading" 
+        x-ref="cardBody"
+        x-init="cardHeight = $refs.cardBody.offsetHeight"
+        class="animate-fade-in-up"
+    >
+        {% csrf_token %}
+       <!-- Parent Container with Two Columns -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 container mx-auto">
+            <!-- Left Column -->
+            <div class="flex flex-col gap-6">
+                <!-- Booking Details Card -->
+                <div class="card bg-base-100 shadow-xl border border-base-200 hover:shadow-2xl transition-shadow duration-300 h-full">
+                    <div class="card-body">
+                        <h2 class="card-title text-2xl mb-4 flex items-center text-primary justify-center">
+                            <i class="fa-solid fa-calendar-check mr-2"></i> Booking Details
+                        </h2>
+                        <div class="divider my-2"></div>
+                        <div class="space-y-4 flex flex-col items-center">
+                            <input type="hidden" name="pickup_date" value="{{ booking_details.pickup_date }}">
+                            <input type="hidden" name="return_date" value="{{ booking_details.return_date }}">
+                            <input type="hidden" name="pickup_time" value="{{ booking_details.pickup_time }}">
+                            <input type="hidden" name="return_time" value="{{ booking_details.return_time }}">
+                            <input type="hidden" name="pickup_location" value="{{ booking_details.pickup_location }}">
+                            <input type="hidden" name="payment_method" value="{{ booking_details.payment_method }}">
+
+                            <div class="grid grid-cols-1 gap-4 w-full">
+                                <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">
+                                    <span class="flex items-center">
+                                        <i class="fa-solid fa-calendar-day text-secondary w-8"></i>
+                                        <span class="text-base-content/70">Pick-up Date:</span>
+                                    </span>
+                                    <strong class="text-primary">{{ booking_details.pickup_date }}</strong>
+                                </p>
+                                
+                                <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">
+                                    <span class="flex items-center">
+                                        <i class="fa-solid fa-calendar-day text-secondary w-8"></i>
+                                        <span class="text-base-content/70">Return Date:</span>
+                                    </span>
+                                    <strong class="text-primary">{{ booking_details.return_date }}</strong>
+                                </p>
+                                
+                                <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">
+                                    <span class="flex items-center">
+                                        <i class="fa-solid fa-clock text-secondary w-8"></i>
+                                        <span class="text-base-content/70">Pick-up Time:</span>
+                                    </span>
+                                    <strong class="text-primary">{{ booking_details.pickup_time }}</strong>
+                                </p>
+                                
+                                <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">
+                                    <span class="flex items-center">
+                                        <i class="fa-solid fa-clock text-secondary w-8"></i>
+                                        <span class="text-base-content/70">Return Time:</span>
+                                    </span>
+                                    <strong class="text-primary">{{ booking_details.return_time }}</strong>
+                                </p>
+                                
+                                <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">
+                                    <span class="flex items-center">
+                                        <i class="fa-solid fa-location-dot text-secondary w-8"></i>
+                                        <span class="text-base-content/70">Pick-up Location:</span>
+                                    </span>
+                                    <strong class="text-primary truncate max-w-xs">{{ booking_details.pickup_location }}</strong>
+                                </p>
+                                
+                                <!-- Payment Method Details -->
+                                <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">
+                                    <span class="flex items-center">
+                                        <i class="fa-solid fa-credit-card text-secondary w-8"></i>
+                                        <span class="text-base-content/70">Payment Method:</span>
+                                    </span>
+                                    <span class="badge badge-primary badge-outline p-3">
+                                        {% if booking_details.payment_method == "pay on pick-up" %}
+                                            <i class="fa-solid fa-money-bill-wave mr-1"></i> Pay on Pick-up
+                                        {% elif booking_details.payment_method == "online payment" %}
+                                            <i class="fa-solid fa-globe mr-1"></i> Online Payment
+                                        {% endif %}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Column -->
+            <div class="flex flex-col gap-6">
+                <!-- Personal Information Card -->
+                <div class="card bg-base-100 shadow-xl border border-base-200 hover:shadow-2xl transition-shadow duration-300 h-full">
+                    <div class="card-body">
+                        <h2 class="card-title text-2xl mb-4 flex items-center text-primary justify-center">
+                            <i class="fa-solid fa-user mr-2"></i> Personal Information
+                        </h2>
+                        <div class="divider my-2"></div>
+                        <div class="space-y-4 flex flex-col items-center">
+                            <input type="hidden" name="first_name" value="{{ personal_info.first_name }}">
+                            <input type="hidden" name="last_name" value="{{ personal_info.last_name }}">
+                            <input type="hidden" name="fb_username" value="{{ personal_info.fb_username }}">
+                            <input type="hidden" name="phone" value="{{ personal_info.phone }}">
+
+                            <div class="grid grid-cols-1 gap-4 w-full">
+                                <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">
+                                    <span class="flex items-center">
+                                        <i class="fa-solid fa-id-card text-secondary w-8"></i>
+                                        <span class="text-base-content/70">First Name:</span>
+                                    </span>
+                                    <strong class="text-primary">{{ personal_info.first_name }}</strong>
+                                </p>
+                                
+                                <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">
+                                    <span class="flex items-center">
+                                        <i class="fa-solid fa-id-card text-secondary w-8"></i>
+                                        <span class="text-base-content/70">Last Name:</span>
+                                    </span>
+                                    <strong class="text-primary">{{ personal_info.last_name }}</strong>
+                                </p>
+                                
+                                <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">
+                                    <span class="flex items-center">
+                                        <i class="fa-brands fa-facebook text-secondary w-8"></i>
+                                        <span class="text-base-content/70">Facebook:</span>
+                                    </span>
+                                    <strong class="text-primary">{{ personal_info.fb_username }}</strong>
+                                </p>
+                                
+                                <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">
+                                    <span class="flex items-center">
+                                        <i class="fa-solid fa-phone text-secondary w-8"></i>
+                                        <span class="text-base-content/70">Phone:</span>
+                                    </span>
+                                    <strong class="text-primary">{{ personal_info.phone }}</strong>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Valid ID -->
+        <div class="card bg-base-100 shadow-xl w-full mt-6 border border-base-200 hover:shadow-2xl transition-shadow duration-300">
+            <div class="card-body">
+                <h2 class="card-title text-2xl mb-4 flex items-center text-primary">
+                    <i class="fa-solid fa-id-badge mr-2"></i> Upload Valid ID
+                </h2>
+                <div class="divider my-2"></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Front Side -->
+                    <div class="form-control">
+                        <label class="label font-medium flex items-center">
+                            <i class="fa-solid fa-id-card text-secondary mr-2"></i>
+                            <span>Valid ID (Front Side)</span>
+                        </label>
+                        <div class="file-input-wrapper relative">
+                            <input type="file" name="valid_id_front" accept="image/*" 
+                                class="file-input file-input-bordered file-input-primary w-full" 
+                                required onChange="previewImage(event, 'front-preview')" />
+                            <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-0">
+                                <i class="fa-solid fa-upload text-2xl"></i>
+                            </div>
+                        </div>
+                        
+                        <!-- Image Preview -->
+                        <div class="relative mt-3 w-full border rounded-lg bg-base-200 overflow-hidden min-h-32 flex items-center justify-center">
+                            <i id="front-placeholder" class="fa-solid fa-image text-3xl text-base-content/30"></i>
+                            <img id="front-preview" 
+                                class="w-full h-auto max-h-60 object-contain hidden" />
+                        </div>
+                    </div>
+
+                    <!-- Back Side -->
+                    <div class="form-control">
+                        <label class="label font-medium flex items-center">
+                            <i class="fa-solid fa-id-card-clip text-secondary mr-2"></i>
+                            <span>Valid ID (Back Side)</span>
+                        </label>
+                        <div class="file-input-wrapper relative">
+                            <input type="file" name="valid_id_back" accept="image/*" 
+                                class="file-input file-input-bordered file-input-primary w-full" 
+                                required onChange="previewImage(event, 'back-preview')" />
+                            <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-0">
+                                <i class="fa-solid fa-upload text-2xl"></i>
+                            </div>
+                        </div>
+                        
+                        <!-- Image Preview -->
+                        <div class="relative mt-3 w-full border rounded-lg bg-base-200 overflow-hidden min-h-32 flex items-center justify-center">
+                            <i id="back-placeholder" class="fa-solid fa-image text-3xl text-base-content/30"></i>
+                            <img id="back-preview" 
+                                class="w-full h-auto max-h-60 object-contain hidden" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Price Summary -->
+        {% include 'bookings/partials/price_summary.html' %}
+
+        <!-- Back and Submit Buttons -->
+        <div class="card-actions flex justify-between mt-8 gap-4">
+            <button type="button"
+                hx-get="{% url 'booking_step_2' %}"
+                hx-target="#booking-form"
+                hx-swap="innerHTML"
+                class="btn btn-outline btn-secondary"
+                @click="loading = true"
+                :disabled="loading"
+            >
+                <i class="fa-solid fa-arrow-left mr-2"></i> Back
+            </button>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-check mr-2"></i> Confirm & Submit Booking
+            </button>
+        </div>
+    </div>
+    
+    <!-- Skeleton Loader (Matches Card Body Size) -->
+    <div 
+        x-show="loading" 
+        class="w-full rounded-lg"
+        :style="'height:' + cardHeight + 'px'"
+    >
+        <div class="skeleton h-32 w-full mb-4"></div>
+        <div class="skeleton h-32 w-full mb-4"></div>
+        <div class="skeleton h-48 w-full mb-4"></div>
+        <div class="skeleton h-20 w-full"></div>
+    </div>
+</div>
+
+<!-- JavaScript for Image Preview -->
+<script>
+function previewImage(event, previewId) {
+    const input = event.target;
+    if (!input.files || !input.files[0]) return;
+    
+    const reader = new FileReader();
+    reader.onload = function() {
+        const preview = document.getElementById(previewId);
+        preview.src = reader.result;
+        preview.classList.remove("hidden");
+        
+        // Hide placeholder icon
+        const placeholderId = previewId.replace('-preview', '-placeholder');
+        document.getElementById(placeholderId).classList.add('hidden');
+    };
+    reader.readAsDataURL(input.files[0]);
+}
+</script>

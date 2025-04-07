@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout{% endblock %}
+
+{% block content %}
+{% load static %}
+<main class="container mx-auto pt-24 px-4 pb-16">
+    <!-- Checkout Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-800">Checkout</h1>
+        <div class="flex items-center mt-2">
+            <div class="flex items-center">
+                <div class="bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">1</div>
+                <span class="ml-2 text-blue-600 font-medium">Booking</span>
+            </div>
+            <div class="h-0.5 w-8 bg-blue-500 mx-2"></div>
+            <div class="flex items-center">
+                <div class="bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">2</div>
+                <span class="ml-2 text-blue-600 font-medium">Confirmation</span>
+            </div>
+            <div class="h-0.5 w-8 bg-gray-300 mx-2"></div>
+            <div class="flex items-center">
+                <div class="bg-gray-200 text-gray-500 rounded-full w-6 h-6 flex items-center justify-center text-xs">3</div>
+                <span class="ml-2 text-gray-500">Payment</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Order Summary & Payment Section -->
+        <div class="lg:col-span-2">
+            <!-- Order Summary Card -->
+            <div class="bg-white rounded-2xl shadow-lg mb-8 overflow-hidden">
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Order Summary</h2>
+                    <div class="flex flex-col sm:flex-row items-center gap-6 bg-blue-50 rounded-xl p-4">
+                        <img src="{{ booking.car.image.url }}" alt="{{ booking.car.name }}" class="rounded-lg w-full sm:w-48 h-32 object-cover" />
+                        <div class="flex-1">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-2">
+                                <h3 class="text-xl font-bold text-gray-800">{{ booking.car.name }}</h3>
+                                <span class="badge badge-accent text-white px-3 py-2 mt-1 sm:mt-0">{{ booking.car.category|title }}</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-4 mt-3">
+                                <div class="flex items-center">
+                                    <i class="fas fa-calendar-alt text-blue-600 mr-2"></i>
+                                    <p class="text-gray-600">{{ booking.pickup_date }} - {{ booking.return_date }}</p>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fas fa-clock text-blue-600 mr-2"></i>
+                                    <p class="text-gray-600">{{ booking.pickup_time }} - {{ booking.return_time }}</p>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fas fa-map-marker-alt text-blue-600 mr-2"></i>
+                                    <p class="text-gray-600">{{ booking.pickup_location }}</p>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fas fa-calendar-day text-blue-600 mr-2"></i>
+                                    <p class="text-gray-600">Duration: {{ booking.number_of_days }} days</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Method Card -->
+            <div class="bg-white rounded-2xl shadow-lg mb-8">
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Payment Method</h2>
+                    
+                    {% if booking.payment_method  == 'pay on pick-up' %}
+                        <!-- Pay on Pick-up UI -->
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-4">
+                            <div class="flex items-center gap-4">
+                                <div class="bg-amber-100 rounded-full p-3">
+                                    <i class="fas fa-handshake text-amber-600 text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-gray-800 text-lg">Pay on Pick-up</h3>
+                                    <p class="text-gray-600">You'll pay the full amount when you pick up the vehicle</p>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-5 p-4 bg-white rounded-lg border border-amber-100">
+                                <div class="flex items-center gap-3 text-sm text-gray-600 mb-3">
+                                    <i class="fas fa-info-circle text-amber-500"></i>
+                                    <span>Please prepare the following:</span>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fas fa-money-bill-wave text-green-600"></i>
+                                        <span>Cash payment</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <i class="fas fa-id-card text-blue-600"></i>
+                                        <span>Valid ID</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <i class="fas fa-file-alt text-gray-600"></i>
+                                        <span>Booking confirmation</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <i class="fas fa-car text-purple-600"></i>
+                                        <span>Driver's license</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% elif booking.payment_method  == 'online payment' %}
+                        <!-- GCash Payment UI -->
+                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-5 mb-6">
+                            <div class="flex items-center gap-4">
+                                <div class="bg-blue-100 rounded-full p-3">
+                                    <i class="fas fa-qrcode text-blue-600 text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-gray-800 text-lg">GCash Payment</h3>
+                                    <p class="text-gray-600">Fast and secure mobile payment</p>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Terms and Conditions Card -->
+            <div class="bg-white rounded-2xl shadow-lg">
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Terms and Conditions</h2>
+                    <div class="h-48 overflow-y-auto bg-gray-50 p-5 rounded-xl mb-5 text-gray-700 text-sm">
+                        <h3 class="font-bold text-lg mb-3">Rental Agreement</h3>
+                        <div class="space-y-3">
+                            <p>1. The renter must be 21 years or older and possess a valid driver's license.</p>
+                            <p>2. A security deposit of ₱5,000 will be held and returned upon safe return of the vehicle.</p>
+                            <p>3. The vehicle must be returned with a full tank of fuel.</p>
+                            <p>4. The renter is responsible for any traffic violations or parking tickets.</p>
+                            <p>5. Insurance coverage is mandatory and included in the rental price.</p>
+                            <p>6. The vehicle is allowed 150 kilometers per day. Additional kilometers will be charged at ₱15 per kilometer.</p>
+                            <p>7. Smoking is prohibited in the vehicle. A cleaning fee of ₱2,000 will be charged if evidence of smoking is found.</p>
+                            <p>8. In case of an accident, the renter must inform the rental company immediately.</p>
+                            <p>9. Early return of the vehicle does not entitle the renter to any refund.</p>
+                            <p>10. Late returns will be charged at 150% of the daily rate per day.</p>
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-3 cursor-pointer py-2">
+                        <input type="checkbox" class="checkbox checkbox-primary" required />
+                        <span class="text-gray-700">I agree to the Terms and Conditions</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Price Summary Card -->
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-2xl shadow-lg sticky top-24">
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Price Details</h2>
+                    
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Daily Rate</span>
+                            <span class="font-medium">₱{{ booking.daily_rate }}</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Number of Days</span>
+                            <span class="font-medium" id="numberOfDays">x {{ booking.number_of_days }}</span>
+                        </div>
+
+                        <div class="divider my-2"></div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Base Rental Fee</span>
+                            <span class="font-medium">₱{{ booking.total_price }}</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Convenience Fee 2.6%</span>
+                            <span class="font-medium">+ {{ booking.convenience_fee }}</span>
+                        </div>
+                        
+                        <div class="divider my-2"></div>
+                        
+                        <div class="flex justify-between items-center text-xl font-bold">
+                            <span>Total</span>
+                            <span class="text-blue-600">₱{{ booking.grand_total }}</span>
+                        </div>
+                        
+                        <button class="btn btn-primary w-full mt-4 text-lg py-3 h-auto">
+                            <i class="fas fa-lock mr-2"></i> Confirm Payment
+                        </button>
+                        
+                        <div class="flex items-center justify-center gap-3 mt-4 text-sm text-gray-500">
+                            <i class="fas fa-shield-alt"></i>
+                            <span>Secure Payment</span> 
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

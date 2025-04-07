@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Log In{% endblock %}
+
+{% block navbar %}{% endblock %} 
+
+{% block content %}
+<div class="min-h-screen bg-base-200 flex items-center justify-center">
+    <div class="card w-96 bg-base-100 shadow-xl">
+        <div class="card-body">
+
+            <!-- Login Form -->
+            <form method="POST" action="{% url 'signin' %}">
+                {% csrf_token %}
+
+                <header class="font-bold text-xl text-center mb-6">
+                    WELCOME
+                </header>
+                <div class="form-control mb-6">
+                    <input type="email" name="email" placeholder="Email" class="input input-bordered" required />
+                </div>
+                <div class="form-control">
+                    <input type="password" name="password" placeholder="Password" class="input input-bordered" required />
+                    <label class="label">
+                        <a href="#" class="label-text-alt link link-hover">Forgot password?</a>
+                    </label>
+                </div>
+                <div class="form-control mt-6">
+                    <button type="submit" class="btn btn-primary w-full">Log In</button>
+                </div>
+
+                <p class="text-sm mt-6 text-center">Don't have an account? <a href="{% url 'signup' %}" class="text-blue-500">Sign Up</a></p>
+  
+            </form>
+
+            <div class="divider">OR</div>
+          
+            <!-- Social Login -->
+            <div class="flex flex-col gap-2 mb-4">
+                {% load socialaccount %}
+                <button type="button" onclick="window.location.href = '{% provider_login_url 'google' %}' " class="btn btn-outline gap-2">
+                    <i class="fab fa-google text-red-500"></i>
+                    Continue with Google
+                </button>
+                <button class="btn btn-outline gap-2">
+                    <i class="fab fa-facebook text-blue-600"></i>
+                    Continue with Facebook
+                </button>
+            </div>
+
+          
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+

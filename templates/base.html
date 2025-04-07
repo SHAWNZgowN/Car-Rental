@@ -1,29 +1,64 @@
 {% load static tailwind_tags %}
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
-<head>
+  <head>
     <title>{% block title %}My Site{% endblock %}</title>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+
+    <!-- FontAwesome Icons -->
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS -->
     {% tailwind_css %}
-</head>
 
-<body class="h-screen overflow-y-auto font-sans">
-	
-	{% block navbar %}
-		{% include "partials/_nav.html" %}
-	{% endblock %}
-		
+    <!-- ✅ HTMX (for AJAX & interactivity) -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
 
-        {% block content %}
-		
-        {% endblock %}
+    <!-- ✅ Alpine.js (for lightweight reactivity) -->
+    <script
+      src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
+      defer
+    ></script>
+  </head>
 
+  <body class="h-screen overflow-y-auto font-sans">
+    <!-- 🌟 Navbar -->
+    {% block navbar %} {% include "partials/_nav.html" %} {% endblock %}
 
-	{% block footer %}
-        {% include "partials/_footer.html" %}
-    {% endblock %}
-</body>
+    <!-- 🔔 Flash Messages -->
+    {% if messages %}
+    <div class="relative w-full flex justify-center z-50">
+      <div class="absolute top-2 w-[400px] z-50">
+        {% for message in messages %}
+        <div
+          x-data="{ show: true }"
+          x-init="setTimeout(() => show = false, 2000)"
+          x-show="show"
+          x-transition:enter="transform ease-out duration-500 transition"
+          x-transition:enter-start="translate-y-[-50px] opacity-0"
+          x-transition:enter-end="translate-y-0 opacity-100"
+          x-transition:leave="transition opacity ease-in duration-500"
+          x-transition:leave-start="opacity-100"
+          x-transition:leave-end="opacity-0"
+          :class="{ 'animate-shake': '{{ message.tags }}' === 'error' }"
+          class="alert {% if message.tags == 'error' %}alert-error{% elif message.tags == 'success' %}alert-success{% endif %} text-center"
+        >
+          {{ message }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- 🚀 Main Content -->
+    {% block content %} {% endblock %}
+
+    <!-- 📌 Footer -->
+    {% block footer %} {% include "partials/_footer.html" %} {% endblock %}
+  </body>
 </html>
