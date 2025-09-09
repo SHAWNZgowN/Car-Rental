@@ -7,9 +7,6 @@
 {% endblock %} 
 
 {% block content %}
-
-{% load static %}
-
 <main class="container mx-auto pt-24 px-6">
     <h1 class="text-3xl font-bold text-gray-800 mb-6">Admin Reports</h1>
     
@@ -18,60 +15,157 @@
         <div class="stats shadow-lg bg-white p-6 rounded-lg">
             <div class="stat">
                 <div class="stat-title text-gray-500">Total Sales This Year</div>
-                <div class="stat-value text-blue-700">₱2000</div>
+                <div class="stat-value text-blue-700">₱{{ total_sales_year|floatformat:2 }}</div>
             </div>
         </div>
         <div class="stats shadow-lg bg-white p-6 rounded-lg">
             <div class="stat">
                 <div class="stat-title text-gray-500">Total Sales This Month</div>
-                <div class="stat-value text-blue-700">₱2000</div>
+                <div class="stat-value text-blue-700">₱{{ total_sales_month|floatformat:2 }}</div>
             </div>
         </div>
         <div class="stats shadow-lg bg-white p-6 rounded-lg">
             <div class="stat">
                 <div class="stat-title text-gray-500">Total Bookings</div>
-                <div class="stat-value text-blue-700">1</div>
+                <div class="stat-value text-blue-700">{{ total_bookings }}</div>
             </div>
         </div>
     </div>
 
-    <!-- Reports Table -->
-    <div class="overflow-x-auto bg-base-100 shadow-md rounded-lg p-6">
-        <table class="table w-full" id="reportTable">
-            <thead>
-                <tr class="text-gray-700">
-                    <th>Booking ID</th>
-                    <th>Customer</th>
-                    <th>Car</th>
-                    <th>Total Price</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>#1001</td>
-                    <td>John Doe</td>
-                    <td>Toyota Vios</td>
-                    <td>₱6000</td>
-                    <td><span class="badge badge-success">Paid</span></td>
-                </tr>
-                <tr>
-                    <td>#1002</td>
-                    <td>Jane Smith</td>
-                    <td>Honda Civic</td>
-                    <td>₱8000</td>
-                    <td><span class="badge badge-error">Unpaid</span></td>
-                </tr>
-            </tbody>
-        </table>
-        <div class="mt-6 flex justify-end">
-            <button class="btn btn-primary" onclick="exportTableToExcel('reportTable', 'admin_reports')">
-                <i class="fas fa-file-export mr-2"></i>Export to Excel
-            </button>
-        </div>
+    <div class="flex justify-start mb-8 gap-x-4">
+        <button 
+            class="btn btn-lg btn-primary rounded-full px-6 py-3 text-base font-semibold shadow-md" 
+            hx-get="{% url 'revenue_panel' %}" 
+            hx-target="#reportsPanel" 
+            hx-swap="innerHTML"
+            id="btnRevenue">
+            Revenue Analytics
+        </button>
+
+        <button 
+            class="btn btn-lg btn-outline rounded-full px-6 py-3 text-base font-semibold shadow-md" 
+            hx-get="{% url 'reports_panel' %}" 
+            hx-target="#reportsPanel" 
+            hx-swap="innerHTML"
+            id="btnReports">
+            Reports Table
+        </button>
     </div>
+
+
+    <div id="reportsPanel" class="bg-white">
+        {% include "admin_panel/partials/_revenue_panel.html" %}
+    </div>
+
+
 </main>
 
+<script>
+/** Re-inits the chart if #revenueChart exists in the current DOM */
+async function initRevenueChart() {
+  const container = document.querySelector('#revenueChart');
+  if (!container) return; // If we're on the Reports tab, nothing to do.
+
+  // Fetch data
+  const resp = await fetch("{% url 'revenue_data' %}");
+  const data = await resp.json();
+
+  const monthlyData = {
+    series: [{ name: "Revenue", data: data.monthly }],
+    categories: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+  };
+
+  const yearlyData = {
+    series: [{ name: "Revenue", data: data.yearly.map(y => y.total) }],
+    categories: data.yearly.map(y => y.year.toString())
+  };
+
+  // If a previous chart instance was stored on the container, destroy it
+  if (container._chart) {
+    try { container._chart.destroy(); } catch (e) {}
+    container._chart = null;
+  }
+
+  // Build a fresh chart
+  const options = {
+    chart: { type: "area", height: 350, toolbar: { show: false } },
+    dataLabels: { enabled: false },
+    stroke: { curve: "smooth" },
+    series: yearlyData.series,
+    xaxis: { categories: yearlyData.categories },
+    colors: ["#1D4ED8"],
+    fill: { gradient: { enabled: true, opacityFrom: 0.6, opacityTo: 0.1 } },
+    tooltip: { y: { formatter: val => "₱" + Number(val).toLocaleString() } }
+  };
+
+  const chart = new ApexCharts(container, options);
+  await chart.render();
+  container._chart = chart;
+
+  // Wire the Yearly/Monthly buttons that exist inside the partial
+  const yearlyBtn  = document.getElementById("yearlyBtn");
+  const monthlyBtn = document.getElementById("monthlyBtn");
+
+  if (yearlyBtn && monthlyBtn) {
+    const setMode = (mode) => {
+      if (mode === "yearly") {
+        chart.updateOptions({
+          series: yearlyData.series,
+          xaxis: { categories: yearlyData.categories }
+        });
+        yearlyBtn.classList.add("btn-primary");
+        yearlyBtn.classList.remove("btn-outline");
+        monthlyBtn.classList.add("btn-outline");
+        monthlyBtn.classList.remove("btn-primary");
+      } else {
+        chart.updateOptions({
+          series: monthlyData.series,
+          xaxis: { categories: monthlyData.categories }
+        });
+        monthlyBtn.classList.add("btn-primary");
+        monthlyBtn.classList.remove("btn-outline");
+        yearlyBtn.classList.add("btn-outline");
+        yearlyBtn.classList.remove("btn-primary");
+      }
+    };
+
+    yearlyBtn.addEventListener("click", () => setMode("yearly"));
+    monthlyBtn.addEventListener("click", () => setMode("monthly"));
+
+    // Default view
+    setMode("yearly");
+  }
+}
+
+/** Make the top pills reactive and re-init chart after swaps */
+(function wireHtmxAndPills() {
+  const btnRevenue = document.getElementById('btnRevenue');
+  const btnReports = document.getElementById('btnReports');
+
+  // Initial chart on first page load (Revenue is the default panel)
+  document.addEventListener('DOMContentLoaded', initRevenueChart);
+
+  // Toggle pills and (re)initialize after any swap into #reportsPanel
+  document.body.addEventListener('htmx:beforeRequest', (evt) => {
+    const trigger = evt.detail && evt.detail.elt;
+    if (!trigger) return;
+    if (trigger.id === 'btnRevenue') {
+      btnRevenue.classList.add('btn-primary'); btnRevenue.classList.remove('btn-outline');
+      btnReports.classList.add('btn-outline'); btnReports.classList.remove('btn-primary');
+    } else if (trigger.id === 'btnReports') {
+      btnReports.classList.add('btn-primary'); btnReports.classList.remove('btn-outline');
+      btnRevenue.classList.add('btn-outline'); btnRevenue.classList.remove('btn-primary');
+    }
+  });
+
+  document.body.addEventListener('htmx:afterSwap', (evt) => {
+    if (evt.target && evt.target.id === 'reportsPanel') {
+      // If the swapped-in content contains a revenueChart, initialize it
+      initRevenueChart();
+    }
+  });
+})();
+</script>
 {% endblock %}
 
 {% block footer %}{% endblock %}

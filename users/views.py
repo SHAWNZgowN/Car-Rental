@@ -3,6 +3,9 @@ from django.contrib.auth.models import User
 from django.contrib.auth import authenticate, login
 from django.contrib import messages
 
+def about(request):
+    return render(request, "users/aboutUs.html")
+
 def signUp(request):
     return render(request, "users/signup.html") 
 

@@ -143,7 +143,7 @@
                         </div>
                     </div>
                     <label class="flex items-center gap-3 cursor-pointer py-2">
-                        <input type="checkbox" class="checkbox checkbox-primary" required />
+                        <input type="checkbox" class="checkbox checkbox-primary" id="terms-checkbox" required />
                         <span class="text-gray-700">I agree to the Terms and Conditions</span>
                     </label>
                 </div>
@@ -184,7 +184,7 @@
                             <span class="text-blue-600">₱{{ booking.grand_total }}</span>
                         </div>
                         
-                        <button class="btn btn-primary w-full mt-4 text-lg py-3 h-auto">
+                        <button class="btn btn-primary w-full mt-4 text-lg py-3 h-auto" id="pay-button">
                             <i class="fas fa-lock mr-2"></i> Confirm Payment
                         </button>
                         
@@ -198,4 +198,163 @@
         </div>
     </div>
 </main>
+
+
+<!-- Include PayMongo SDK -->
+<script src="https://js.paymongo.com/v1/paymongo.js"></script>
+<!-- PayMongo Script Trigger -->
+<script>
+ const termsCheckbox = document.getElementById('terms-checkbox'); 
+    const payButton = document.getElementById('pay-button');
+
+    // Check if both elements exist (payButton might not exist for Pay on Pickup)
+    if (termsCheckbox && payButton) { 
+        termsCheckbox.addEventListener('change', function() {
+            payButton.disabled = !this.checked;
+        });
+
+        // Initial check in case the page reloads with the box checked
+        payButton.disabled = !termsCheckbox.checked;
+    }
+
+document.addEventListener('DOMContentLoaded', () => {
+    const confirmBtn = document.getElementById('pay-button');
+    const bookingId = "{{ booking.id }}"; // Get booking ID safely
+
+    confirmBtn.addEventListener('click', async () => {
+        const paymentMethodType = "{{ booking.payment_method|lower|escapejs }}";
+
+        if (paymentMethodType === "online payment") {
+            confirmBtn.disabled = true; // Disable button to prevent double clicks
+            confirmBtn.textContent = 'Processing...'; // Update button text
+
+            try {
+                // --- 1. Create Payment Intent (Backend Call) ---
+                console.log("Attempting to create Payment Intent for booking:", bookingId);
+                const intentResponse = await fetch(`/bookings/create-payment-intent/${bookingId}/`, { // Use template tag or construct URL carefully
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}',
+                    },
+                    body: JSON.stringify({}) // Empty body if no extra data needed
+                });
+
+                console.log("Create Intent Response Status:", intentResponse.status);
+
+                // --- CRITICAL: Check if the backend call was successful ---
+                if (!intentResponse.ok) {
+                    // Try to get error details from backend response if possible
+                    let errorMsg = `Failed to create Payment Intent. Status: ${intentResponse.status}`;
+                    try {
+                        const errorData = await intentResponse.json();
+                        errorMsg = errorData.error || errorMsg; // Use backend error message if available
+                    } catch (jsonError) {
+                        console.error("Could not parse error response JSON:", jsonError);
+                    }
+                    throw new Error(errorMsg); // Throw an error to stop execution
+                }
+
+                const intentData = await intentResponse.json();
+                console.log("Create Intent Response Data:", intentData);
+
+                // Ensure needed data exists
+                if (!intentData.payment_intent_id || !intentData.client_key) {
+                     throw new Error("Missing payment_intent_id or client_key from server response.");
+                }
+                const paymentIntentId = intentData.payment_intent_id;
+                const clientKey = intentData.client_key; // We still need this, likely for redirection handling later
+
+                // --- 2. Create Payment Method (Client-Side to PayMongo) ---
+                const paymongoPM = new Paymongo('pk_test_W4WRsHhZ2WRoFeVFjvR4nG5K'); // Correct: Use Public Key
+
+                const billingInfo = {
+                    // Use escapejs for safety, especially with names
+                    name: "{{ request.user.get_full_name|escapejs }}",
+                    email: "{{ request.user.email|escapejs }}",
+                    // Make sure this renders a valid phone number from your backend!
+                    // Add server-side validation/formatting if needed.
+                    phone: "{{ request.user.profile.phone|escapejs }}"
+                };
+                console.log("Attempting to create Payment Method with billing:", billingInfo);
+
+                // Check if phone number is present (basic client-side check)
+                if (!billingInfo.phone) {
+                    throw new Error("Billing phone number is missing. Please update your profile.");
+                }
+
+                const method = await paymongoPM.createPaymentMethod({
+                    type: "gcash", // Specific to GCash
+                    billing: billingInfo
+                });
+                console.log("Created Payment Method:", method);
+
+                // Ensure method creation was successful and we have an ID
+                if (!method || !method.id) {
+                    // Check method.errors if available from PayMongo.js
+                     const errorDetail = method?.errors?.[0]?.detail || "Unknown error";
+                     throw new Error(`Failed to create Payment Method client-side. ${errorDetail}`);
+                }
+                const paymentMethodId = method.id;
+
+
+                // --- 3. Attach Payment Method (Backend Call) ---
+                console.log(`Attempting to attach PM ${paymentMethodId} to PI ${paymentIntentId}`);
+                const attachResponse = await fetch("{% url 'attach_payment_method' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}',
+                    },
+                    body: JSON.stringify({
+                        payment_intent_id: paymentIntentId,
+                        payment_method_id: paymentMethodId // Use the obtained ID
+                    })
+                });
+
+                console.log("Attach Response Status:", attachResponse.status);
+
+                if (!attachResponse.ok) {
+                    let errorMsg = `Failed to attach Payment Method. Status: ${attachResponse.status}`;
+                     try {
+                        const errorData = await attachResponse.json();
+                        errorMsg = errorData.error || errorMsg;
+                    } catch (jsonError) {
+                         console.error("Could not parse attach error response JSON:", jsonError);
+                    }
+                    throw new Error(errorMsg);
+                }
+
+                const attachData = await attachResponse.json();
+                console.log("Attach Response Data:", attachData);
+
+
+                // --- 4. Handle Next Action (Redirect for GCash) ---
+                // PayMongo often returns next_action for methods like GCash
+                if (attachData.next_action?.redirect?.url) {
+                    console.log("Redirecting to:", attachData.next_action.redirect.url);
+                    window.location.href = attachData.next_action.redirect.url;
+                } else {
+                    // This might happen if payment succeeded immediately or if there's an issue
+                    console.warn("No redirect URL found in attach response. Checking status or showing message.");
+                    // You might want to redirect to a success/pending page or check PI status here
+                     alert("Payment attachment processed. Check status or redirecting (if configured)...");
+                     // Example: window.location.href = "{% url 'payment_confirmation' %}?payment_intent_id=" + paymentIntentId;
+                }
+
+            } catch (err) {
+                console.error("Payment error:", err);
+                alert(`An error occurred during payment: ${err.message}. Please check the console or contact support.`);
+                confirmBtn.disabled = false; // Re-enable button on error
+                confirmBtn.textContent = 'Confirm Payment'; // Reset button text
+            }
+        } else {
+             // Handle 'pay on pick-up' or other methods if necessary
+             console.log("Payment method is not 'online payment'. No action taken.");
+             // Maybe submit the form differently or show a message
+        }
+    });
+});
+</script>
+
 {% endblock %}

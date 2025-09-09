@@ -41,7 +41,7 @@ class Car(models.Model):
         MAINTENANCE = "maintenance", "Maintenance"
 
     # Fields
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=100)
     brand = models.CharField(max_length=50, choices=Brand.choices)
     image = models.ImageField(upload_to="cars/")
     fuel_type = models.CharField(max_length=50, choices=FuelType.choices)

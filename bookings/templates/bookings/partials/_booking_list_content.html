@@ -1,0 +1,75 @@
+{% load static %}
+
+{% if bookings %}
+  {% for booking in bookings %}
+    {% include "bookings/partials/_booking_card.html" with booking=booking %}
+  {% endfor %}
+{% else %}
+  <!-- Empty State -->
+  <div class="flex flex-col items-center justify-center py-12">
+    <div class="bg-gray-100 rounded-full p-8 mb-4">
+        {% if request.GET.tab == 'history' %}
+            <i class="fas fa-history text-5xl text-gray-400"></i>
+        {% else %}
+            <i class="fas fa-calendar-times text-5xl text-gray-400"></i> {# Icon for no recent bookings #}
+        {% endif %}
+    </div>
+    <h3 class="text-xl font-medium text-gray-700">No bookings found</h3>
+     {% if request.GET.tab == 'history' %}
+        <p class="text-gray-500 mt-2 text-center max-w-md">Your past completed, canceled, or declined bookings will appear here.</p>
+     {% else %}
+        <p class="text-gray-500 mt-2 text-center max-w-md">Your upcoming or pending bookings will appear here. Ready to plan your next trip?</p>
+        <a href="{% url 'home' %}" class="btn btn-primary gap-2 mt-6 hover:scale-105 transition-transform"> {# Use app namespace #}
+            <i class="fas fa-search"></i> Browse Cars
+        </a>
+     {% endif %}
+  </div>
+{% endif %}
+
+<!-- Pagination -->
+{% if bookings.has_other_pages %}
+  <div class="flex justify-center p-4 mt-4 border-t pagination-controls">
+    <div class="join"
+         hx-target="#bookings-container" {# Target the list container itself #}
+         hx-swap="innerHTML" {# Replace the list content + pagination #}
+         hx-indicator="#loading-indicator" {# Use the same loading indicator #}
+         >
+      {% if bookings.has_previous %}
+        {# Get the URL for the previous page, preserving the current tab #}
+        <a href="{{ request.path }}?tab={{ request.GET.tab|default:'recent' }}&page={{ bookings.previous_page_number }}"
+           hx-get="{{ request.path }}?tab={{ request.GET.tab|default:'recent' }}&page={{ bookings.previous_page_number }}"
+           class="join-item btn btn-sm">
+          <i class="fas fa-chevron-left"></i>
+        </a>
+      {% else %}
+        <button class="join-item btn btn-sm btn-disabled" disabled>
+          <i class="fas fa-chevron-left"></i>
+        </button>
+      {% endif %}
+
+      {% for i in bookings.paginator.page_range %}
+        {% if bookings.number == i %}
+          <button class="join-item btn btn-sm btn-active" disabled>{{ i }}</button>
+        {% else %}
+           {# Get the URL for this specific page, preserving the current tab #}
+           <a href="{{ request.path }}?tab={{ request.GET.tab|default:'recent' }}&page={{ i }}"
+              hx-get="{{ request.path }}?tab={{ request.GET.tab|default:'recent' }}&page={{ i }}"
+              class="join-item btn btn-sm">{{ i }}</a>
+        {% endif %}
+      {% endfor %}
+
+      {% if bookings.has_next %}
+         {# Get the URL for the next page, preserving the current tab #}
+        <a href="{{ request.path }}?tab={{ request.GET.tab|default:'recent' }}&page={{ bookings.next_page_number }}"
+           hx-get="{{ request.path }}?tab={{ request.GET.tab|default:'recent' }}&page={{ bookings.next_page_number }}"
+           class="join-item btn btn-sm">
+          <i class="fas fa-chevron-right"></i>
+        </a>
+      {% else %}
+        <button class="join-item btn btn-sm btn-disabled" disabled>
+          <i class="fas fa-chevron-right"></i>
+        </button>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}

@@ -1,19 +1,134 @@
+# rentals/views.py
+
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, get_object_or_404
 from .models import Car
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.http import HttpRequest, HttpResponse 
+from django.shortcuts import render, get_object_or_404, redirect
+from bookings.models import Booking
+from django.contrib import messages
 
 @login_required
-def home(request):
-    cars = Car.objects.filter(status=Car.Status.AVAILABLE)  # Retrieve only available cars
-    return render(request, "rentals/home.html", {"cars": cars})
+def home(request: HttpRequest) -> HttpResponse:
+    """
+    Displays the home page with filter options and the first page of available cars.
+    """
+    # --- Fetch filter options ---
+    brand_choices = Car.Brand.choices
+    category_choices = Car.Category.choices
+    transmission_choices = Car.Transmission.choices
+    fuel_type_choices = Car.FuelType.choices
 
+    # --- Initial Query ---
+    car_list_qs = Car.objects.filter(status=Car.Status.AVAILABLE).order_by('brand', 'name')
+
+    # --- Apply Initial Pagination ---
+    paginator = Paginator(car_list_qs, 6) # 6 cars per page
+    page_number = request.GET.get('page', 1) # Get page number, default to 1
+    try:
+        page_obj = paginator.page(page_number)
+    except PageNotAnInteger:
+        # If page is not an integer, deliver first page.
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        # If page is out of range (e.g. 9999), deliver last page of results.
+        page_obj = paginator.page(paginator.num_pages)
+
+    # --- Prepare context ---
+    context = {
+        "page_obj": page_obj, # Pass the page object, not the full list
+        "brand_choices": brand_choices,
+        "category_choices": category_choices,
+        "transmission_choices": transmission_choices,
+        "fuel_type_choices": fuel_type_choices,
+    }
+
+    return render(request, "rentals/home.html", context)
+
+@login_required
+def filter_cars(request: HttpRequest) -> HttpResponse:
+    """
+    Handles GET requests (from HTMX) to filter and paginate cars.
+    Renders only the results partial template.
+    """
+    # --- Get Filter Parameters ---
+    brand = request.GET.get('brand', '') # Use '' as default for "All"
+    category = request.GET.get('category', '')
+    transmission = request.GET.get('transmission', '')
+    fuel_type = request.GET.get('fuel_type', '')
+    page_number = request.GET.get('page', 1)
+
+    # --- Build Queryset ---
+    qs = Car.objects.filter(status=Car.Status.AVAILABLE)
+
+    # --- Apply Filters Conditionally ---
+    if brand:
+        qs = qs.filter(brand=brand)
+    if category:
+        qs = qs.filter(category=category)
+    if transmission:
+        qs = qs.filter(transmission=transmission)
+    if fuel_type:
+        qs = qs.filter(fuel_type=fuel_type)
+
+    # Apply ordering for consistent pagination
+    qs = qs.order_by('brand', 'name')
+
+    # --- Apply Pagination ---
+    paginator = Paginator(qs, 6) # 6 cars per page
+    try:
+        page_obj = paginator.page(page_number)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
+    # --- Prepare context for the partial template ---
+    # Pass the request.GET so the pagination partial can reconstruct filter query params
+    context = {
+        "page_obj": page_obj,
+        "filter_params": request.GET
+    }
+
+    # --- Render PARTIAL Template ---
+    # This template contains the loop and the pagination controls
+    return render(request, "rentals/partials/_car_listing_results.html", context)
+
+
+@login_required
 def book_car(request, car_id):
     """
-    Stores selected car details in session and renders the booking page.
+    Checks for existing active bookings, then stores selected car details
+    in session and renders the initial booking page.
+    Requires user to be logged in.
     """
     car = get_object_or_404(Car, id=car_id)
 
-    # Store car details in session
+    # --- Check for existing in-progress bookings ---
+    in_progress_statuses = [Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PAID]
+
+    has_active_booking = Booking.objects.filter(
+        user=request.user,
+        status__in=in_progress_statuses
+    ).exists() # Efficiently check if any such booking exists
+
+    if has_active_booking:
+        messages.error(
+            request,
+            "You already have a booking in progress. "
+            "Please complete or cancel your existing booking before starting a new one."
+        )
+
+        return redirect('booking_list')
+    # --- End Check ---
+
+    # --- If no active booking, proceed with clearing old session data ---
+    request.session.pop('booking_details', None)
+    request.session.pop('personal_info', None)
+    # request.session.pop('selected_car', None) # Don't clear selected_car here
+
+    # --- Store new selected car details ---
     request.session["selected_car"] = {
         "id": car.id,
         "name": car.name,
@@ -23,11 +138,16 @@ def book_car(request, car_id):
         "category": car.get_category_display(),
         "mileage": car.mileage,
         "seats": car.seats,
-        "price": str(car.price), 
+        "price": str(car.price),
         "image_url": car.image.url if car.image else "",
     }
-
     request.session.modified = True
 
-    return render(request, "bookings/bookings.html", {"car": car})
+    # --- Prepare context for the main booking template ---
+    context = {
+        "car": car,
+        "session_details": {} # Provide the expected key for the partial
+    }
 
+    # --- Render the initial booking form ---
+    return render(request, "bookings/bookings.html", context)

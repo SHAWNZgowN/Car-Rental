@@ -1,0 +1,41 @@
+<div class="overflow-x-auto bg-base-100 shadow-2xl rounded-lg p-6">
+  <table class="table w-full" id="reportTable">
+      <thead>
+          <tr class="text-gray-700">
+              <th>Booking ID</th>
+              <th>Customer</th>
+              <th>Car</th>
+              <th>Grand Total</th>
+              <th>Status</th>
+              <th>Created At</th>
+          </tr>
+      </thead>
+      <tbody>
+          {% for booking in bookings %}
+          <tr>
+              <td>#{{ booking.id }}</td>
+              <td>{{ booking.user.username }}</td>
+              <td>{{ booking.car.name }}</td>
+              <td>₱{{ booking.grand_total|floatformat:2 }}</td>
+              <td>
+                  {% if booking.status == "paid" or booking.status == "completed" %}
+                      <span class="badge badge-success">Paid</span>
+                  {% else %}
+                      <span class="badge badge-error">{{ booking.status|title }}</span>
+                  {% endif %}
+              </td>
+              <td>{{ booking.created_at|date:"M d, Y H:i" }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+              <td colspan="6" class="text-center py-4">No bookings available</td>
+          </tr>
+          {% endfor %}
+      </tbody>
+  </table>
+  <div class="mt-6 flex justify-end">
+       <a href="{% url 'export_bookings_xlsx' %}" class="btn btn-primary">
+          <i class="fas fa-file-export mr-2"></i>Export to Excel
+      </a>
+  </div>
+</div>

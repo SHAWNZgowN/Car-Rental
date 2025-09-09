@@ -1,5 +1,6 @@
 <div id="step-1" x-data="{ loading: false, cardHeight: 0 }">
     <!-- Normal Card (Hidden when loading) -->
+    {% with data=submitted_data|default:session_details %}
     <div
         x-show="!loading"
         x-ref="cardBody"
@@ -14,113 +15,111 @@
             <p class="text-blue-100 mt-1">Please fill in your rental preferences</p>
         </div>
         
-        <div class="card-body p-6">
+         <div class="card-body p-6">
             {% csrf_token %}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <!-- Date Section -->
                 <div class="space-y-5">
                     <h3 class="font-medium text-gray-700 flex items-center gap-2 pb-2 border-b border-gray-100">
-                        <i class="fas fa-calendar-alt text-blue-500"></i>
-                        <span>Rental Period</span>
+                        <i class="fas fa-calendar-alt text-blue-500"></i> <span>Rental Period</span>
                     </h3>
-                    
                     <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-medium text-gray-600">Pick-up Date</span>
-                        </label>
+                        <label class="label"><span class="label-text font-medium text-gray-600">Pick-up Date</span></label>
                         <div class="relative">
                             <i class="fas fa-calendar-day absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input type="date" name="pickup_date" class="input input-bordered pl-12 w-full focus:border-blue-500" required />
+                            <input type="date" name="pickup_date" class="input input-bordered pl-12 w-full focus:border-blue-500" required
+                                   value="{{ data.pickup_date | default:'' }}" />
                         </div>
                     </div>
-                    
                     <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-medium text-gray-600">Return Date</span>
-                        </label>
+                        <label class="label"><span class="label-text font-medium text-gray-600">Return Date</span></label>
                         <div class="relative">
                             <i class="fas fa-calendar-check absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input type="date" name="return_date" class="input input-bordered pl-12 w-full focus:border-blue-500" required />
+                            <input type="date" name="return_date" class="input input-bordered pl-12 w-full focus:border-blue-500" required
+                                   value="{{ data.return_date | default:'' }}" />
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Time Section -->
                 <div class="space-y-5">
                     <h3 class="font-medium text-gray-700 flex items-center gap-2 pb-2 border-b border-gray-100">
-                        <i class="fas fa-clock text-blue-500"></i>
-                        <span>Time Details</span>
+                        <i class="fas fa-clock text-blue-500"></i> <span>Time Details</span>
                     </h3>
-                    
                     <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-medium text-gray-600">Pick-up Time</span>
-                        </label>
+                        <label class="label"><span class="label-text font-medium text-gray-600">Pick-up Time</span></label>
                         <div class="relative">
                             <i class="fas fa-hourglass-start absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input type="time" name="pickup_time" class="input input-bordered pl-12 w-full focus:border-blue-500" required />
+                            {# Use the 24hr format for input value #}
+                            <input type="time" name="pickup_time" class="input input-bordered pl-12 w-full focus:border-blue-500" required
+                                   value="{{ data.pickup_time_24hr_for_input | default:'' }}" />
                         </div>
                     </div>
-                    
                     <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-medium text-gray-600">Return Time</span>
-                        </label>
+                        <label class="label"><span class="label-text font-medium text-gray-600">Return Time</span></label>
                         <div class="relative">
                             <i class="fas fa-hourglass-end absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input type="time" name="return_time" class="input input-bordered pl-12 w-full focus:border-blue-500" required />
+                             {# Use the 24hr format for input value #}
+                            <input type="time" name="return_time" class="input input-bordered pl-12 w-full focus:border-blue-500" required
+                                   value="{{ data.pickup_time_24hr_for_input | default:'' }}" />
                         </div>
                     </div>
                 </div>
             </div>
-            
+
             <!-- Location & Payment Section -->
             <div class="divider my-6"></div>
-            
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-medium text-gray-600">Pickup Location</span>
-                    </label>
+                    <label class="label"><span class="label-text font-medium text-gray-600">Pickup Location</span></label>
                     <div class="relative">
-                        <i class="fas fa-map-marker-alt absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                        <input type="text" name="pickup_location" class="input input-bordered pl-12 w-full focus:border-blue-500" required />
+                        <i class="fas fa-map-marker-alt absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 z-10"></i>
+                         {# Use select instead of input #}
+                        <select name="pickup_location" class="select select-bordered pl-12 w-full focus:border-blue-500 appearance-none" required>
+                            {# Default disabled option #}
+                            <option value="" disabled {% if not data.pickup_location %}selected{% endif %}>Select Location</option>
+
+                            {# Hardcoded options - consider passing from view if list changes #}
+                            <option value="Panglao" {% if data.pickup_location == "Panglao" %}selected{% endif %}>Panglao</option>
+                            <option value="Dauis" {% if data.pickup_location == "Dauis" %}selected{% endif %}>Dauis</option>
+                            <option value="Tagbilaran" {% if data.pickup_location == "Tagbilaran" %}selected{% endif %}>Tagbilaran</option>
+                            {# Add more locations here if needed #}
+                        </select>
+                        {# DaisyUI/Tailwind might hide default dropdown arrow, add one if needed #}
+                         <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                        </div>
                     </div>
                 </div>
-                
-                <!-- Payment Method -->
                 <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-medium text-gray-600">Payment Method</span>
-                    </label>
+                    <label class="label"><span class="label-text font-medium text-gray-600">Payment Method</span></label>
                     <div class="relative">
                         <i class="fas fa-credit-card absolute left-4 top-3.5 text-gray-400"></i>
                         <select name="payment_method" class="select select-bordered pl-12 w-full focus:border-blue-500" required>
-                            <option value="" disabled selected>Select Payment Method</option>
-                            <option value="pay on pick-up">Pay on Pick-up</option>
-                            <option value="online payment">GCash Payment</option>
+                            <option value="" disabled {% if not data.payment_method %}selected{% endif %}>Select Payment Method</option>
+                            {% comment %} <option value="pay on pick-up" {% if data.payment_method == "pay on pick-up" %}selected{% endif %}>Pay on Pick-up</option> {% endcomment %}
+                            <option value="online payment" {% if data.payment_method == "online payment" %}selected{% endif %}>GCash Payment</option>
                         </select>
                     </div>
                 </div>
             </div>
-            
+
             <!-- Next Button -->
             <div class="card-actions justify-end mt-8">
                 <button
                     type="button"
                     class="btn btn-primary gap-2 px-6 hover:bg-blue-600 transition-colors duration-300"
-                    hx-post="{% url 'booking_step_1' %}"
+                    hx-post="{% url 'booking_step_1' %}" {# Ensure namespace if used #}
                     hx-target="#booking-form"
                     hx-swap="innerHTML"
                     @click="loading = true"
                     :disabled="loading"
                 >
-                    <span>Continue</span>
-                    <i class="fas fa-arrow-right"></i>
+                    <span>Continue</span> <i class="fas fa-arrow-right"></i>
                 </button>
             </div>
         </div>
     </div>
+    {% endwith %}
     
     <!-- Skeleton Loader (Dynamically Matching Card Size) -->
     <div

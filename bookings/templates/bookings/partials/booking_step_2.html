@@ -1,5 +1,6 @@
 <div id="step-2" x-data="{ loading: false, cardHeight: 0 }">
     <!-- Normal Card (Hidden when loading) -->
+    {% with data=submitted_data|default:session_info %}
     <div
         x-show="!loading"
         x-ref="cardBody"
@@ -20,75 +21,47 @@
                 <!-- Name Section -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-medium text-gray-600">First Name</span>
-                        </label>
+                        <label class="label"><span class="label-text font-medium text-gray-600">First Name</span></label>
                         <div class="relative">
                             <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input 
-                                type="text" 
-                                name="first_name" 
-                                class="input input-bordered pl-12 w-full focus:border-blue-500 transition-colors" 
-                                required 
-                            />
+                            <input type="text" name="first_name" class="input input-bordered pl-12 w-full focus:border-blue-500 transition-colors" required
+                                   value="{{ data.first_name | default:'' }}" />
                         </div>
                     </div>
-                    
                     <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-medium text-gray-600">Last Name</span>
-                        </label>
+                        <label class="label"><span class="label-text font-medium text-gray-600">Last Name</span></label>
                         <div class="relative">
                             <i class="fas fa-user-tag absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input 
-                                type="text" 
-                                name="last_name" 
-                                class="input input-bordered pl-12 w-full focus:border-blue-500 transition-colors" 
-                                required 
-                            />
+                            <input type="text" name="last_name" class="input input-bordered pl-12 w-full focus:border-blue-500 transition-colors" required
+                                   value="{{ data.last_name | default:'' }}" />
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Contact Section -->
                 <div class="divider my-1 text-sm text-gray-400">Contact Information</div>
-                
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="form-control">
                         <label class="label">
                             <span class="label-text font-medium text-gray-600">Facebook Username</span>
-                            <span class="label-text-alt text-blue-500">
-                                <i class="fab fa-facebook"></i>
-                            </span>
+                            <span class="label-text-alt text-blue-500"><i class="fab fa-facebook"></i></span>
                         </label>
                         <div class="relative">
                             <i class="fab fa-facebook absolute left-4 top-1/2 -translate-y-1/2 text-blue-600"></i>
-                            <input 
-                                type="text" 
-                                name="fb_username" 
-                                class="input input-bordered pl-12 w-full focus:border-blue-500 transition-colors" 
-                                required 
-                            />
+                            <input type="text" name="fb_username" class="input input-bordered pl-12 w-full focus:border-blue-500 transition-colors" required
+                                   value="{{ data.fb_username | default:'' }}" />
                         </div>
                     </div>
-                    
                     <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-medium text-gray-600">Phone Number</span>
-                        </label>
+                        <label class="label"><span class="label-text font-medium text-gray-600">Phone Number</span></label>
                         <div class="relative">
                             <i class="fas fa-phone-alt absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input 
-                                type="tel" 
-                                name="phone" 
-                                class="input input-bordered pl-12 w-full focus:border-blue-500 transition-colors" 
-                                placeholder="+63" 
-                                required 
-                            />
+                            <input type="tel" name="phone" class="input input-bordered pl-12 w-full focus:border-blue-500 transition-colors" placeholder="+63" required
+                                   value="{{ data.phone | default:'' }}" />
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Security Note -->
                 <div class="bg-blue-50 p-4 rounded-lg border border-blue-100 mt-6">
                     <div class="flex items-start gap-3">
@@ -105,33 +78,31 @@
             <div class="card-actions justify-between mt-8">
                 <button
                     type="button"
-                    hx-get="{% url 'booking_step_1' %}"
+                    hx-get="{% url 'booking_step_1' %}" {# Ensure namespace if used #}
                     hx-target="#booking-form"
                     hx-swap="innerHTML"
                     class="btn btn-outline btn-secondary gap-2"
                     @click="loading = true"
                     :disabled="loading"
                 >
-                    <i class="fas fa-arrow-left"></i>
-                    <span>Back</span>
+                    <i class="fas fa-arrow-left"></i> <span>Back</span>
                 </button>
-                
                 <button
                     type="button"
                     class="btn btn-primary gap-2 px-6 hover:bg-blue-600 transition-colors duration-300"
-                    hx-post="{% url 'booking_step_2' %}"
-                    hx-vals='{"car_id": "{{ car.id }}"}'
+                    hx-post="{% url 'booking_step_2' %}" {# Ensure namespace if used #}
+                    {# hx-vals removed as discussed #}
                     hx-target="#booking-form"
                     hx-swap="innerHTML"
                     @click="loading = true"
                     :disabled="loading"
                 >
-                    <span>Continue</span>
-                    <i class="fas fa-arrow-right"></i>
+                    <span>Continue</span> <i class="fas fa-arrow-right"></i>
                 </button>
             </div>
         </div>
     </div>
+     {% endwith %}
     
     <!-- Skeleton Loader (Matches Card Body Size) -->
     <div

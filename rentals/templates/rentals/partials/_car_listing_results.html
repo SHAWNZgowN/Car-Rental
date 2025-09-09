@@ -1,0 +1,18 @@
+{# rentals/templates/rentals/partials/_car_listing_results.html #}
+{# Receives page_obj and filter_params #}
+
+{# Grid for car cards #}
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 w-full">
+    {% for car in page_obj %}
+        {% include "rentals/partials/_car_card.html" with car=car %}
+    {% empty %}
+        <div class="col-span-1 sm:col-span-2 md:col-span-3 py-16 text-center">
+            <i class="fas fa-car-crash text-5xl text-gray-400 mb-4"></i>
+            <h3 class="text-xl font-medium text-gray-600">No vehicles match your criteria</h3>
+            <p class="text-gray-500 mt-2">Please adjust your search filters or check back later.</p>
+        </div>
+    {% endfor %}
+</div>
+
+{# Include pagination controls #}
+{% include "rentals/partials/_pagination_controls.html" with page_obj=page_obj filter_params=filter_params %}
