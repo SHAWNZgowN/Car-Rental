@@ -1,0 +1,136 @@
+{% load static %}
+
+<!-- Decline Reason Modal Content -->
+<div class="max-w-2xl mx-auto" x-data="{ selectedReason: '', showCustom: false }">
+    <!-- Modal Header -->
+    <div class="bg-gradient-to-r from-red-600 to-red-700 text-white p-6 rounded-t-xl">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center">
+                <i class="fas fa-times-circle text-3xl mr-3"></i>
+                <div>
+                    <h2 class="text-2xl font-bold">Decline Booking</h2>
+                    <p class="text-red-100 text-sm mt-1">Booking #{{ booking.id }} - {{ booking.user.get_full_name|default:booking.user.username }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Content -->
+    <div class="bg-white p-6">
+        <p class="text-gray-700 mb-4">
+            Please select a reason for declining this booking. This information will be recorded for audit purposes.
+        </p>
+
+        <!-- Warning Box -->
+        <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
+            <div class="flex items-start">
+                <i class="fas fa-exclamation-triangle text-yellow-600 mt-1 mr-3"></i>
+                <div>
+                    <p class="text-sm font-semibold text-yellow-800">This action will:</p>
+                    <ul class="text-sm text-yellow-700 mt-1 space-y-1 list-disc list-inside">
+                        <li>Set booking status to <strong>Declined</strong></li>
+                        <li>Set car status to <strong>Available</strong></li>
+                        <li>Record your decline reason and timestamp</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Decline Reasons Form -->
+        <form id="decline-form" 
+              hx-post="{% url 'decline_booking' booking.pk %}"
+              hx-trigger="submit"
+              hx-swap="none"
+              hx-on::after-request="decline_modal.close()">
+            
+            {% csrf_token %}
+            
+            <div class="space-y-3 mb-6">
+                <p class="text-sm font-semibold text-gray-700 mb-3">Select Decline Reason:</p>
+                
+                <!-- Predefined Reasons -->
+                {% for reason in decline_reasons %}
+                <label class="flex items-start p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-all">
+                    <input type="radio" 
+                           name="reason_selection" 
+                           value="{{ reason }}"
+                           class="radio radio-primary mt-0.5 flex-shrink-0"
+                           x-model="selectedReason"
+                           @change="showCustom = false">
+                    <span class="ml-3 text-sm text-gray-700 font-medium">{{ reason }}</span>
+                </label>
+                {% endfor %}
+                
+                <!-- Custom Reason Option -->
+                <label class="flex items-start p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-all">
+                    <input type="radio" 
+                           name="reason_selection" 
+                           value="custom"
+                           class="radio radio-primary mt-0.5 flex-shrink-0"
+                           x-model="selectedReason"
+                           @change="showCustom = true">
+                    <span class="ml-3 text-sm text-gray-700 font-medium">Other (Specify Custom Reason)</span>
+                </label>
+                
+                <!-- Custom Reason Textarea (shows when "Other" is selected) -->
+                <div x-show="showCustom" 
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 transform scale-95"
+                     x-transition:enter-end="opacity-100 transform scale-100"
+                     class="mt-3">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Custom Decline Reason <span class="text-red-500">*</span>
+                    </label>
+                    <textarea name="custom_reason"
+                              x-model="selectedReason"
+                              rows="4"
+                              maxlength="500"
+                              placeholder="Please provide a detailed reason for declining this booking..."
+                              class="textarea textarea-bordered w-full text-sm"
+                              :required="showCustom"></textarea>
+                    <p class="text-xs text-gray-500 mt-1">Maximum 500 characters</p>
+                </div>
+            </div>
+
+            <!-- Hidden input to store the final decline reason -->
+            <input type="hidden" 
+                   name="decline_reason" 
+                   :value="showCustom ? selectedReason : (selectedReason === 'custom' ? '' : selectedReason)">
+        </form>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="bg-gray-50 p-4 rounded-b-xl border-t border-gray-200 flex justify-end gap-3">
+        <button type="button" 
+                class="btn btn-ghost gap-1"
+                onclick="decline_modal.close()">
+            <i class="fas fa-times"></i> Cancel
+        </button>
+        
+        <button type="submit"
+                form="decline-form"
+                class="btn btn-error gap-1 hover:scale-105 transition-transform"
+                :disabled="!selectedReason || (showCustom && selectedReason.length < 10)">
+            <i class="fas fa-ban"></i> Confirm Decline
+        </button>
+    </div>
+</div>
+
+<script>
+    // Additional validation on form submit
+    document.getElementById('decline-form').addEventListener('submit', function(e) {
+        const reasonInput = this.querySelector('input[name="decline_reason"]');
+        if (!reasonInput.value || reasonInput.value.trim() === '') {
+            e.preventDefault();
+            alert('Please select or enter a decline reason.');
+            return false;
+        }
+        
+        // Minimum length check for custom reasons
+        if (reasonInput.value.length < 10) {
+            e.preventDefault();
+            alert('Custom reason must be at least 10 characters long.');
+            return false;
+        }
+    });
+</script>

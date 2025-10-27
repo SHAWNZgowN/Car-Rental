@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     'django_browser_reload',
     'django_htmx',
     'bookings',
+    'django.contrib.humanize',
 ]
 
 TAILWIND_APP_NAME = 'theme'

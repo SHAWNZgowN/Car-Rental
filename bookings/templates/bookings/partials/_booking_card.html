@@ -142,14 +142,33 @@
 
                     {% elif booking.status == booking.Status.PAID %} 
                          {# --- ADD THIS BUTTON --- #}
+                          <a href="{{ booking.pickup_location.google_maps_link }}" 
+                           target="_blank" 
+                           rel="noopener noreferrer" 
+                           class="btn btn-warning bg-yellow-400 hover:bg-yellow-500 text-black border-none btn-sm gap-1 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg">
+                            <i class="fas fa-map-marker-alt text-black"></i> Locate Pickup
+                        </a>
+                        
                          <a href="{% url 'view_receipt' booking.id %}" class="btn btn-info btn-sm gap-1 hover:scale-105 transition-transform">
                             <i class="fas fa-receipt"></i> View Receipt
                          </a>
                          {# --- END ADDED BUTTON --- #}
                          {# Optionally add Cancel button here too if allowed for PAID #}
 
-                    {% elif booking.status == booking.Status.DECLINED or booking.status == booking.Status.COMPLETED %} {# Removed CANCELED from this condition #}
-                         {# Actions for history items (Declined, Completed) #}
+                    {% elif booking.status == booking.Status.DECLINED %}
+                          <button class="btn btn-primary btn-outline btn-sm gap-1 hover:scale-105 transition-transform"
+                                hx-get="{% url 'booking_detail_modal' booking.pk %}"
+                                hx-target="#modal-content"
+                                hx-swap="innerHTML"
+                                onclick="event.stopPropagation(); booking_modal.showModal()">
+                            <i class="fas fa-eye"></i> View Details
+                         </button>
+                         <a href="{% url 'home' %}" class="btn btn-outline btn-primary btn-sm">
+                             <i class="fa-solid fa-car mr-1"></i> Rent Again
+                         </a>
+
+                    {% elif booking.status == booking.Status.COMPLETED %}
+                         {# Actions for history items (Completed) #}
                          <a href="{% url 'home' %}" class="btn btn-outline btn-primary btn-sm">
                              <i class="fa-solid fa-car mr-1"></i> Rent Again
                          </a>
@@ -157,7 +176,9 @@
                          {% if booking.status == booking.Status.COMPLETED %}
                             {% with payment=booking.payment %}
                                 {% if payment and payment.receipt_number %}
-                                     <a href="{% url 'view_receipt' booking.id %}" class="btn btn-outline btn-secondary btn-sm ml-2"> View Receipt</a>
+                                     <a href="{% url 'view_receipt' booking.id %}" class="btn btn-info btn-sm gap-1 hover:scale-105 transition-transform">
+                                        <i class="fas fa-receipt"></i> View Receipt
+                                    </a>
                                 {% endif %}
                             {% endwith %}
                          {% endif %}

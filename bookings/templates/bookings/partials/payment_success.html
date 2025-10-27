@@ -144,9 +144,32 @@
                                         <p class="text-xs text-base-content/70">₱{{ booking.daily_rate|floatformat:2 }} × {{ booking.number_of_days }} days</p>
                                     </div>
                                 </div>
+
+                                {% if booking.with_driver and booking.driver_fee > 0 %}
+                                <div class="flex justify-between items-center pt-3">
+                                    <span class="text-sm">Driver Service</span>
+                                    <div class="text-right">
+                                        <span class="font-medium">₱{{ booking.driver_fee|floatformat:2 }}</span>
+                                    </div>
+                                </div>
+                                <div class="pl-6">
+                                    {% if weekday_days > 0 %}
+                                    <div class="flex justify-between items-center text-xs text-base-content/70">
+                                        <span>Weekday Rate</span>
+                                        <span>₱{{ driver_weekday_rate|floatformat:2 }} × {{ weekday_days }} day(s)</span>
+                                    </div>
+                                    {% endif %}
+                                    {% if weekend_days > 0 %}
+                                    <div class="flex justify-between items-center text-xs text-base-content/70">
+                                        <span>Weekend Rate</span>
+                                        <span>₱{{ driver_weekend_rate|floatformat:2 }} × {{ weekend_days }} day(s)</span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
                                 
                                 {% if booking.convenience_fee > 0 %}
-                                <div class="flex justify-between items-center">
+                                <div class="flex justify-between items-center pt-3">
                                     <span class="text-sm">Online Payment Fee</span>
                                     <span class="font-medium">₱{{ booking.convenience_fee|floatformat:2 }}</span>
                                 </div>

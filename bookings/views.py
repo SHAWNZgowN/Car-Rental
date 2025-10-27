@@ -2,8 +2,9 @@ import uuid
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
-from datetime import datetime
-from .models import Booking, Payment
+from decimal import Decimal
+from datetime import datetime, timedelta
+from .models import Booking, Payment, PickupLocation
 from rentals.models import Car
 from users.models import Profile
 from django.shortcuts import render, redirect, get_object_or_404
@@ -104,12 +105,52 @@ def booking_list(request):
 @login_required
 def checkout(request, booking_id):
     booking = get_object_or_404(Booking, id=booking_id)
-    return render(request, 'bookings/checkout.html', {'booking': booking})
+    
+    context = {
+        'booking': booking,
+    }
+
+    if booking.with_driver:
+        # Initialize counts and rates
+        weekday_days = 0
+        weekend_days = 0
+        
+        # Get rates from the related car object
+        driver_weekday_rate = booking.car.driver_price_per_day
+        driver_weekend_rate = booking.car.driver_weekend_rate
+
+        # Iterate through the booking date range
+        current_date = booking.pickup_date
+        while current_date < booking.return_date:
+            # Monday is 0 and Sunday is 6
+            if current_date.weekday() < 5:
+                weekday_days += 1
+            else:
+                weekend_days += 1
+            current_date += timedelta(days=1)
+
+        # Add the calculated details to the context
+        context.update({
+            'weekday_days': weekday_days,
+            'weekend_days': weekend_days,
+            'driver_weekday_rate': driver_weekday_rate,
+            'driver_weekend_rate': driver_weekend_rate,
+        })
+
+    return render(request, 'bookings/checkout.html', context)
 
 @login_required
-def booking_step_1(request):
+def booking_step_1(request, car_id):
+    # Get the car object
+    car = get_object_or_404(Car, id=car_id)
+    
+    # Get all pickup locations
+    pickup_locations = PickupLocation.objects.all().order_by('name')
+    
     context = {
-        'session_details': request.session.get('booking_details', {})
+        'session_details': request.session.get('booking_details', {}),
+        'car': car,
+        'pickup_locations': pickup_locations
     }
 
     if request.method == "POST":
@@ -119,6 +160,7 @@ def booking_step_1(request):
         return_time_str = request.POST.get("return_time")
         pickup_location = request.POST.get("pickup_location")
         payment_method = request.POST.get("payment_method")
+        with_driver = request.POST.get("with_driver") == "on"  # Checkbox value handling
 
         context['submitted_data'] = request.POST
 
@@ -179,12 +221,14 @@ def booking_step_1(request):
                 "return_time_24hr": return_time_str,
                 "pickup_location": pickup_location,
                 "payment_method": payment_method,
+                "with_driver": with_driver,
             }
             request.session.modified = True
 
             # Load step 2 partial via HTMX response
             return render(request, "bookings/partials/booking_step_2.html", {
-                 'session_info': request.session.get('personal_info', {})
+                 'session_info': request.session.get('personal_info', {}),
+                 'car': car
             })
 
     # --- GET Request Logic (Remains the same) ---
@@ -196,9 +240,17 @@ def booking_step_1(request):
 
 @login_required
 def booking_step_2(request):
+    # Get car info from session
+    selected_car = request.session.get("selected_car", {})
+    car_id = selected_car.get("id")
+    car = None
+    if car_id:
+        car = get_object_or_404(Car, id=car_id)
+    
     context = {
         # Pre-populate with session data if it exists (for back navigation)
-        'session_info': request.session.get('personal_info', {})
+        'session_info': request.session.get('personal_info', {}),
+        'car': car
     }
 
     if request.method == "POST":
@@ -238,39 +290,89 @@ def booking_step_2(request):
         # We call the booking_summary view logic directly here to get context
         # Or alternatively, redirect to a dedicated summary URL if not using HTMX fully
         # For HTMX swap, we render the summary partial
-        car = request.session.get("selected_car", {})
         booking_details = request.session.get("booking_details", {})
-        personal_info = request.session.get("personal_info", {}) # Use updated info
+        personal_info = request.session.get("personal_info", {})
 
-        # Recalculate summary details (copied from booking_summary view logic)
+        # --- Recalculate summary details with accurate logic ---
         pickup_date_str = booking_details.get("pickup_date", "")
         return_date_str = booking_details.get("return_date", "")
-        number_of_days = 1
+        
+        number_of_days = 0
+        weekday_days = 0
+        weekend_days = 0
+
         if pickup_date_str and return_date_str:
             try:
                 pickup_date = datetime.strptime(pickup_date_str, "%Y-%m-%d").date()
                 return_date = datetime.strptime(return_date_str, "%Y-%m-%d").date()
-                number_of_days = max((return_date - pickup_date).days, 1)
+                
+                if return_date >= pickup_date:
+                    number_of_days = (return_date - pickup_date).days
+                    for i in range(number_of_days):
+                        current_date = pickup_date + timezone.timedelta(days=i)
+                        if current_date.weekday() >= 5:  # Saturday or Sunday
+                            weekend_days += 1
+                        else:
+                            weekday_days += 1
+                else:
+                    number_of_days = 0
             except ValueError:
-                 logger.error("Invalid date format in session during step 2 -> summary.") # Use logger
-        price_per_day = float(car.get("price", 0))
-        total_price = price_per_day * number_of_days
-        convenience_fee = round(total_price * 0.026, 2) if booking_details.get("payment_method") == "online payment" else 0
-        grand_total = total_price + convenience_fee
-        # Store calculated values back in session (important!)
-        request.session["booking_details"]["number_of_days"] = number_of_days
-        request.session["booking_details"]["convenience_fee"] = convenience_fee
-        request.session["booking_details"]["grand_total"] = grand_total
+                logger.error("Invalid date format in session during step 2 -> summary.")
+                number_of_days = 0
+        
+        if number_of_days <= 0:
+            number_of_days = 1
+            temp_date = datetime.strptime(pickup_date_str, "%Y-%m-%d").date() if pickup_date_str else timezone.localdate()
+            if temp_date.weekday() >= 5:
+                weekend_days = 1
+            else:
+                weekday_days = 1
+
+        # Use reliable car object from DB, not session dict
+        price_per_day = car.price
+        total_price = price_per_day * Decimal(number_of_days)
+
+        # Calculate driver fee with weekend/weekday rates
+        with_driver = booking_details.get("with_driver", False)
+        driver_fee = Decimal('0.00')
+        driver_weekday_rate = car.driver_price_per_day if car.driver_price_per_day else Decimal('1500.00')
+        driver_weekend_rate = car.driver_weekend_rate if car.driver_weekend_rate else Decimal('2000.00')
+
+        if with_driver:
+            driver_fee = (Decimal(weekday_days) * driver_weekday_rate) + (Decimal(weekend_days) * driver_weekend_rate)
+
+        # Calculate convenience fee and grand total
+        base_for_fee = total_price + driver_fee
+        convenience_fee = (base_for_fee * Decimal('0.026')).quantize(Decimal('0.01')) if booking_details.get("payment_method") == "online payment" else Decimal('0.00')
+        grand_total = total_price + driver_fee + convenience_fee
+
+        # Store detailed breakdown in session
+        booking_details["number_of_days"] = number_of_days
+        booking_details["convenience_fee"] = float(convenience_fee)
+        booking_details["grand_total"] = float(grand_total)
+        booking_details["driver_fee"] = float(driver_fee)
+        booking_details["weekday_days"] = weekday_days
+        booking_details["weekend_days"] = weekend_days
+        booking_details["driver_weekday_rate"] = float(driver_weekday_rate)
+        booking_details["driver_weekend_rate"] = float(driver_weekend_rate)
+        
+        request.session["booking_details"] = booking_details
         request.session.modified = True
 
         summary_context = {
             "car": car,
-            "booking_details": booking_details, # Pass updated booking details
+            "booking_details": booking_details,
             "personal_info": personal_info,
             "number_of_days": number_of_days,
             "total_price": total_price,
+            "driver_fee": driver_fee,
             "convenience_fee": convenience_fee,
             "grand_total": grand_total,
+            "with_driver": with_driver,
+            "weekday_days": weekday_days,
+            "weekend_days": weekend_days,
+            "driver_weekday_rate": driver_weekday_rate,
+            "driver_weekend_rate": driver_weekend_rate,
         }
         return render(request, "bookings/partials/booking_summary.html", summary_context)
 
@@ -309,6 +411,13 @@ def submit_booking(request, car_id):
 
         pickup_location = booking_details.get('pickup_location', '')
         payment_method = booking_details.get('payment_method', '')
+
+        # Convert location name to PickupLocation object
+        try:
+            pickup_location_obj = PickupLocation.objects.get(name=pickup_location)
+        except PickupLocation.DoesNotExist:
+            messages.error(request, "Invalid pickup location selected.")
+            return redirect('home')
 
         # --- Validation (Robust Check) ---
         if not all([pickup_date, return_date, pickup_time, return_time, pickup_location, payment_method]):
@@ -356,6 +465,27 @@ def submit_booking(request, car_id):
     # --- Server-Side Calculation (Security Fix) ---
     daily_rate = car.price # Get from the reliable Car object
     number_of_days = max((return_date - pickup_date).days, 1) # Recalculate
+    
+    # Check driver availability if requested
+    with_driver = booking_details.get('with_driver', False)
+    if with_driver:
+        if not car.driver_available:
+            messages.error(request, "Sorry, driver service is not available for this car.")
+            return redirect('home')
+            
+        # Check for overlapping bookings with driver
+        overlapping_bookings = Booking.objects.filter(
+            car=car,
+            with_driver=True,
+            pickup_date__lte=return_date,
+            return_date__gte=pickup_date,
+            status__in=[Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PAID]
+        ).count()
+        
+        if overlapping_bookings >= car.max_driver_bookings:
+            messages.error(request, "Sorry, no driver is available for the selected dates.")
+            return redirect('home')
+
     # Let the model's save() handle total_price, convenience_fee, grand_total
 
     if request.method == 'POST': # Ensure it's still POST (though form submits POST)
@@ -389,6 +519,13 @@ def submit_booking(request, car_id):
                     profile.valid_id_front = request.FILES['valid_id_front']
                 if 'valid_id_back' in request.FILES:
                     profile.valid_id_back = request.FILES['valid_id_back']
+                
+                if not with_driver:
+                    if 'drivers_license_front' in request.FILES:
+                        profile.drivers_license_front = request.FILES['drivers_license_front']
+                    if 'drivers_license_back' in request.FILES:
+                        profile.drivers_license_back = request.FILES['drivers_license_back']
+
                 profile.save()
 
                 # Create Booking (using server-side calculations where needed)
@@ -399,8 +536,9 @@ def submit_booking(request, car_id):
                     return_date=return_date,
                     pickup_time=pickup_time,
                     return_time=return_time,
-                    pickup_location=pickup_location,
+                    pickup_location=pickup_location_obj,
                     payment_method=payment_method,
+                    with_driver=with_driver,
                     daily_rate=daily_rate,
                     number_of_days=number_of_days,
                     status=Booking.Status.PENDING
@@ -708,11 +846,31 @@ def payment_success(request):
                      logger.info(f"Booking {booking.id} was already COMPLETED.")
 
                  messages.success(request, "Payment successful! Your booking is confirmed.")
+                 context = {
+                    "payment": payment,
+                    "booking": booking
+                 }
+
+                 if booking.with_driver:
+                    weekday_days = 0
+                    weekend_days = 0
+                    driver_weekday_rate = booking.car.driver_price_per_day
+                    driver_weekend_rate = booking.car.driver_weekend_rate
+                    current_date = booking.pickup_date
+                    while current_date < booking.return_date:
+                        if current_date.weekday() < 5:
+                            weekday_days += 1
+                        else:
+                            weekend_days += 1
+                        current_date += timedelta(days=1)
+                    context.update({
+                        'weekday_days': weekday_days,
+                        'weekend_days': weekend_days,
+                        'driver_weekday_rate': driver_weekday_rate,
+                        'driver_weekend_rate': driver_weekend_rate,
+                    })
                  # Pass necessary objects to the template
-                 return render(request, "bookings/partials/payment_success.html", {
-                     "payment": payment,
-                     "booking": booking
-                 })
+                 return render(request, "bookings/partials/payment_success.html", context)
             else:
                  logger.error(f"Payment record {payment.id} for PI {payment_intent_id} has no associated booking.")
                  messages.error(request, "Payment succeeded but could not link to booking.")
@@ -811,6 +969,26 @@ def view_booking_receipt(request, booking_id):
             'booking': booking,
             'payment': payment
         }
+
+        if booking.with_driver:
+            weekday_days = 0
+            weekend_days = 0
+            driver_weekday_rate = booking.car.driver_price_per_day
+            driver_weekend_rate = booking.car.driver_weekend_rate
+            current_date = booking.pickup_date
+            while current_date < booking.return_date:
+                if current_date.weekday() < 5:
+                    weekday_days += 1
+                else:
+                    weekend_days += 1
+                current_date += timedelta(days=1)
+            context.update({
+                'weekday_days': weekday_days,
+                'weekend_days': weekend_days,
+                'driver_weekday_rate': driver_weekday_rate,
+                'driver_weekend_rate': driver_weekend_rate,
+            })
+
         return render(request, 'bookings/partials/payment_success.html', context)
 
     except Booking.DoesNotExist:

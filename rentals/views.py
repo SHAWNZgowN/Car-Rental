@@ -3,6 +3,7 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, get_object_or_404
 from .models import Car
+from bookings.models import PickupLocation
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.http import HttpRequest, HttpResponse 
 from django.shortcuts import render, get_object_or_404, redirect
@@ -143,10 +144,14 @@ def book_car(request, car_id):
     }
     request.session.modified = True
 
+    # --- Get all pickup locations ---
+    pickup_locations = PickupLocation.objects.all().order_by('name')
+
     # --- Prepare context for the main booking template ---
     context = {
         "car": car,
-        "session_details": {} # Provide the expected key for the partial
+        "session_details": {}, # Provide the expected key for the partial
+        "pickup_locations": pickup_locations
     }
 
     # --- Render the initial booking form ---

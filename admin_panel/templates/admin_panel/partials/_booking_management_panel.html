@@ -1,0 +1,153 @@
+<!-- Enhanced Filter Panel -->
+<div class="mb-8">
+    <!-- Filter Toggle -->
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition-all duration-300 mb-6">
+        <button @click="filtersVisible = !filtersVisible"
+                class="w-full flex items-center justify-between p-4 rounded-2xl hover:bg-gray-50 transition-colors duration-200">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-filter text-primary text-sm"></i>
+                </div>
+                <div class="text-left">
+                    <span class="font-semibold text-gray-800">Search & Filters</span>
+                    <p class="text-xs text-gray-500">Filter booking results</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-500 hidden sm:block" x-text="filtersVisible ? 'Hide' : 'Show'"></span>
+                <div class="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors duration-200">
+                    <i class="fas fa-chevron-down text-primary text-sm transition-transform duration-300"
+                       :class="filtersVisible ? 'rotate-180' : ''"></i>
+                </div>
+            </div>
+        </button>
+    </div>
+
+    <!-- Enhanced Filter Form -->
+    <form id="booking-filters-form"
+          x-show="filtersVisible"
+          x-transition:enter="transition ease-out duration-400"
+          x-transition:enter-start="opacity-0 -translate-y-4 scale-95"
+          x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+          x-transition:leave="transition ease-in duration-200"
+          x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+          x-transition:leave-end="opacity-0 -translate-y-2 scale-95"
+          class="bg-white rounded-2xl border border-gray-200 shadow-lg p-6"
+          hx-get="{% url 'booking_list_partial' 'bookings' %}"
+          hx-target="#booking-content-container"
+          hx-swap="innerHTML"
+          hx-indicator="#loading-spinner">
+
+        <input type="hidden" name="filter_form_submitted" value="true">
+
+        <div class="space-y-6">
+            <!-- Enhanced Search Bar -->
+            <div class="relative">
+                <label for="search-input" class="block text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                    <i class="fas fa-search text-primary"></i>
+                    Quick Search
+                </label>
+                <div class="relative group">
+                    <input type="text" 
+                           id="search-input" 
+                           name="search"
+                           class="input input-bordered w-full h-12 pl-12 pr-4 rounded-xl border-gray-300 bg-gray-50 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300"
+                           placeholder="Customer name, car model, booking ID..."
+                           value="{{ selected_filters.search|default:'' }}">
+                    <div class="absolute left-4 top-1/2 transform -translate-y-1/2">
+                        <i class="fas fa-search text-gray-400 group-focus-within:text-primary transition-colors duration-200"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced Filter Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Booking Status -->
+                <div class="space-y-2">
+                    <label for="status-filter" class="block text-sm font-semibold text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-info-circle text-primary"></i>
+                        Status
+                    </label>
+                    <select id="status-filter" 
+                            name="status" 
+                            class="select select-bordered w-full h-12 rounded-xl border-gray-300 bg-gray-50 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300">
+                        <option value="">All Status</option>
+                        {% for value, display in available_filters.status %}
+                        <option value="{{ value }}" {% if selected_filters.status == value %}selected{% endif %}>
+                            {{ display }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Date Range -->
+                <div class="space-y-2">
+                    <label for="date-range-filter" class="block text-sm font-semibold text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-calendar text-primary"></i>
+                        Date Created
+                    </label>
+                    <select id="date-range-filter" 
+                            name="date_range" 
+                            class="select select-bordered w-full h-12 rounded-xl border-gray-300 bg-gray-50 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300">
+                        <option value="">Any Time</option>
+                        {% for value, display in available_filters.date_range %}
+                        <option value="{{ value }}" {% if selected_filters.date_range == value %}selected{% endif %}>
+                            {{ display }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Car Category -->
+                <div class="space-y-2">
+                    <label for="car-category-filter" class="block text-sm font-semibold text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-car text-primary"></i>
+                        Category
+                    </label>
+                    <select id="car-category-filter" 
+                            name="car_category" 
+                            class="select select-bordered w-full h-12 rounded-xl border-gray-300 bg-gray-50 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300">
+                        <option value="">All Categories</option>
+                        {% for value, display in available_filters.car_category %}
+                        <option value="{{ value }}" {% if selected_filters.car_category == value %}selected{% endif %}>
+                            {{ display }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Payment Method -->
+                <div class="space-y-2">
+                    <label for="payment-method-filter" class="block text-sm font-semibold text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-credit-card text-primary"></i>
+                        Payment
+                    </label>
+                    <select id="payment-method-filter" 
+                            name="payment_method" 
+                            class="select select-bordered w-full h-12 rounded-xl border-gray-300 bg-gray-50 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300">
+                        <option value="">All Methods</option>
+                        {% for value, display in available_filters.payment_method %}
+                        <option value="{{ value }}" {% if selected_filters.payment_method == value %}selected{% endif %}>
+                            {{ display }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Apply Button -->
+            <div class="flex justify-center pt-4 border-t border-gray-100">
+                <button type="submit" 
+                        class="btn btn-primary h-12 rounded-xl px-8 font-semibold shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5">
+                    <i class="fas fa-search mr-2"></i>
+                    Apply Filters
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Clean Booking List -->
+<div id="booking-cards-list" class="space-y-4">
+    {% include "admin_panel/partials/_booking_card_list.html" with bookings=bookings %}
+</div>

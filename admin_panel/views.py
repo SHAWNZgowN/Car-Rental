@@ -5,13 +5,20 @@ from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from django.contrib import messages
 from django.db.models import Sum, Count
-from datetime import date
+from datetime import date, timedelta
 from bookings.models import Booking
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.shortcuts import render, redirect
 from django.db.models.functions import ExtractMonth, ExtractYear
+from django.shortcuts import get_object_or_404
+from django.core.paginator import Paginator
+from django.views.decorators.http import require_POST
+from rentals.models import Car 
+from django.db.models import Q 
+from django.db import transaction 
+from django.utils import timezone
 
 # Create your views here.
 def adminLogin(request):
@@ -194,10 +201,440 @@ def reports_panel(request):
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')
 def adminCars(request):
-    return render(request, 'admin_panel/adminCars.html')
+    """
+    Renders the main page structure for managing cars.
+    Passes filter choices to the template.
+    """
+    context = {
+        'brands': Car.Brand.choices,
+        'categories': Car.Category.choices,
+        'fuel_types': Car.FuelType.choices,
+        'transmissions': Car.Transmission.choices,
+    }
+    return render(request, 'admin_panel/adminCars.html', context)
+
+
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def car_list_partial(request, status):
+    """
+    HTMX view to fetch, filter, search, and render a paginated list of cars.
+    """
+    valid_statuses = [s[0] for s in Car.Status.choices]
+    if status not in valid_statuses:
+        return HttpResponse("Invalid status.", status=400)
+
+    # Start with the base query for the given status
+    car_list = Car.objects.filter(status=status).order_by('brand', 'name')
+
+    # Get search and filter parameters from the request
+    search_query = request.GET.get('search', '')
+    brand = request.GET.get('brand', '')
+    category = request.GET.get('category', '')
+    fuel_type = request.GET.get('fuel_type', '')
+    transmission = request.GET.get('transmission', '')
+
+    # Apply search filter
+    if search_query:
+        car_list = car_list.filter(
+            Q(name__icontains=search_query) |
+            Q(brand__icontains=search_query) |
+            Q(plate_number__icontains=search_query)
+        )
+
+    # Apply dropdown filters
+    if brand:
+        car_list = car_list.filter(brand=brand)
+    if category:
+        car_list = car_list.filter(category=category)
+    if fuel_type:
+        car_list = car_list.filter(fuel_type=fuel_type)
+    if transmission:
+        car_list = car_list.filter(transmission=transmission)
+
+    # Pagination
+    paginator = Paginator(car_list, 9)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    # Pass all parameters back to the template for pagination links
+    context = {
+        'page_obj': page_obj,
+        'status': status,
+        'search_query': search_query,
+        'selected_brand': brand,
+        'selected_category': category,
+        'selected_fuel_type': fuel_type,
+        'selected_transmission': transmission,
+    }
+    return render(request, "admin_panel/partials/_car_list.html", context)
+
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def change_car_status(request, pk):
+    """
+    HTMX view to toggle a car's status between 'Available' and 'Maintenance'.
+    """
+    car = get_object_or_404(Car, pk=pk)
+
+    # Determine the new status
+    if car.status == Car.Status.AVAILABLE:
+        car.status = Car.Status.MAINTENANCE
+    elif car.status == Car.Status.MAINTENANCE:
+        car.status = Car.Status.AVAILABLE
+    # For safety, do not change status if it's 'Booked' or 'In Use'
+    else:
+        # Return an error or just do nothing
+        return HttpResponse(status=400, content="Cannot change status for this car.")
+
+    car.save()
+
+    # Return an empty response. HTMX will remove the card from the DOM.
+    return HttpResponse(status=200)
 
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')
 def adminBookings(request):
+    """
+    MODIFIED: Renders the main booking management shell with tabs.
+    The content for each tab is now loaded dynamically via HTMX.
+    """
     return render(request, 'admin_panel/adminBookings.html')
 
+# --- New Partial & Modal Views (Added) ---
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def booking_list_partial(request, tab):
+    """
+    MODIFIED: This view now processes filter parameters and applies defaults
+    for the 'bookings' tab on initial load.
+    """
+    context = {'current_tab': tab}
+    queryset = Booking.objects.select_related('user', 'car', 'user__profile')
+    today = date.today()
+
+    if tab == 'bookings':
+        # --- 1. Define Available Filters (No Change) ---
+        context['available_filters'] = {
+            'status': [
+                (Booking.Status.PENDING, 'Pending'),
+                (Booking.Status.APPROVED, 'Approved'),
+                (Booking.Status.DECLINED, 'Declined'),
+                (Booking.Status.CANCELED, 'Canceled'),
+            ],
+            'date_range': [
+                ('today', 'Created Today'),
+                ('week', 'Created This Week'),
+                ('month', 'Created This Month'),
+            ],
+            'car_category': Car.Category.choices,
+            'payment_method': Booking.PaymentMethod.choices,
+        }
+        
+        # --- 2. Get Selected Filters OR Set Defaults ---
+        is_filtering = request.GET.get('filter_form_submitted') # A flag to know if the form was used
+
+        # Use .get() with a default value. If the form was submitted, the default is None.
+        # If it's the initial load, the default is your specified value.
+        default_status = Booking.Status.PENDING if not is_filtering else None
+        default_date_range = 'month' if not is_filtering else None
+        default_payment_method = Booking.PaymentMethod.ONLINE_PAYMENT if not is_filtering else None
+
+        selected_status = request.GET.get('status', default_status)
+        selected_date_range = request.GET.get('date_range', default_date_range)
+        selected_car_category = request.GET.get('car_category')
+        selected_payment_method = request.GET.get('payment_method', default_payment_method)
+        search_query = request.GET.get('search', '')
+
+        # --- 3. Apply Filters to the Queryset ---
+        if selected_status:
+            queryset = queryset.filter(status=selected_status)
+        
+        if selected_date_range:
+            if selected_date_range == 'today':
+                queryset = queryset.filter(created_at__date=today)
+            elif selected_date_range == 'week':
+                start_of_week = today - timedelta(days=today.weekday())
+                queryset = queryset.filter(created_at__date__gte=start_of_week)
+            elif selected_date_range == 'month':
+                queryset = queryset.filter(created_at__year=today.year, created_at__month=today.month)
+        
+        if selected_car_category:
+            queryset = queryset.filter(car__category=selected_car_category)
+        
+        if selected_payment_method:
+            queryset = queryset.filter(payment_method=selected_payment_method)
+        
+        if search_query:
+            queryset = queryset.filter(
+                Q(user__username__icontains=search_query) |
+                Q(car__name__icontains=search_query) |
+                Q(id__icontains=search_query)
+            )
+
+        # --- 4. Pass Selected Values Back to Template ---
+        context['selected_filters'] = {
+            'status': selected_status,
+            'date_range': selected_date_range,
+            'car_category': selected_car_category,
+            'payment_method': selected_payment_method,
+            'search': search_query,
+        }
+
+    elif tab == 'pickups':
+        queryset = Booking.objects.filter(
+            status__in=["paid", "unpaid"],  # Ensure these match your Booking model's status values
+            car__status="booked"            # Ensure this matches your Car model's status values
+        ).select_related('user', 'car')
+
+        paginator = Paginator(queryset.order_by('-created_at'), 10)
+        page_number = request.GET.get('page')
+        page_obj = paginator.get_page(page_number)
+
+        context = {
+            'bookings': page_obj,
+            'current_tab': 'pickups',
+        }
+
+        # Debugging logs
+        print("Queryset for pickups:", queryset.query)  # Log the raw SQL query
+        print("Bookings for pickups:", list(queryset))  # Log the queryset results
+
+        return render(request, 'admin_panel/partials/_booking_card_list.html', context)
+
+    elif tab == 'returns':
+        queryset = Booking.objects.filter(
+            status="paid",  # Ensure this matches your Booking model's status values
+            car__status="in_use"  # Ensure this matches your Car model's status values
+        ).select_related('user', 'car')
+
+        paginator = Paginator(queryset.order_by('-created_at'), 10)
+        page_number = request.GET.get('page')
+        page_obj = paginator.get_page(page_number)
+
+        context = {
+            'bookings': page_obj,
+            'current_tab': 'returns',
+        }
+
+        # Debugging logs
+        print("Queryset for returns:", queryset.query)  # Log the raw SQL query
+        print("Bookings for returns:", list(queryset))  # Log the queryset results
+
+        return render(request, 'admin_panel/partials/_booking_card_list.html', context)
+
+    elif tab == 'accounts':
+        # Accounts tab doesn't need pagination for now, so we handle it separately
+        users = User.objects.filter(profile__isnull=False).select_related('profile').order_by('username')
+        return render(request, 'admin_panel/partials/_booking_accounts_tab.html', {'users': users})
+
+    # =======================================================
+    # === 5. ADD PAGINATION LOGIC (NEW SECTION) =============
+    # =======================================================
+    paginator = Paginator(queryset.order_by('-created_at'), 10) # Paginate by 10 items
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    context['bookings'] = page_obj # Pass the page object to the context
+
+    # =======================================================
+    # === 6. ADD HTMX OPTIMIZATION (NEW SECTION) ============
+    # =======================================================
+    # If the request is for a subsequent page (infinite scroll),
+    # only send the list of cards, not the whole panel again.
+    if page_number and int(page_number) > 1:
+        # You will need to create this new partial in the next step
+        return render(request, 'admin_panel/partials/_booking_card_list.html', context)
+
+    # For the initial load or a filter submission, render the correct full panel.
+    if tab == 'bookings':
+        return render(request, 'admin_panel/partials/_booking_management_panel.html', context)
+    else: # pickups or returns
+        context['panel_title'] = "Today's " + tab.capitalize()
+        return render(request, 'admin_panel/partials/_booking_list_panel.html', context)
+
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def booking_detail_modal(request, pk):
+    booking = get_object_or_404(
+        Booking.objects.select_related(
+            'user', 
+            'car', 
+            'user__profile',
+            'pickup_location',
+            'payment'  # Add this to include payment data
+        ), 
+        pk=pk
+    )
+    context = {'booking': booking}
+    return render(request, 'admin_panel/partials/_booking_detail_modal.html', context)
+
+# --- Action Views (Modified for HTMX Trigger Response) ---
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def approve_booking(request, pk):
+    """
+    Approves a booking and updates the status to 'approved'.
+    """
+    booking = get_object_or_404(Booking.objects.select_related('car'), pk=pk)
+
+    # Ensure the car is not already in use or unavailable
+    if booking.status != Booking.Status.PENDING:
+        return HttpResponse("Cannot approve: Booking is not in 'Pending' state.", status=400)
+
+    booking.status = Booking.Status.APPROVED
+    booking.save()
+
+    # Optionally, return the updated booking card HTML
+    return render(request, 'admin_panel/partials/_booking_staff_card.html', {'booking': booking})
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
+def decline_booking(request, pk):
+    """
+    MODIFIED: Now accepts decline_reason from POST data.
+    Declines the booking, sets car to available, and saves decline metadata.
+    """
+    booking = get_object_or_404(Booking.objects.select_related('car'), pk=pk)
+    
+    # Get decline reason from POST data
+    decline_reason = request.POST.get('decline_reason', '').strip()
+    
+    # Validate that a reason was provided
+    if not decline_reason:
+        messages.error(request, "Decline reason is required.")
+        response = HttpResponse(status=400)
+        return response
+    
+    # Update booking status and decline metadata
+    booking.status = Booking.Status.DECLINED
+    booking.decline_reason = decline_reason
+    booking.declined_by = request.user
+    booking.declined_at = timezone.now()
+    booking.save()
+    
+    # Update car status to available
+    booking.car.status = Car.Status.AVAILABLE
+    booking.car.save()
+    
+    messages.success(request, f"Booking #{booking.pk} declined. Car is now available.")
+    
+    # Return HX-Trigger to refresh the booking list
+    response = HttpResponse(status=204)
+    response['HX-Trigger'] = 'bookingListChanged'
+    return response
+
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def decline_reason_modal(request, pk):
+    """
+    HTMX partial view to render the decline reason selection modal.
+    """
+    booking = get_object_or_404(Booking.objects.select_related('user', 'car'), pk=pk)
+    
+    # Predefined decline reasons
+    decline_reasons = [
+        "Incomplete/Invalid Documents",
+        "Unverified Customer Information",
+        "Customer Unresponsive",
+        "Vehicle Unavailable",
+        "Vehicle Condition Issues",
+        "Payment Issues",
+        "Schedule Conflict",
+        "Service Area Restrictions",
+        "Failed Background Verification",
+        "Duplicate/Test Booking",
+    ]
+    
+    context = {
+        'booking': booking,
+        'decline_reasons': decline_reasons,
+    }
+    
+    return render(request, 'admin_panel/partials/_decline_reason_modal.html', context)
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def start_rental(request, pk):
+    """
+    Updates the car's status to 'IN_USE' and marks the booking as picked up.
+    """
+    booking = get_object_or_404(Booking.objects.select_related('car'), pk=pk)
+
+    # Ensure the booking is in the 'paid' state
+    if booking.status != Booking.Status.PAID:
+        return HttpResponse("Cannot mark as picked up: Booking is not in 'Paid' state.", status=400)
+
+    # Update the car's status to 'IN_USE'
+    booking.car.status = Car.Status.IN_USE
+    booking.car.save()
+
+    # Optionally, update the booking status if needed
+    messages.success(request, f"Booking #{booking.pk} marked as picked up. Car is now in use.")
+
+    # Return the updated booking card HTML
+    return render(request, 'admin_panel/partials/_booking_staff_card.html', {'booking': booking})
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
+def complete_rental(request, pk):
+    """
+    MODIFIED: Now returns an HX-Trigger instead of a rendered template.
+    """
+    action = request.POST.get('action')
+    booking = get_object_or_404(Booking.objects.select_related('car'), pk=pk)
+    booking.status = Booking.Status.COMPLETED
+
+    if action == 'ok':
+        booking.car.status = Car.Status.AVAILABLE
+        messages.success(request, f"Booking #{booking.pk} completed. Car is now available.")
+    elif action == 'maintenance':
+        booking.car.status = Car.Status.MAINTENANCE
+        messages.warning(request, f"Booking #{booking.pk} completed. Car sent for maintenance.")
+    else:
+        return HttpResponse("Invalid action.", status=400)
+    
+    booking.save()
+    booking.car.save()
+    
+    response = HttpResponse(status=204)
+    response['HX-Trigger'] = 'bookingListChanged'
+    return response
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
+def complete_booking_and_maintenance(request, pk):
+    """
+    Marks the booking as completed and the associated car as under maintenance.
+    """
+    booking = get_object_or_404(Booking, pk=pk)
+
+    # Ensure the booking status is 'paid' and the car status is 'in_use'
+    if booking.status != Booking.Status.PAID or booking.car.status != Car.Status.IN_USE:
+        return JsonResponse({'error': 'Invalid booking or car status.'}, status=400)
+
+    # Update statuses
+    booking.status = Booking.Status.COMPLETED
+    booking.save()
+
+    car = booking.car
+    car.status = Car.Status.MAINTENANCE
+    car.save()
+
+
+    return htmx_messages(request)
+
+# This helper view for messages doesn't need any changes.
+def htmx_messages(request):
+    return render(request, 'admin_panel/partials/_htmx_messages.html')

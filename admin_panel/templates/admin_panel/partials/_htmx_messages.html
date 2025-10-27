@@ -1,0 +1,15 @@
+{% for message in messages %}
+<div class="alert {% if message.tags == 'error' %}alert-error{% elif message.tags == 'success' %}alert-success{% else %}alert-info{% endif %} shadow-lg mb-4">
+    <div>
+        {% if message.tags == 'error' %}<i class="fas fa-times-circle"></i>{% else %}<i class="fas fa-check-circle"></i>{% endif %}
+        <span>{{ message }}</span>
+    </div>
+</div>
+<script>
+    // Remove the message after a few seconds
+    setTimeout(() => {
+        const msgContainer = document.getElementById('htmx-message-container');
+        if (msgContainer) msgContainer.innerHTML = '';
+    }, 4000);
+</script>
+{% endfor %}

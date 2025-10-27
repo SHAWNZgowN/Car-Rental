@@ -7,23 +7,23 @@
     >
         {% csrf_token %}
        <!-- Parent Container with Two Columns -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 container mx-auto">
-            <!-- Left Column -->
-            <div class="flex flex-col gap-6">
-                <!-- Booking Details Card -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Left Column - Booking Details -->
+            <div class="h-full">
                 <div class="card bg-base-100 shadow-xl border border-base-200 hover:shadow-2xl transition-shadow duration-300 h-full">
                     <div class="card-body">
                         <h2 class="card-title text-2xl mb-4 flex items-center text-primary justify-center">
                             <i class="fa-solid fa-calendar-check mr-2"></i> Booking Details
                         </h2>
                         <div class="divider my-2"></div>
-                        <div class="space-y-4 flex flex-col items-center">
+                        <div class="space-y-4">
                             <input type="hidden" name="pickup_date" value="{{ booking_details.pickup_date }}">
                             <input type="hidden" name="return_date" value="{{ booking_details.return_date }}">
                             <input type="hidden" name="pickup_time" value="{{ booking_details.pickup_time }}">
                             <input type="hidden" name="return_time" value="{{ booking_details.return_time }}">
                             <input type="hidden" name="pickup_location" value="{{ booking_details.pickup_location }}">
                             <input type="hidden" name="payment_method" value="{{ booking_details.payment_method }}">
+                            <input type="hidden" name="with_driver" value="{{ booking_details.with_driver|yesno:'true,false' }}">
 
                             <div class="grid grid-cols-1 gap-4 w-full">
                                 <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">
@@ -80,22 +80,36 @@
                                         {% endif %}
                                     </span>
                                 </p>
+
+                                {% if booking_details.with_driver %}
+                                <p class="flex items-center justify-between bg-accent/10 rounded-lg p-3">
+                                    <span class="flex items-center">
+                                        <i class="fa-solid fa-id-card text-accent w-8"></i>
+                                        <span class="text-base-content/70">Driver Service:</span>
+                                    </span>
+                                    <span class="badge badge-accent gap-2">
+                                        <i class="fa-solid fa-circle-check"></i> Included
+                                    </span>
+                                </p>
+                                <div class="text-sm text-base-content/70 pl-11 mt-1">
+                                    Driver details will be provided before pickup
+                                </div>
+                                {% endif %}
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
             
-            <!-- Right Column -->
-            <div class="flex flex-col gap-6">
-                <!-- Personal Information Card -->
+            <!-- Right Column - Personal Information -->
+            <div class="h-full">
                 <div class="card bg-base-100 shadow-xl border border-base-200 hover:shadow-2xl transition-shadow duration-300 h-full">
                     <div class="card-body">
                         <h2 class="card-title text-2xl mb-4 flex items-center text-primary justify-center">
                             <i class="fa-solid fa-user mr-2"></i> Personal Information
                         </h2>
                         <div class="divider my-2"></div>
-                        <div class="space-y-4 flex flex-col items-center">
+                        <div class="space-y-4">
                             <input type="hidden" name="first_name" value="{{ personal_info.first_name }}">
                             <input type="hidden" name="last_name" value="{{ personal_info.last_name }}">
                             <input type="hidden" name="fb_username" value="{{ personal_info.fb_username }}">
@@ -152,7 +166,7 @@
                     <div class="form-control">
                         <label class="label font-medium flex items-center">
                             <i class="fa-solid fa-id-card text-secondary mr-2"></i>
-                            <span>Valid ID (Front Side)</span>
+                            <span>Front Side</span>
                         </label>
                         <div class="file-input-wrapper relative">
                             <input type="file" name="valid_id_front" accept="image/*" 
@@ -175,7 +189,7 @@
                     <div class="form-control">
                         <label class="label font-medium flex items-center">
                             <i class="fa-solid fa-id-card-clip text-secondary mr-2"></i>
-                            <span>Valid ID (Back Side)</span>
+                            <span>Back Side</span>
                         </label>
                         <div class="file-input-wrapper relative">
                             <input type="file" name="valid_id_back" accept="image/*" 
@@ -196,6 +210,65 @@
                 </div>
             </div>
         </div>
+
+        <!-- Upload Driver ID -->
+        {% if not booking_details.with_driver %}
+        <div class="card bg-base-100 shadow-xl w-full mt-6 border border-base-200 hover:shadow-2xl transition-shadow duration-300">
+            <div class="card-body">
+                <h2 class="card-title text-2xl mb-4 flex items-center text-primary">
+                    <i class="fa-solid fa-id-badge mr-2"></i> Upload Driving License ID
+                </h2>
+                <div class="divider my-2"></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Front Side -->
+                    <div class="form-control">
+                        <label class="label font-medium flex items-center">
+                            <i class="fa-solid fa-id-card text-secondary mr-2"></i>
+                            <span>Front Side</span>
+                        </label>
+                        <div class="file-input-wrapper relative">
+                            <input type="file" name="drivers_license_front" accept="image/*" 
+                                class="file-input file-input-bordered file-input-primary w-full" 
+                                required onChange="previewImage(event, 'license-front-preview')" />
+                            <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-0">
+                                <i class="fa-solid fa-upload text-2xl"></i>
+                            </div>
+                        </div>
+                        
+                        <!-- Image Preview -->
+                        <div class="relative mt-3 w-full border rounded-lg bg-base-200 overflow-hidden min-h-32 flex items-center justify-center">
+                            <i id="license-front-placeholder" class="fa-solid fa-image text-3xl text-base-content/30"></i>
+                            <img id="license-front-preview" 
+                                class="w-full h-auto max-h-60 object-contain hidden" />
+                        </div>
+                    </div>
+
+                    <!-- Back Side -->
+                    <div class="form-control">
+                        <label class="label font-medium flex items-center">
+                            <i class="fa-solid fa-id-card-clip text-secondary mr-2"></i>
+                            <span>Back Side</span>
+                        </label>
+                        <div class="file-input-wrapper relative">
+                            <input type="file" name="drivers_license_back" accept="image/*" 
+                                class="file-input file-input-bordered file-input-primary w-full" 
+                                required onChange="previewImage(event, 'license-back-preview')" />
+                            <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-0">
+                                <i class="fa-solid fa-upload text-2xl"></i>
+                            </div>
+                        </div>
+                        
+                        <!-- Image Preview -->
+                        <div class="relative mt-3 w-full border rounded-lg bg-base-200 overflow-hidden min-h-32 flex items-center justify-center">
+                            <i id="license-back-placeholder" class="fa-solid fa-image text-3xl text-base-content/30"></i>
+                            <img id="license-back-preview" 
+                                class="w-full h-auto max-h-60 object-contain hidden" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
 
         <!-- Price Summary -->
         {% include 'bookings/partials/price_summary.html' %}

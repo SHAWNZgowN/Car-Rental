@@ -6,22 +6,49 @@
             <h2 class="card-title text-2xl mb-4">Price Breakdown</h2>
             <div class="space-y-3">
                 <div class="flex justify-between">
-                    <span>Daily Rate:</span>
-                    <span>₱{{ car.price }}</span>
+                    <span>Vehicle Rate:</span>
+                    <span>₱{{ car.price|floatformat:2 }}/day</span>
                 </div>
                 <div class="flex justify-between">
-                    <span>Rental Period:</span>
-                    <span>x{{ number_of_days }}</span>
+                    <span>Duration:</span>
+                    <span>{{ number_of_days }} day{% if number_of_days > 1 %}s{% endif %}</span>
                 </div>
-                <div class="divider"></div>
-                <div class="flex justify-between text-xl font-bold">
-                    <span>Total:</span>
-                    <span>₱{{ total_price }}</span>
+                <div class="divider my-2"></div>
+                <div class="flex justify-between font-semibold">
+                    <span>Car Rental Subtotal:</span>
+                    <span>₱{{ total_price|floatformat:2 }}</span>
                 </div>
+
+                {% if with_driver %}
+                <div class="pt-2">
+                    <h3 class="font-semibold text-lg">Driver Fee</h3>
+                    <div class="text-sm text-gray-500 space-y-1 pl-4">
+                        {% if weekday_days > 0 %}
+                        <div class="flex justify-between">
+                            <span>Weekday Rate:</span>
+                            <span>{{ weekday_days }} day(s) x ₱{{ driver_weekday_rate|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
+                        {% if weekend_days > 0 %}
+                        <div class="flex justify-between">
+                            <span>Weekend Rate:</span>
+                            <span>{{ weekend_days }} day(s) x ₱{{ driver_weekend_rate|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="flex justify-between font-semibold mt-1">
+                        <span>Driver Subtotal:</span>
+                        <span>₱{{ driver_fee|floatformat:2 }}</span>
+                    </div>
+                </div>
+                {% endif %}
                 
                 <!-- Hidden Inputs for Price Breakdown -->
-                <input type="hidden" name="daily_rate" value="{{ car.price }}">
-                <input type="hidden" name="total_price" value="{{ total_price }}">
+                <input type="hidden" name="daily_rate" value="{{ car.price|floatformat:2 }}">
+                {% if with_driver %}
+                <input type="hidden" name="driver_fee" value="{{ driver_fee|floatformat:2 }}">
+                {% endif %}
+                <input type="hidden" name="total_price" value="{{ total_price|floatformat:2 }}">
                 <input type="hidden" name="number_of_days" value="{{ number_of_days }}">
             </div>
         </div>
@@ -33,22 +60,28 @@
             <h2 class="card-title text-2xl mb-4">Grand Total</h2>
             <div class="space-y-3">
                 <div class="flex justify-between">
-                    <span>Total:</span>
-                    <span>₱{{ total_price }}</span>
+                    <span>Car Rental Total:</span>
+                    <span>₱{{ total_price|floatformat:2 }}</span>
                 </div>
-                <div class="flex justify-between text-red-600">
+                {% if with_driver %}
+                <div class="flex justify-between">
+                    <span>Driver Fee:</span>
+                    <span>₱{{ driver_fee|floatformat:2 }}</span>
+                </div>
+                {% endif %}
+                <div class="flex justify-between">
                     <span>Online Payment Fee (2.6%):</span>
-                    <span>₱{{ convenience_fee|default:0 }}</span>
+                    <span class="text-red-600">₱{{ convenience_fee|floatformat:2|default:0 }}</span>
                 </div>
                 <div class="divider"></div>
                 <div class="flex justify-between text-xl font-bold">
                     <span>Grand Total:</span>
-                    <span>₱{{ grand_total }}</span>
+                    <span>₱{{ grand_total|floatformat:2 }}</span>
                 </div>
                 
                 <!-- Hidden Inputs for Grand Total -->
-                <input type="hidden" name="convenience_fee" value="{{ convenience_fee|default:0 }}">
-                <input type="hidden" name="grand_total" value="{{ grand_total }}">
+                <input type="hidden" name="convenience_fee" value="{{ convenience_fee|floatformat:2|default:0 }}">
+                <input type="hidden" name="grand_total" value="{{ grand_total|floatformat:2 }}">
             </div>
         </div>
     </div>

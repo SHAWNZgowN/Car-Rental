@@ -1,0 +1,455 @@
+{% load humanize %}
+{% load static %}
+
+<!-- Booking Detail Modal Content - Single Scrollable View -->
+<div class="max-w-4xl mx-auto">
+    <!-- Modal Header -->
+    <div class="text-blue-600 p-6 rounded-t-xl">
+        <div class="flex justify-between items-start">
+            <div>
+                <h2 class="text-2xl font-bold mb-2">
+                    {{ booking.user.get_full_name|default:booking.user.username|title }}
+                </h2>
+                <p class="text-sm">
+                    <i class="fas fa-envelope mr-2"></i>{{ booking.user.email }}
+                </p>
+                <p class="text-sm mt-1">
+                    <i class="fas fa-hashtag mr-2"></i>Booking ID: {{ booking.id }}
+                </p>
+            </div>
+            <div>
+                {% if booking.status == 'pending' %}
+                    <span class="badge badge-warning badge-lg text-white px-4 py-3">
+                        <i class="fas fa-clock mr-1"></i> Pending
+                    </span>
+                {% elif booking.status == 'approved' %}
+                    <span class="badge badge-success badge-lg text-white px-4 py-3">
+                        <i class="fas fa-check-circle mr-1"></i> Approved
+                    </span>
+                {% elif booking.status == 'paid' %}
+                    <span class="badge badge-info badge-lg text-white px-4 py-3">
+                        <i class="fas fa-credit-card mr-1"></i> Paid
+                    </span>
+                {% elif booking.status == 'completed' %}
+                    <span class="badge badge-success badge-lg text-white px-4 py-3">
+                        <i class="fas fa-flag-checkered mr-1"></i> Completed
+                    </span>
+                {% elif booking.status == 'declined' %}
+                    <span class="badge badge-error badge-lg text-white px-4 py-3">
+                        <i class="fas fa-times-circle mr-1"></i> Declined
+                    </span>
+                {% elif booking.status == 'canceled' %}
+                    <span class="badge badge-error badge-lg text-white px-4 py-3">
+                        <i class="fas fa-ban mr-1"></i> Canceled
+                    </span>
+                {% elif booking.status == 'unpaid' %}
+                    <span class="badge badge-error badge-lg text-white px-4 py-3">
+                        <i class="fas fa-exclamation-triangle mr-1"></i> Unpaid
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="mt-3 text-xs text-blue-500">
+            <i class="fas fa-clock mr-1"></i>Created {{ booking.created_at|naturaltime }}
+            {% if booking.updated_at != booking.created_at %}
+                • Updated {{ booking.updated_at|naturaltime }}
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Scrollable Content Area -->
+    <div class="bg-white p-6 max-h-[70vh] overflow-y-auto">
+
+         <!-- Decline Reason Display (if booking is declined) -->
+        {% if booking.status == 'declined' and booking.decline_reason %}
+        <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg mb-6">
+            <div class="flex items-start">
+                <i class="fas fa-ban text-red-600 text-xl mr-3 mt-1"></i>
+                <div class="flex-1">
+                    <p class="text-sm font-bold text-red-800 mb-2">Booking Declined</p>
+                    <p class="text-sm text-red-700 mb-3">
+                        <strong>Reason:</strong> {{ booking.decline_reason }}
+                    </p>
+                    {% if booking.declined_by and booking.declined_at %}
+                    <p class="text-xs text-red-600">
+                        <i class="fas fa-user mr-1"></i>Declined by <strong>{{ booking.declined_by.get_full_name|default:booking.declined_by.username }}</strong>
+                        <i class="fas fa-clock ml-3 mr-1"></i>{{ booking.declined_at|date:"M d, Y h:i A" }}
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Section 1: Customer Information -->
+        <div class="mb-6 pb-6 border-b border-gray-200">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-user-circle text-blue-600 mr-2"></i>
+                Customer Information
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <!-- Contact Details -->
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <p class="text-xs text-gray-500 mb-2 font-semibold uppercase">Contact Details</p>
+                    
+                    <div class="space-y-2">
+                        <div class="flex items-center text-sm">
+                            <i class="fas fa-user w-5 text-gray-400"></i>
+                            <span class="font-medium text-gray-700">{{ booking.user.get_full_name|default:booking.user.username|title }}</span>
+                        </div>
+                        
+                        {% if booking.user.email %}
+                        <div class="flex items-center text-sm">
+                            <i class="fas fa-envelope w-5 text-gray-400"></i>
+                            <a href="mailto:{{ booking.user.email }}" class="text-blue-600 hover:underline">
+                                {{ booking.user.email }}
+                            </a>
+                        </div>
+                        {% endif %}
+                        
+                        {% if booking.user.profile.phone %}
+                        <div class="flex items-center text-sm">
+                            <i class="fas fa-phone w-5 text-gray-400"></i>
+                            <a href="tel:{{ booking.user.profile.phone }}" class="text-blue-600 hover:underline">
+                                {{ booking.user.profile.phone }}
+                            </a>
+                        </div>
+                        {% endif %}
+                        
+                        {% if booking.user.profile.fb_username %}
+                        <div class="flex items-center text-sm">
+                            <i class="fab fa-facebook w-5 text-gray-400"></i>
+                            <a href="https://facebook.com/{{ booking.user.profile.fb_username }}" 
+                               target="_blank" 
+                               rel="noopener noreferrer" 
+                               class="text-blue-600 hover:underline">
+                                {{ booking.user.profile.fb_username }}
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <p class="text-xs text-gray-500 mb-3 font-semibold uppercase">Quick Actions</p>
+                    <div class="flex flex-wrap gap-4">
+                        {% if booking.user.profile.phone %}
+                        <a href="tel:{{ booking.user.profile.phone }}" 
+                           class="btn btn-sm btn-outline btn-success gap-1">
+                            <i class="fas fa-phone"></i> Call
+                        </a>
+                        {% endif %}
+                        
+                        {% if booking.user.email %}
+                        <a href="mailto:{{ booking.user.email }}" 
+                           class="btn btn-sm btn-outline btn-info gap-1">
+                            <i class="fas fa-envelope"></i> Email
+                        </a>
+                        {% endif %}
+                        
+                        {% if booking.user.profile.fb_username %}
+                        <a href="https://facebook.com/{{ booking.user.profile.fb_username }}" 
+                           target="_blank" 
+                           rel="noopener noreferrer"
+                           class="btn btn-sm btn-outline btn-primary gap-1">
+                            <i class="fab fa-facebook-messenger"></i> Message
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Verification Documents -->
+            <div class="bg-gray-50 p-4 rounded-lg">
+                <p class="text-xs text-blue-500 mb-3 font-semibold uppercase">Verification Documents</p>
+                
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <!-- Valid ID Front -->
+                    <div class="text-center">
+                        <p class="text-xs text-gray-600 mb-2 font-medium">Valid ID (Front)</p>
+                        {% if booking.user.profile.valid_id_front %}
+                            <a href="{{ booking.user.profile.valid_id_front.url }}" 
+                               target="_blank" 
+                               class="block">
+                                <img src="{{ booking.user.profile.valid_id_front.url }}" 
+                                     alt="Valid ID Front" 
+                                     class="w-full h-24 object-cover rounded border-2 border-gray-200 hover:border-blue-500 transition-all cursor-pointer">
+                                <span class="text-xs text-blue-600 mt-1 inline-block">
+                                    <i class="fas fa-search-plus"></i> View
+                                </span>
+                            </a>
+                        {% else %}
+                            <div class="w-full h-24 bg-gray-200 rounded flex items-center justify-center">
+                                <i class="fas fa-image text-gray-400 text-2xl"></i>
+                            </div>
+                            <span class="text-xs text-red-500 mt-1 inline-block">
+                                <i class="fas fa-exclamation-circle"></i> Missing
+                            </span>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Valid ID Back -->
+                    <div class="text-center">
+                        <p class="text-xs text-gray-600 mb-2 font-medium">Valid ID (Back)</p>
+                        {% if booking.user.profile.valid_id_back %}
+                            <a href="{{ booking.user.profile.valid_id_back.url }}" 
+                               target="_blank" 
+                               class="block">
+                                <img src="{{ booking.user.profile.valid_id_back.url }}" 
+                                     alt="Valid ID Back" 
+                                     class="w-full h-24 object-cover rounded border-2 border-gray-200 hover:border-blue-500 transition-all cursor-pointer">
+                                <span class="text-xs text-blue-600 mt-1 inline-block">
+                                    <i class="fas fa-search-plus"></i> View
+                                </span>
+                            </a>
+                        {% else %}
+                            <div class="w-full h-24 bg-gray-200 rounded flex items-center justify-center">
+                                <i class="fas fa-image text-gray-400 text-2xl"></i>
+                            </div>
+                            <span class="text-xs text-red-500 mt-1 inline-block">
+                                <i class="fas fa-exclamation-circle"></i> Missing
+                            </span>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Driver's License Front -->
+                    <div class="text-center">
+                        <p class="text-xs text-gray-600 mb-2 font-medium">License (Front)</p>
+                        {% if booking.user.profile.drivers_license_front %}
+                            <a href="{{ booking.user.profile.drivers_license_front.url }}" 
+                               target="_blank" 
+                               class="block">
+                                <img src="{{ booking.user.profile.drivers_license_front.url }}" 
+                                     alt="License Front" 
+                                     class="w-full h-24 object-cover rounded border-2 border-gray-200 hover:border-blue-500 transition-all cursor-pointer">
+                                <span class="text-xs text-blue-600 mt-1 inline-block">
+                                    <i class="fas fa-search-plus"></i> View
+                                </span>
+                            </a>
+                        {% else %}
+                            <div class="w-full h-24 bg-gray-200 rounded flex items-center justify-center">
+                                <i class="fas fa-image text-gray-400 text-2xl"></i>
+                            </div>
+                            <span class="text-xs text-red-500 mt-1 inline-block">
+                                <i class="fas fa-exclamation-circle"></i> Missing
+                            </span>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Driver's License Back -->
+                    <div class="text-center">
+                        <p class="text-xs text-gray-600 mb-2 font-medium">License (Back)</p>
+                        {% if booking.user.profile.drivers_license_back %}
+                            <a href="{{ booking.user.profile.drivers_license_back.url }}" 
+                               target="_blank" 
+                               class="block">
+                                <img src="{{ booking.user.profile.drivers_license_back.url }}" 
+                                     alt="License Back" 
+                                     class="w-full h-24 object-cover rounded border-2 border-gray-200 hover:border-blue-500 transition-all cursor-pointer">
+                                <span class="text-xs text-blue-600 mt-1 inline-block">
+                                    <i class="fas fa-search-plus"></i> View
+                                </span>
+                            </a>
+                        {% else %}
+                            <div class="w-full h-24 bg-gray-200 rounded flex items-center justify-center">
+                                <i class="fas fa-image text-gray-400 text-2xl"></i>
+                            </div>
+                            <span class="text-xs text-red-500 mt-1 inline-block">
+                                <i class="fas fa-exclamation-circle"></i> Missing
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Booking Schedule -->
+        <div class="mb-6 pb-6 border-b border-gray-200">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-calendar-alt text-blue-600 mr-2"></i>
+                Booking Schedule
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Pickup Details -->
+                <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                    <p class="text-xs text-gray-500 mb-3 font-semibold uppercase flex items-center">
+                        <i class="fas fa-arrow-circle-up text-green-600 mr-2"></i>
+                        Pickup
+                    </p>
+                    <div class="space-y-2">
+                        <div>
+                            <p class="text-xs text-gray-500">Date</p>
+                            <p class="font-bold text-gray-800 text-lg">{{ booking.pickup_date|date:"M d, Y" }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Time</p>
+                            <p class="font-semibold text-gray-700">{{ booking.pickup_time|time:"h:i A" }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Location</p>
+                            <p class="font-medium text-gray-700">{{ booking.pickup_location.name }}</p>
+                            {% if booking.pickup_location.google_maps_link %}
+                            <a href="{{ booking.pickup_location.google_maps_link }}" 
+                               target="_blank" 
+                               rel="noopener noreferrer"
+                               class="btn btn-xs btn-warning bg-yellow-400 hover:bg-yellow-500 text-black border-none mt-2 gap-1">
+                                <i class="fas fa-map-marker-alt"></i> Open in Maps
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Return Details -->
+                <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                    <p class="text-xs text-gray-500 mb-3 font-semibold uppercase flex items-center">
+                        <i class="fas fa-arrow-circle-down text-blue-600 mr-2"></i>
+                        Return
+                    </p>
+                    <div class="space-y-2">
+                        <div>
+                            <p class="text-xs text-gray-500">Date</p>
+                            <p class="font-bold text-gray-800 text-lg">{{ booking.return_date|date:"M d, Y" }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Time</p>
+                            <p class="font-semibold text-gray-700">{{ booking.return_time|time:"h:i A" }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Return To</p>
+                            <p class="font-medium text-gray-700">Rental Office</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Duration Summary -->
+            <div class="bg-blue-50 p-4 rounded-lg mt-4">
+                <div class="flex items-center justify-center">
+                    <div class="text-center">
+                        <p class="text-xs text-gray-500 mb-1">Total Rental Duration</p>
+                        <p class="text-3xl font-bold text-blue-600">{{ booking.number_of_days }}</p>
+                        <p class="text-sm text-gray-600">{{ booking.number_of_days|pluralize:"Day,Days" }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Vehicle Details -->
+        <div class="mb-6 pb-6 border-b border-gray-200">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-car text-blue-600 mr-2"></i>
+                Vehicle Details
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-xs text-gray-500">Vehicle</p>
+                            <p class="font-bold text-gray-800 text-lg">{{ booking.car.name }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Brand</p>
+                            <p class="font-semibold text-gray-700">{{ booking.car.brand|title }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Category</p>
+                            <p class="font-medium text-gray-700">{{ booking.car.get_category_display }}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-xs text-gray-500">Plate Number</p>
+                            <p class="font-bold text-gray-800 text-xl tracking-wider bg-blue-50 px-3 py-2 rounded border-2 border-gray-300 inline-block">
+                                {{ booking.car.plate_number }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 4: Financial Breakdown -->
+        <div class="mb-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-receipt text-blue-600 mr-2"></i>
+                Financial Breakdown
+            </h3>
+            
+            <div class="bg-blue-50 p-4 rounded-lg">
+                <!-- Rental Cost -->
+                <div class="space-y-2 mb-4">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-gray-600">Daily Rate</span>
+                        <span class="font-semibold text-gray-800">₱{{ booking.daily_rate|floatformat:2 }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-gray-600">Number of Days</span>
+                        <span class="font-semibold text-gray-800">× {{ booking.number_of_days }}</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-2 border-t border-gray-300">
+                        <span class="text-sm font-medium text-gray-700">Rental Subtotal</span>
+                        <span class="font-bold text-gray-800">₱{{ booking.total_price|floatformat:2 }}</span>
+                    </div>
+                </div>
+                
+                <!-- Driver Fee (if applicable) -->
+                {% if booking.with_driver %}
+                <div class="bg-blue-50 p-3 rounded-lg mb-4 border-l-4 border-blue-500">
+                    <div class="flex items-center mb-2">
+                        <i class="fas fa-user-tie text-blue-600 mr-2"></i>
+                        <span class="text-sm font-semibold text-gray-700">Driver Service</span>
+                    </div>
+                    <div class="space-y-1 text-sm text-gray-600 mb-2">
+                        <p>Professional driver included</p>
+                    </div>
+                    <div class="flex justify-between items-center pt-2 border-t border-blue-200">
+                        <span class="text-sm font-medium text-gray-700">Driver Fee</span>
+                        <span class="font-bold text-gray-800">₱{{ booking.driver_fee|floatformat:2 }}</span>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Convenience Fee -->
+                {% if booking.convenience_fee > 0 %}
+                <div class="bg-blue-50 space-y-2 mb-4">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-gray-600">Convenience Fee (2.6%)</span>
+                        <span class="font-semibold text-gray-800">₱{{ booking.convenience_fee|floatformat:2 }}</span>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Grand Total -->
+                <div class="bg-blue-50 text-white p-4 rounded-lg">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-xs text-gray-400 mb-1">Grand Total</p>
+                            <p class="text-3xl text-blue-600 font-bold">₱{{ booking.grand_total|floatformat:2 }}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-gray-400 mb-1">Payment Method</p>
+                            <p class="text-sm text-blue-600 font-semibold">{{ booking.get_payment_method_display }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Footer with Action Buttons -->
+    <div class="bg-gray-50 p-4 rounded-b-xl border-t border-gray-200">
+        <div class="flex flex-wrap gap-2 justify-end">
+            <button class="btn btn-error gap-1 hover:scale-105 transition-transform" onclick="booking_modal.close()">
+                <i class="fas fa-times"></i> Close
+            </button>
+        </div>
+    </div>
+</div>

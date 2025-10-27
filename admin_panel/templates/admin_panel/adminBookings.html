@@ -1,59 +1,171 @@
 {% extends "base.html" %}
 
-{% block title %}Bookings{% endblock %}
+{% block title %}Manage Bookings{% endblock %}
 
 {% block navbar %}
     {% include "partials/_admin-nav.html" %}
-{% endblock %} 
-
-{% block content %}
-{% load static %}
-
-<main class="container mx-auto pt-24 px-4">
-    <h1 class="text-3xl font-bold text-gray-800 mb-6">Admin Bookings</h1>
-    <div class="overflow-x-auto bg-white shadow-md rounded-lg p-6">
-        <table class="table w-full">
-            <thead>
-                <tr class="text-black">
-                    <th><input type="checkbox" id="selectAll" class="checkbox"></th>
-                    <th>Customer</th>
-                    <th>Car</th>
-                    <th>Pick-up Date</th>
-                    <th>Return Date</th>
-                    <th>Contact</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><input type="checkbox" class="checkbox booking-checkbox"></td>
-                    <td>John Doe</td>
-                    <td>Toyota Vios</td>
-                    <td>2024-12-10</td>
-                    <td>2024-12-15</td>
-                    <td>0912345678</td>
-                    <td><span class="badge badge-warning">Pending</span></td>
-                </tr>
-                <tr>
-                    <td><input type="checkbox" class="checkbox booking-checkbox"></td>
-                    <td>Jane Smith</td>
-                    <td>Honda Civic</td>
-                    <td>2024-12-12</td>
-                    <td>2024-12-18</td>
-                    <td>0912345678</td>
-                    <td><span class="badge badge-warning">Pending</span></td>
-                </tr>
-            </tbody>
-        </table>
-        <div class="mt-6 flex justify-end">
-            <button class="btn btn-primary mr-[10px]">Approve</button>
-            <button class="btn btn-error">Decline</button>
-        </div>
-    </div>
-</main>
-
 {% endblock %}
 
-{% block footer %}{% endblock %}
+{% block content %}
+
+<main class="container mx-auto pt-24 px-6" 
+      x-data="{ 
+          activeTab: 'bookings', 
+          filtersVisible: false,
+          animateIn: false
+      }"
+      x-init="setTimeout(() => animateIn = true, 100)">
+
+    {% csrf_token %}
+
+    <!-- Clean Header -->
+    <div class="mb-12"
+         x-show="animateIn"
+         x-transition:enter="transition ease-out duration-700"
+         x-transition:enter-start="opacity-0 translate-y-8"
+         x-transition:enter-end="opacity-100 translate-y-0">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center">
+                    <i class="fas fa-calendar-check text-white"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-900">Booking Management</h1>
+            </div>
+            <div id="htmx-message-container"></div>
+        </div>
+    </div>
+
+    <!-- Clean Tab Navigation -->
+    <div class="flex flex-wrap items-center justify-start mb-8 gap-2"
+         x-show="animateIn"
+         x-transition:enter="transition ease-out duration-700 delay-150"
+         x-transition:enter-start="opacity-0 translate-y-4"
+         x-transition:enter-end="opacity-100 translate-y-0">
+        
+        <button @click="activeTab = 'bookings'"
+                :class="activeTab === 'bookings' ? 'btn-primary' : 'btn-ghost'"
+                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+                hx-get="{% url 'booking_list_partial' 'bookings' %}"
+                hx-target="#booking-content-container"
+                hx-indicator="#loading-spinner">
+            <i class="fas fa-book text-sm mr-2"></i>
+            BOOKINGS
+        </button>
+        
+        <button @click="activeTab = 'pickups'"
+                :class="activeTab === 'pickups' ? 'btn-primary' : 'btn-ghost'"
+                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+                hx-get="{% url 'booking_list_partial' 'pickups' %}"
+                hx-target="#booking-content-container"
+                hx-indicator="#loading-spinner">
+            <i class="fas fa-car-side text-sm mr-2"></i>
+            PICKUPS
+        </button>
+        
+        <button @click="activeTab = 'returns'"
+                :class="activeTab === 'returns' ? 'btn-primary' : 'btn-ghost'"
+                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+                hx-get="{% url 'booking_list_partial' 'returns' %}"
+                hx-target="#booking-content-container"
+                hx-indicator="#loading-spinner">
+            <i class="fas fa-undo-alt text-sm mr-2"></i>
+            RETURNS
+        </button>
+        
+        {% comment %} <button @click="activeTab = 'accounts'"
+                :class="activeTab === 'accounts' ? 'btn-primary' : 'btn-ghost'"
+                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+                hx-get="{% url 'booking_list_partial' 'accounts' %}"
+                hx-target="#booking-content-container"
+                hx-indicator="#loading-spinner">
+            <i class="fas fa-users text-sm mr-2"></i>
+            ACCOUNTS
+        </button> {% endcomment %}
+    </div>
+
+    <!-- Content Container -->
+    <div class="relative min-h-[600px]"
+         x-show="animateIn"
+         x-transition:enter="transition ease-out duration-700 delay-300"
+         x-transition:enter-start="opacity-0 translate-y-4"
+         x-transition:enter-end="opacity-100 translate-y-0">
+
+        <!-- Clean Loading Spinner -->
+        <div id="loading-spinner" 
+             class="htmx-indicator absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm transition-all duration-300 ease-in-out opacity-0 pointer-events-none">
+            <div class="relative">
+                <div class="w-12 h-12 border-4 border-gray-200 rounded-full animate-spin border-t-primary"></div>
+            </div>
+            <p class="text-sm text-gray-600 mt-4 font-medium">Loading bookings...</p>
+        </div>
+
+        <div id="booking-content-container"
+             hx-get="{% url 'booking_list_partial' 'bookings' %}"
+             hx-trigger="load, bookingListChanged from:body"
+             hx-target="this"
+             hx-swap="innerHTML">
+            <!-- All content loads here -->
+        </div>
+    </div>
+
+    <!-- Clean Modal -->
+    <!-- Modal Container (usually at the end of the file) -->
+    <dialog id="booking_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box max-w-9 w-full p-0">
+            <div id="modal-content">
+                <!-- Modal content will be loaded here via HTMX -->
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>close</button>
+        </form>
+    </dialog>
+
+    <dialog id="decline_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box max-w-3xl w-full p-0">
+            <div id="decline-modal-content">
+                <!-- Decline reason content loaded here via HTMX -->
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>close</button>
+        </form>
+    </dialog>
 
 
+</main>
+
+<!-- HTMX listener to refresh booking list after decline -->
+<script>
+    document.body.addEventListener('bookingListChanged', function() {
+        // Trigger HTMX to reload the current tab
+        const currentTab = document.querySelector('.tab-active');
+        if (currentTab) {
+            currentTab.click();
+        }
+    });
+</script>
+
+<style>
+/* Enhanced loading animation */
+.htmx-indicator.htmx-request {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+/* Tab button active state */
+.btn-primary {
+    box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+}
+
+/* Smooth transitions */
+.btn {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn:hover:not(.btn-disabled) {
+    transform: translateY(-1px);
+}
+</style>
+
+{% endblock %}

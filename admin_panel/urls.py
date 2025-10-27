@@ -1,13 +1,44 @@
 from django.urls import path
-from .views import adminLogin, staff_login, adminBookings, adminCars, adminReport,  export_bookings_xlsx, revenue_data, revenue_panel, reports_panel
+from . import views
+
 urlpatterns = [
-    path('', adminLogin, name='adminLogin'), 
-    path('staff/login/', staff_login, name='staff_login'),
-    path('adminCars/', adminCars, name='adminCars'), 
-    path('adminBookings/', adminBookings, name='adminBookings'), 
-    path('adminReport/', adminReport, name='adminReport'), 
-    path('revenue_data/', revenue_data, name='revenue_data'),
-    path('revenue_panel/', revenue_panel, name='revenue_panel'),
-    path('reports_panel/', reports_panel, name='reports_panel'),
-    path("adminReport/export/xlsx/", export_bookings_xlsx, name="export_bookings_xlsx"),
+    # --- Authentication & General Admin ---
+    path('', views.adminLogin, name='adminLogin'), 
+    path('staff/login/', views.staff_login, name='staff_login'),
+    path('adminReport/', views.adminReport, name='adminReport'), 
+    path("adminReport/export/xlsx/", views.export_bookings_xlsx, name="export_bookings_xlsx"),
+
+    # --- Car Management ---
+    path('adminCars/', views.adminCars, name='adminCars'), 
+    path('cars/list/<str:status>/', views.car_list_partial, name='car_list_partial'),
+    path('cars/<int:pk>/change-status/', views.change_car_status, name='change_car_status'),
+
+    # ===================================================================
+    # === REFACTORED BOOKING MANAGEMENT URLS ============================
+    # ===================================================================
+    
+    # Main entry point for the booking management page
+    path('adminBookings/', views.adminBookings, name='adminBookings'), 
+    
+     # URL for fetching MAIN tab content (uses the 'router' view)
+    path('adminBookings/list/<str:tab>/', views.booking_list_partial, name='booking_list_partial'),
+    
+    # NEW: HTMX partial for fetching modal content (replaces detail)
+    path('adminBookings/modal/<int:pk>/', views.booking_detail_modal, name='booking_detail_modal'),
+
+    # Action URLs (these are kept, but point to the refactored views)
+    path('adminBookings/<int:pk>/approve/', views.approve_booking, name='approve_booking'),
+    path('adminBookings/<int:pk>/decline/', views.decline_booking, name='decline_booking'),
+    path('adminBookings/<int:pk>/decline-reason/', views.decline_reason_modal, name='decline_reason_modal'),
+    path('adminBookings/<int:pk>/start-rental/', views.start_rental, name='start_rental'),
+    path('adminBookings/<int:pk>/complete-rental/', views.complete_rental, name='complete_rental'),
+    path('bookings/<int:pk>/complete/', views.complete_booking_and_maintenance, name='complete_booking_and_maintenance'),
+    
+    # ===================================================================
+
+    # --- Helper & Other Unrelated URLs ---
+    path('revenue_data/', views.revenue_data, name='revenue_data'),
+    path('revenue_panel/', views.revenue_panel, name='revenue_panel'),
+    path('reports_panel/', views.reports_panel, name='reports_panel'),
+    path('htmx-messages/', views.htmx_messages, name='htmx_messages'),
 ]

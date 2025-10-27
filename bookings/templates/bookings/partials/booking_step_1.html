@@ -1,4 +1,34 @@
-<div id="step-1" x-data="{ loading: false, cardHeight: 0 }">
+<div id="step-1" x-data="{ 
+        loading: false, 
+        cardHeight: 0, 
+        withDriver: {% if data.with_driver %}true{% else %}false{% endif %},
+        pickupDate: '{{ data.pickup_date|default:'' }}',
+        returnDate: '{{ data.return_date|default:'' }}',
+        weekendRate: {{ car.driver_weekend_rate|default:'2000.00' }},
+        weekdayRate: {{ car.driver_price_per_day|default:'1500.00' }},
+        carRate: {{ car.price|default:'0.00' }},
+        calculateTotal() {
+            if (!this.pickupDate || !this.returnDate) return 0;
+            const start = new Date(this.pickupDate);
+            const end = new Date(this.returnDate);
+            const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+            
+            let total = this.carRate * days;
+            
+            if (this.withDriver) {
+                const weekendDays = Array.from({length: days}, (_, i) => {
+                    const date = new Date(start);
+                    date.setDate(start.getDate() + i);
+                    return date.getDay() === 0 || date.getDay() === 6;
+                }).filter(Boolean).length;
+                
+                const weekdayDays = days - weekendDays;
+                total += (weekdayDays * this.weekdayRate) + (weekendDays * this.weekendRate);
+            }
+            
+            return total;
+        }
+    }">
     <!-- Normal Card (Hidden when loading) -->
     {% with data=submitted_data|default:session_details %}
     <div
@@ -27,7 +57,11 @@
                         <label class="label"><span class="label-text font-medium text-gray-600">Pick-up Date</span></label>
                         <div class="relative">
                             <i class="fas fa-calendar-day absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input type="date" name="pickup_date" class="input input-bordered pl-12 w-full focus:border-blue-500" required
+                            <input type="date" 
+                                   name="pickup_date" 
+                                   class="input input-bordered pl-12 w-full focus:border-blue-500" 
+                                   required
+                                   x-model="pickupDate"
                                    value="{{ data.pickup_date | default:'' }}" />
                         </div>
                     </div>
@@ -35,7 +69,11 @@
                         <label class="label"><span class="label-text font-medium text-gray-600">Return Date</span></label>
                         <div class="relative">
                             <i class="fas fa-calendar-check absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input type="date" name="return_date" class="input input-bordered pl-12 w-full focus:border-blue-500" required
+                            <input type="date" 
+                                   name="return_date" 
+                                   class="input input-bordered pl-12 w-full focus:border-blue-500" 
+                                   required
+                                   x-model="returnDate"
                                    value="{{ data.return_date | default:'' }}" />
                         </div>
                     </div>
@@ -72,21 +110,36 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="form-control">
                     <label class="label"><span class="label-text font-medium text-gray-600">Pickup Location</span></label>
-                    <div class="relative">
+                    <div class="relative" x-data="{ showMap: false, selectedLocation: null }">
                         <i class="fas fa-map-marker-alt absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 z-10"></i>
-                         {# Use select instead of input #}
-                        <select name="pickup_location" class="select select-bordered pl-12 w-full focus:border-blue-500 appearance-none" required>
-                            {# Default disabled option #}
-                            <option value="" disabled {% if not data.pickup_location %}selected{% endif %}>Select Location</option>
-
-                            {# Hardcoded options - consider passing from view if list changes #}
-                            <option value="Panglao" {% if data.pickup_location == "Panglao" %}selected{% endif %}>Panglao</option>
-                            <option value="Dauis" {% if data.pickup_location == "Dauis" %}selected{% endif %}>Dauis</option>
-                            <option value="Tagbilaran" {% if data.pickup_location == "Tagbilaran" %}selected{% endif %}>Tagbilaran</option>
-                            {# Add more locations here if needed #}
-                        </select>
-                        {# DaisyUI/Tailwind might hide default dropdown arrow, add one if needed #}
-                         <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                        <div class="flex gap-2">
+                            <select 
+                                name="pickup_location" 
+                                class="select select-bordered pl-12 w-full focus:border-blue-500 appearance-none" 
+                                required
+                                @change="selectedLocation = $event.target.selectedOptions[0].dataset.mapsLink"
+                            >
+                                <option value="" disabled {% if not data.pickup_location %}selected{% endif %} data-maps-link="">Select Location</option>
+                                {% for location in pickup_locations %}
+                                    <option 
+                                        value="{{ location.name }}" 
+                                        {% if data.pickup_location == location.name %}selected{% endif %}
+                                        data-maps-link="{{ location.google_maps_link }}"
+                                    >
+                                        {{ location.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <button 
+                                type="button"
+                                class="btn btn-square btn-primary"
+                                @click="if (selectedLocation) window.open(selectedLocation, '_blank')"
+                                :disabled="!selectedLocation"
+                                :class="{'btn-disabled': !selectedLocation}"
+                                title="View on Map"
+                            >
+                                <i class="fas fa-map-marked-alt"></i>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -96,10 +149,39 @@
                         <i class="fas fa-credit-card absolute left-4 top-3.5 text-gray-400"></i>
                         <select name="payment_method" class="select select-bordered pl-12 w-full focus:border-blue-500" required>
                             <option value="" disabled {% if not data.payment_method %}selected{% endif %}>Select Payment Method</option>
-                            {% comment %} <option value="pay on pick-up" {% if data.payment_method == "pay on pick-up" %}selected{% endif %}>Pay on Pick-up</option> {% endcomment %}
                             <option value="online payment" {% if data.payment_method == "online payment" %}selected{% endif %}>GCash Payment</option>
                         </select>
                     </div>
+                </div>
+            </div>
+
+            <!-- Additional Services Section -->
+            <div class="divider my-6"></div>
+            <div class="space-y-5">
+                <h3 class="font-medium text-gray-700 flex items-center gap-2 pb-2 border-b border-gray-100">
+                    <i class="fas fa-concierge-bell text-blue-500"></i>
+                    <span>Additional Services</span>
+                </h3>
+                
+                <!-- Driver Option -->
+                <div class="form-control">
+                    <label class="label cursor-pointer justify-start gap-4">
+                        <input 
+                            type="checkbox" 
+                            name="with_driver" 
+                            class="checkbox checkbox-primary" 
+                            x-model="withDriver"
+                            {% if data.with_driver %}checked{% endif %}
+                        >
+                        <div class="flex flex-col">
+                            <span class="label-text font-medium text-gray-700">Include Professional Driver</span>
+                            <span class="text-sm text-gray-500 mt-1">Professional driver service includes experienced and licensed driver</span>
+                            <div class="flex flex-col space-y-1 text-sm mt-2" x-show="withDriver">
+                                <span class="text-blue-600 font-medium">Driver Rates:</span>
+                                <span class="text-gray-600">₱{{ car.driver_price_per_day|default:'1,500.00' }} per day</span>
+                            </div>
+                        </div>
+                    </label>
                 </div>
             </div>
 
@@ -108,7 +190,7 @@
                 <button
                     type="button"
                     class="btn btn-primary gap-2 px-6 hover:bg-blue-600 transition-colors duration-300"
-                    hx-post="{% url 'booking_step_1' %}" {# Ensure namespace if used #}
+                    hx-post="{% url 'booking_step_1' car_id=car.id %}"
                     hx-target="#booking-form"
                     hx-swap="innerHTML"
                     @click="loading = true"

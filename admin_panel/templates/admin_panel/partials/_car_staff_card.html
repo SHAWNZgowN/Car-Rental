@@ -1,0 +1,122 @@
+<!-- Clean Minimalist Card -->
+<div id="car-card-{{ car.id }}" 
+     class="group bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+     x-data="{ hover: false }">
+    
+    <!-- Car Image Section -->
+    <div class="relative h-48 overflow-hidden rounded-t-2xl">
+        <img src="{{ car.image.url }}" 
+             alt="{{ car.name }}" 
+             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+             @mouseenter="hover = true" 
+             @mouseleave="hover = false">
+        
+        <!-- Clean Status Badge -->
+        <div class="absolute top-3 left-3">
+            {% if car.status == "available" %}
+                <div class="flex items-center gap-2 bg-emerald-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
+                    <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+                    <span>{{ car.get_status_display }}</span>
+                </div>
+            {% elif car.status == "booked" %}
+                <div class="flex items-center gap-2 bg-amber-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
+                    <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+                    <span>{{ car.get_status_display }}</span>
+                </div>
+            {% elif car.status == "in_use" %}
+                <div class="flex items-center gap-2 bg-blue-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
+                    <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+                    <span>{{ car.get_status_display }}</span>
+                </div>
+            {% else %}
+                <div class="flex items-center gap-2 bg-red-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
+                    <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+                    <span>{{ car.get_status_display }}</span>
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- Plate Number Badge -->
+        {% if car.plate_number %}
+            <div class="absolute bottom-3 right-3 bg-gray-900/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg text-xs font-bold">
+                {{ car.plate_number }}
+            </div>
+        {% endif %}
+    </div>
+    
+    <!-- Card Content -->
+    <div class="p-5 space-y-4">
+        <!-- Car Title -->
+        <div class="text-center">
+            <h3 class="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors duration-200">
+                {{ car.brand }} {{ car.name }}
+            </h3>
+        </div>
+        
+        <!-- Clean Specs Grid -->
+        <div class="grid grid-cols-3 gap-3 text-sm">
+            <!-- Row 1 -->
+            <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
+                <i class="fas fa-gas-pump text-blue-500 mb-1"></i>
+                <span class="text-xs text-gray-600 font-medium">{{ car.get_fuel_type_display }}</span>
+            </div>
+            
+            <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
+                <i class="fas fa-cog text-blue-500 mb-1"></i>
+                <span class="text-xs text-gray-600 font-medium">{{ car.get_transmission_display }}</span>
+            </div>
+            
+            <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
+                <i class="fas fa-users text-blue-500 mb-1"></i>
+                <span class="text-xs text-gray-600 font-medium">{{ car.seats }} Seats</span>
+            </div>
+        </div>
+        
+        <!-- Secondary Info -->
+        <div class="grid grid-cols-3 gap-3 text-sm">
+            <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
+                <i class="fas fa-tachometer-alt text-blue-500 mb-1"></i>
+                <span class="text-xs text-gray-600 font-medium">{{ car.mileage }} km</span>
+            </div>
+            
+            <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
+                <i class="fas fa-tag text-blue-500 mb-1"></i>
+                <span class="text-xs text-gray-600 font-medium">{{ car.get_category_display }}</span>
+            </div>
+            
+            <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
+                <i class="fas fa-box text-blue-500 mb-1"></i>
+                <span class="text-xs text-gray-600 font-medium">Qty: {{ car.quantity }}</span>
+            </div>
+        </div>
+        
+        <!-- Action Button -->
+        <div class="pt-3">
+            {% if car.status == 'available' %}
+                <button class="w-full btn btn-outline btn-warning rounded-xl h-11 text-sm font-medium transition-all duration-200 hover:shadow-md"
+                        hx-post="{% url 'change_car_status' car.pk %}"
+                        hx-target="#car-card-{{ car.id }}"
+                        hx-swap="outerHTML"
+                        hx-confirm="Move this car to Maintenance?">
+                    <i class="fas fa-tools mr-2"></i> Move to Maintenance
+                </button>
+                
+            {% elif car.status == 'maintenance' %}
+                <button class="w-full btn btn-success rounded-xl h-11 text-sm font-medium transition-all duration-200 hover:shadow-md"
+                        hx-post="{% url 'change_car_status' car.pk %}"
+                        hx-target="#car-card-{{ car.id }}"
+                        hx-swap="outerHTML"
+                        hx-confirm="Set this car to Available?">
+                    <i class="fas fa-check-circle mr-2"></i> Set to Available
+                </button>
+            {% endif %}
+        </div>
+        
+        <!-- Clean Timestamp -->
+        <div class="pt-2 border-t border-gray-100">
+            <p class="text-xs text-gray-500 text-center">
+                Updated {{ car.updated_at|date:"M d, Y H:i" }}
+            </p>
+        </div>
+    </div>
+</div>
