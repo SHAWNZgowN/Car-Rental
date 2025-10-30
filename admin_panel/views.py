@@ -425,6 +425,22 @@ def booking_list_partial(request, tab):
 
         return render(request, 'admin_panel/partials/_booking_card_list.html', context)
 
+    elif tab == 'completed':
+        queryset = Booking.objects.filter(
+            status=Booking.Status.COMPLETED
+        ).select_related('user', 'car', 'user__profile')
+        
+        paginator = Paginator(queryset.order_by('-created_at'), 10)
+        page_number = request.GET.get('page')
+        page_obj = paginator.get_page(page_number)
+        
+        context = {
+            'bookings': page_obj,
+            'current_tab': 'completed',
+        }
+    
+        return render(request, 'admin_panel/partials/_booking_card_list.html', context)
+
     elif tab == 'accounts':
         # Accounts tab doesn't need pagination for now, so we handle it separately
         users = User.objects.filter(profile__isnull=False).select_related('profile').order_by('username')

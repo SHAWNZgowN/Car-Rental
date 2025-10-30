@@ -23,6 +23,7 @@ import logging
 from django.urls import reverse
 from django.utils import timezone
 from django.contrib.auth.models import User
+from admin_panel.models import Notification
 
 logger = logging.getLogger(__name__) # Optional
 
@@ -545,6 +546,16 @@ def submit_booking(request, car_id):
                 )
                 # The model's save() method will be called automatically by create()
 
+                # --- Create Notification for Admins ---
+                admins = User.objects.filter(is_staff=True)
+                for admin in admins:
+                    Notification.objects.create(
+                        user=admin,
+                        message=f"New booking #{booking.id} from {booking.user.username} requires approval.",
+                        link=reverse('booking_detail_modal', kwargs={'pk': booking.id})
+                    )
+                # --- End Notification ---
+
                 # Update Car status
                 car.status = Car.Status.BOOKED
                 car.save(update_fields=['status']) # Update only status
@@ -599,6 +610,16 @@ def cancel_booking(request, booking_id):
             # 1. Update Booking status
             booking.status = Booking.Status.CANCELED
             booking.save(update_fields=['status']) # Save only the status field
+
+            # --- Create Notification for Admins ---
+            admins = User.objects.filter(is_staff=True)
+            for admin in admins:
+                Notification.objects.create(
+                    user=admin,
+                    message=f"Booking #{booking.id} was cancelled by {booking.user.username}.",
+                    link=reverse('booking_detail_modal', kwargs={'pk': booking.id})
+                )
+            # --- End Notification ---
 
             # 2. Update associated Car status back to Available
             # Make sure the car isn't already available (though it shouldn't be if booked)
@@ -841,9 +862,20 @@ def payment_success(request):
                  if booking.status != Booking.Status.PAID:
                      booking.status = Booking.Status.PAID
                      booking.save(update_fields=['status'])
-                     logger.info(f"Booking {booking.id} marked as COMPLETED for successful payment PI {payment_intent_id}.")
+                     logger.info(f"Booking {booking.id} marked as PAID for successful payment PI {payment_intent_id}.")
+
+                     # --- Create Notification for Admins ---
+                     admins = User.objects.filter(is_staff=True)
+                     for admin in admins:
+                         Notification.objects.create(
+                             user=admin,
+                             message=f"Payment for booking #{booking.id} was successful.",
+                             link=reverse('booking_detail_modal', kwargs={'pk': booking.id})
+                         )
+                     # --- End Notification ---
+
                  else:
-                     logger.info(f"Booking {booking.id} was already COMPLETED.")
+                     logger.info(f"Booking {booking.id} was already PAID.")
 
                  messages.success(request, "Payment successful! Your booking is confirmed.")
                  context = {

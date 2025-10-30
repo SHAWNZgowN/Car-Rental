@@ -1,5 +1,3 @@
-
-
 <!-- Navbar (Sticky & Centered) -->
 <div class="navbar bg-white shadow-md fixed top-0 w-full z-50 flex items-center">
     <!-- Left Section (Logo) -->
@@ -18,6 +16,31 @@
 
     <!-- Right Section (Search & Profile) -->
     <div class="flex-1 flex justify-end mr-[50px] gap-4 mt-[8px]">
+
+        <!-- Notification Dropdown -->
+        {% comment %} <div class="dropdown dropdown-end">
+            <div tabindex="0" role="button" class="btn btn-ghost btn-circle">
+                <div class="indicator">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+                    {% if notification_count > 0 %}
+                        <span class="badge badge-xs badge-primary indicator-item">{{ notification_count }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-80 mt-3">
+                <div class="p-2 font-bold border-b">Notifications</div>
+                <ul class="max-h-60 overflow-y-auto">
+                    {% if notification_list %}
+                        {% for notification in notification_list %}
+                            <li><a href="{{ notification.link }}">{{ notification.message }}</a></li>
+                        {% endfor %}
+                    {% else %}
+                        <li class="p-4 text-center text-gray-500">No new notifications</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div> {% endcomment %}
+
         <div class="dropdown dropdown-end">
             <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar">
                 <div class="w-10 rounded-full">

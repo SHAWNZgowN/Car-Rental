@@ -71,6 +71,16 @@
             <i class="fas fa-undo-alt text-sm mr-2"></i>
             RETURNS
         </button>
+
+        <button @click="activeTab = 'completed'"
+                :class="activeTab === 'completed' ? 'btn-primary' : 'btn-ghost'"
+                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+                hx-get="{% url 'booking_list_partial' 'completed' %}"
+                hx-target="#booking-content-container"
+                hx-indicator="#loading-spinner">
+            <i class="fas fa-check-circle text-sm mr-2"></i>
+            COMPLETED
+        </button>
         
         {% comment %} <button @click="activeTab = 'accounts'"
                 :class="activeTab === 'accounts' ? 'btn-primary' : 'btn-ghost'"
