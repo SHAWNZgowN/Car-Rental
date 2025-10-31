@@ -2,7 +2,9 @@
 {% load static %}
 
 <!-- Admin Booking Staff Card - Based on Customer Design Reference -->
-<div class="booking-card bg-white border border-gray-200 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 mb-6 last:mb-0">
+<div class="booking-card bg-white border border-gray-200 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 mb-6 last:mb-0"
+     data-booking-id="{{ booking.id }}">
+
     
     <div class="flex flex-col lg:flex-row">
         <!-- Car Image Section - Optimized for responsiveness -->

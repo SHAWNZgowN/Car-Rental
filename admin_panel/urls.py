@@ -41,4 +41,8 @@ urlpatterns = [
     path('revenue_panel/', views.revenue_panel, name='revenue_panel'),
     path('reports_panel/', views.reports_panel, name='reports_panel'),
     path('htmx-messages/', views.htmx_messages, name='htmx_messages'),
+
+     # Notification Management URLs
+    path('notifications/read/<int:notification_id>/', views.mark_notification_read, name='mark_notification_read'),
+    path('notifications/read-all/', views.mark_all_notifications_read, name='mark_all_notifications_read'),
 ]

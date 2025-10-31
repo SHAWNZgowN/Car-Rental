@@ -1,0 +1,134 @@
+<!-- admin_panel/templates/admin_panel/partials/_notification_dropdown.html -->
+
+<!-- CSRF Token for HTMX requests -->
+{% csrf_token %}
+
+<div class="absolute right-0 mt-3 w-96 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50 transform origin-top-right transition-all duration-300 ease-out"
+     x-show="notificationOpen"
+     x-transition:enter="transition ease-out duration-200"
+     x-transition:enter-start="opacity-0 scale-95 -translate-y-2"
+     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+     x-transition:leave="transition ease-in duration-150"
+     x-transition:leave-start="opacity-100 scale-100"
+     x-transition:leave-end="opacity-0 scale-95"
+     @click.away="notificationOpen = false">
+    
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-bell text-white"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white">Notifications</h3>
+            </div>
+            
+            {% if notification_count > 0 %}
+            <button class="text-xs text-white/80 hover:text-white font-medium transition-colors duration-200 flex items-center gap-1"
+                    hx-post="{% url 'mark_all_notifications_read' %}"
+                    hx-trigger="click"
+                    hx-swap="none"
+                    hx-on::after-request="window.location.reload()">
+                <i class="fas fa-check-double"></i> 
+                Mark all read
+            </button>
+            {% endif %}
+        </div>
+        
+        <!-- Count Badge -->
+        {% if notification_count > 0 %}
+        <div class="mt-3 flex items-center gap-2">
+            <div class="bg-white/20 backdrop-blur-sm rounded-full px-3 py-1 flex items-center gap-2">
+                <div class="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                <span class="text-sm text-white font-medium">{{ notification_count }} unread</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Notification List Container -->
+    <div class="max-h-96 overflow-y-auto custom-scrollbar">
+        {% if unread_notifications or todays_pickups or todays_returns %}
+            <!-- Event Notifications Section -->
+            {% if unread_notifications %}
+            <div class="border-b border-gray-100">
+                <div class="px-4 py-2 bg-gray-50">
+                    <p class="text-xs font-semibold text-gray-600 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-exclamation-circle text-blue-600"></i>
+                        Recent Activity
+                    </p>
+                </div>
+                
+                {% for notification in unread_notifications %}
+                    {% include "admin_panel/partials/_notification_item.html" with notification=notification %}
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- Today's Operations Section -->
+            {% if todays_pickups or todays_returns %}
+            <div>
+                <div class="px-4 py-2 bg-gray-50">
+                    <p class="text-xs font-semibold text-gray-600 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-calendar-day text-blue-600"></i>
+                        Today's Operations
+                    </p>
+                </div>
+                
+                {% for booking in todays_pickups %}
+                    {% include "admin_panel/partials/_operational_alert_item.html" with booking=booking type='pickup' %}
+                {% endfor %}
+                {% for booking in todays_returns %}
+                    {% include "admin_panel/partials/_operational_alert_item.html" with booking=booking type='return' %}
+                {% endfor %}
+            </div>
+            {% endif %}
+        {% else %}
+            <!-- Empty State -->
+            {% include "admin_panel/partials/_notification_empty.html" %}
+        {% endif %}
+    </div>
+    
+    <!-- Footer -->
+    <div class="bg-gray-50 px-6 py-3 border-t border-gray-200">
+        <div class="flex items-center justify-between">
+            <a href="#" class="text-sm text-blue-600 hover:text-blue-700 font-medium transition-colors duration-200 flex items-center gap-2">
+                <i class="fas fa-history"></i>
+                View all notifications
+            </a>
+            
+            <div class="text-xs text-gray-500">
+                <i class="fas fa-sync-alt"></i>
+                Auto-refresh
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Scrollbar Styles -->
+<style>
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Line clamp utility for older browsers */
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+</style>

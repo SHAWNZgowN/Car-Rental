@@ -1,0 +1,61 @@
+<!-- admin_panel/templates/admin_panel/partials/_notification_item.html -->
+{% load humanize %}
+
+<div class="notification-item block relative group"
+     data-notification-id="{{ notification.id|default:'' }}"
+    {% if notification.id %}
+     hx-post="{% url 'mark_notification_read' notification.id %}"
+     hx-trigger="click"
+     hx-swap="none"
+     style="cursor: pointer;"
+    {% endif %}>
+    
+    <!-- Notification Container -->
+    <div class="flex items-start gap-3 p-4 hover:bg-blue-50 transition-all duration-200 border-l-4 border-transparent hover:border-blue-500 cursor-pointer">
+        
+        <!-- Icon Circle -->
+        <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-blue-100 group-hover:bg-blue-200 transition-colors duration-200">
+            {% if 'booking' in notification.message|lower or 'booking' in notification.link|lower %}
+                <i class="fas fa-calendar-check text-blue-600"></i>
+            {% elif 'payment' in notification.message|lower %}
+                <i class="fas fa-credit-card text-green-600"></i>
+            {% elif 'cancel' in notification.message|lower %}
+                <i class="fas fa-times-circle text-red-600"></i>
+            {% elif 'pickup' in notification.message|lower %}
+                <i class="fas fa-car-side text-blue-600"></i>
+            {% elif 'return' in notification.message|lower %}
+                <i class="fas fa-undo-alt text-blue-600"></i>
+            {% else %}
+                <i class="fas fa-bell text-blue-600"></i>
+            {% endif %}
+        </div>
+        
+        <!-- Content -->
+        <div class="flex-1 min-w-0">
+            <!-- Message -->
+            <p class="text-sm font-medium text-gray-800 group-hover:text-blue-700 transition-colors duration-200 line-clamp-2">
+                {{ notification.message }}
+            </p>
+            
+            <!-- Timestamp -->
+            <p class="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                <i class="fas fa-clock"></i>
+                {% if notification.created_at %}
+                    {{ notification.created_at|timesince }} ago
+                {% else %}
+                    Just now
+                {% endif %}
+            </p>
+        </div>
+        
+        <!-- Unread Indicator -->
+        <div class="flex-shrink-0 mt-2">
+            <div class="w-2 h-2 bg-blue-600 rounded-full group-hover:scale-125 transition-transform duration-200"></div>
+        </div>
+        
+        <!-- Hover Arrow -->
+        <div class="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transform translate-x-2 group-hover:translate-x-0 transition-all duration-200">
+            <i class="fas fa-arrow-right text-blue-600"></i>
+        </div>
+    </div>
+</div>

@@ -19,6 +19,11 @@ from rentals.models import Car
 from django.db.models import Q 
 from django.db import transaction 
 from django.utils import timezone
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.views.decorators.http import require_POST
+from admin_panel.models import Notification
 
 # Create your views here.
 def adminLogin(request):
@@ -650,6 +655,52 @@ def complete_booking_and_maintenance(request, pk):
 
 
     return htmx_messages(request)
+
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def mark_notification_read(request, notification_id):
+    """
+    Marks a notification as read and returns HX-Redirect header
+    to navigate the user to the notification's link.
+    """
+    notification = get_object_or_404(Notification, id=notification_id, user=request.user)
+    
+    # Mark as read
+    notification.is_read = True
+    notification.save(update_fields=['is_read'])
+    
+    # Get the redirect URL from the notification
+    redirect_url = notification.link if notification.link else '/admin_panel/adminBookings/'
+    
+    # Return empty response with HX-Redirect header
+    response = HttpResponse(status=200)
+    response['HX-Redirect'] = redirect_url
+    
+    return response
+
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def mark_all_notifications_read(request):
+    """
+    Marks all unread notifications for the current user as read.
+    Returns updated notification count.
+    """
+    # Mark all unread notifications as read
+    updated_count = Notification.objects.filter(
+        user=request.user,
+        is_read=False
+    ).update(is_read=True)
+    
+    # Return success response
+    # HTMX will refresh the dropdown automatically
+    response = HttpResponse(status=200)
+    response['HX-Trigger'] = 'notificationsUpdated'
+    
+    return response
 
 # This helper view for messages doesn't need any changes.
 def htmx_messages(request):

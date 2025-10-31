@@ -142,6 +142,48 @@
         </form>
     </dialog>
 
+<script>
+// Highlight booking from URL parameter
+document.addEventListener('DOMContentLoaded', function() {
+    handleBookingHighlight();
+});
+
+// Also run after HTMX swaps content
+document.body.addEventListener('htmx:afterSwap', function(event) {
+    if (event.detail.target.id === 'booking-content-container') {
+        setTimeout(handleBookingHighlight, 300);
+    }
+});
+
+function handleBookingHighlight() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const highlightId = urlParams.get('highlight');
+    
+    if (highlightId) {
+        // Find the booking card with matching ID
+        const bookingCard = document.querySelector(`[data-booking-id="${highlightId}"]`);
+        
+        if (bookingCard) {
+            // Add highlight class
+            bookingCard.classList.add('highlight-pulse');
+            
+            // Scroll into view smoothly
+            setTimeout(() => {
+                bookingCard.scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'center'
+                });
+            }, 100);
+            
+            // Remove highlight after 3 seconds
+            setTimeout(() => {
+                bookingCard.classList.remove('highlight-pulse');
+            }, 3000);
+        }
+    }
+}
+</script>
+
 
 </main>
 
@@ -175,6 +217,31 @@
 
 .btn:hover:not(.btn-disabled) {
     transform: translateY(-1px);
+}
+
+.highlight-pulse {
+    animation: highlight-border 1.5s ease-in-out 2;
+    scroll-margin-top: 120px;
+    position: relative;
+    z-index: 5;
+}
+
+@keyframes highlight-border {
+    0%, 100% { 
+        border: 3px solid transparent;
+        box-shadow: 0 0 0 rgba(59, 130, 246, 0);
+        transform: scale(1);
+    }
+    50% { 
+        border: 3px solid rgb(59, 130, 246);
+        box-shadow: 0 0 30px rgba(59, 130, 246, 0.5);
+        transform: scale(1.02);
+    }
+}
+
+/* Ensure highlighted card stands out */
+.booking-card.highlight-pulse {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(147, 197, 253, 0.05) 100%);
 }
 </style>
 

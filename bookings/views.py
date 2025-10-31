@@ -24,6 +24,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.contrib.auth.models import User
 from admin_panel.models import Notification
+from django.urls import reverse
 
 logger = logging.getLogger(__name__) # Optional
 
@@ -552,7 +553,7 @@ def submit_booking(request, car_id):
                     Notification.objects.create(
                         user=admin,
                         message=f"New booking #{booking.id} from {booking.user.username} requires approval.",
-                        link=reverse('booking_detail_modal', kwargs={'pk': booking.id})
+                        link=f"/admin_panel/adminBookings/?tab=bookings&highlight={booking.id}"
                     )
                 # --- End Notification ---
 
@@ -617,7 +618,7 @@ def cancel_booking(request, booking_id):
                 Notification.objects.create(
                     user=admin,
                     message=f"Booking #{booking.id} was cancelled by {booking.user.username}.",
-                    link=reverse('booking_detail_modal', kwargs={'pk': booking.id})
+                    link=f"/admin_panel/adminBookings/?tab=bookings&status=canceled&highlight={booking.id}"
                 )
             # --- End Notification ---
 
@@ -870,7 +871,7 @@ def payment_success(request):
                          Notification.objects.create(
                              user=admin,
                              message=f"Payment for booking #{booking.id} was successful.",
-                             link=reverse('booking_detail_modal', kwargs={'pk': booking.id})
+                             link=f"/admin_panel/adminBookings/?tab=pickups&highlight={booking.id}"
                          )
                      # --- End Notification ---
 
