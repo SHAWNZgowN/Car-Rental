@@ -6,7 +6,8 @@ from openpyxl.utils import get_column_letter
 from django.contrib import messages
 from django.db.models import Sum, Count
 from datetime import date, timedelta
-from bookings.models import Booking
+from decimal import Decimal
+from bookings.models import Booking, Penalty   
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
@@ -446,6 +447,22 @@ def booking_list_partial(request, tab):
     
         return render(request, 'admin_panel/partials/_booking_card_list.html', context)
 
+    elif tab == 'penalty':
+        queryset = Booking.objects.filter(
+            status=Booking.Status.PENALTY
+        ).select_related('user', 'car', 'user__profile').prefetch_related('penalties')
+
+        paginator = Paginator(queryset.order_by('-updated_at'), 10)
+        page_number = request.GET.get('page')
+        page_obj = paginator.get_page(page_number)
+        
+        context = {
+            'bookings': page_obj,
+            'current_tab': 'penalty',
+        }
+    
+        return render(request, 'admin_panel/partials/_booking_card_list.html', context)
+
     elif tab == 'accounts':
         # Accounts tab doesn't need pagination for now, so we handle it separately
         users = User.objects.filter(profile__isnull=False).select_related('profile').order_by('username')
@@ -700,6 +717,129 @@ def mark_all_notifications_read(request):
     response = HttpResponse(status=200)
     response['HX-Trigger'] = 'notificationsUpdated'
     
+    return response
+
+
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def penalty_modal(request, booking_pk):
+    booking = get_object_or_404(Booking, pk=booking_pk)
+    
+    # Predefined penalties
+    predefined_penalties = {
+        "Late Return Fee": "1000.00",
+        "Minor Scratch": "2500.00",
+        "Heavy Cleaning Required": "500.00",
+        "Fuel Refill Charge": "1500.00",
+    }
+    
+    context = {
+        'booking': booking,
+        'predefined_penalties': predefined_penalties,
+    }
+    return render(request, 'admin_panel/partials/_penalty_modal.html', context)
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
+def add_penalty(request, booking_pk):
+    booking = get_object_or_404(Booking, pk=booking_pk)
+    
+    total_penalty_amount = Decimal('0.00')
+
+    # Get lists of names and amounts from the POST data.
+    # Assumes the frontend sends lists with names like 'penalty_name[]' and 'penalty_amount[]'
+    penalty_names = request.POST.getlist('penalty_name[]')
+    penalty_amounts = request.POST.getlist('penalty_amount[]')
+
+    # Clear any existing penalties for this booking to prevent duplicates
+    booking.penalties.all().delete()
+
+    for name, amount_str in zip(penalty_names, penalty_amounts):
+        if name and amount_str:
+            try:
+                amount = Decimal(amount_str)
+                if amount > 0:
+                    Penalty.objects.create(booking=booking, name=name, amount=amount)
+                    total_penalty_amount += amount
+            except (ValueError, TypeError):
+                # Handle cases where amount is not a valid decimal
+                messages.error(request, f"Invalid amount provided for penalty: {name}")
+                # Returning a 400 error will stop the process
+                return HttpResponse(status=400, content=f"Invalid amount for {name}")
+
+    if total_penalty_amount > 0:
+        booking.penalty_amount = total_penalty_amount
+        booking.penalty_status = 'unpaid'
+        booking.status = Booking.Status.PENALTY
+        booking.save(update_fields=['penalty_amount', 'penalty_status', 'status', 'updated_at'])
+        messages.success(request, f"Penalties totaling {total_penalty_amount} added to Booking #{booking.pk}.")
+    else:
+        # If for some reason no penalties were added, revert status if it was penalty before
+        booking.penalty_amount = Decimal('0.00')
+        booking.penalty_status = 'none'
+        # We don't know the previous status, so we can't safely revert it.
+        # For now, we assume if you open the modal, you intend to add a penalty.
+        # Or we could fetch it from the log. For now, this is sufficient.
+        booking.save(update_fields=['penalty_amount', 'penalty_status', 'updated_at'])
+        messages.info(request, "No penalties were added.")
+
+    response = HttpResponse(status=204) # 204 No Content is a success signal to HTMX/JS
+    response['HX-Trigger'] = 'bookingListChanged'
+    return response
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
+def mark_penalty_paid(request, booking_pk):
+    booking = get_object_or_404(Booking, pk=booking_pk)
+    
+    if booking.status != Booking.Status.PENALTY:
+        return HttpResponse("Booking does not have an outstanding penalty.", status=400)
+        
+    booking.status = Booking.Status.COMPLETED
+    booking.penalty_status = 'paid'
+    booking.save(update_fields=['status', 'penalty_status', 'updated_at'])
+    
+    # Set car to maintenance
+    booking.car.status = Car.Status.MAINTENANCE
+    booking.car.save()
+    
+    messages.success(request, f"Booking #{booking.pk} penalty paid and completed. Car is now in maintenance.")
+    
+    response = HttpResponse(status=204)
+    response['HX-Trigger'] = 'bookingListChanged'
+    return response
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
+def mark_delinquent(request, booking_pk):
+    booking = get_object_or_404(Booking.objects.select_related('user'), pk=booking_pk)
+    
+    if booking.status != Booking.Status.PENALTY:
+        return HttpResponse("Booking does not have an outstanding penalty.", status=400)
+
+    user = booking.user
+    user.is_active = False
+    user.save()
+    
+    # Close out the booking financially and operationally
+    booking.status = Booking.Status.COMPLETED
+    booking.penalty_status = 'paid' # Or a new 'waived' status if you add it later
+    booking.save(update_fields=['status', 'penalty_status', 'updated_at'])
+    
+    # Set car to available
+    booking.car.status = Car.Status.AVAILABLE
+    booking.car.save()
+    
+    messages.error(request, f"User {user.username} has been marked as delinquent and their account deactivated. Booking #{booking.pk} closed.")
+    
+    response = HttpResponse(status=204)
+    response['HX-Trigger'] = 'bookingListChanged'
     return response
 
 # This helper view for messages doesn't need any changes.

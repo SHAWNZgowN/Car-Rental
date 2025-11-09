@@ -47,6 +47,10 @@
                     <span class="badge badge-success badge-lg gap-1 text-white px-3 py-2">
                         Completed
                     </span>
+                {% elif booking.status == 'penalty' %}
+                    <span class="badge badge-warning badge-lg gap-1 text-white px-3 py-2" style="background-color: #f97316;">
+                        Penalty
+                    </span>
                 {% elif booking.status == 'declined' %}
                     <span class="badge badge-error badge-lg gap-1 text-white px-3 py-2">
                         Declined
@@ -112,10 +116,26 @@
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mt-6 pt-4 border-t border-gray-200">
                 <!-- Price Section -->
                 <div class="price-section">
-                    <p class="text-xs text-gray-500 flex items-center">
-                        <i class="fas fa-receipt mr-1 text-blue-500"></i>Total Price
-                    </p>
-                    <p class="text-xl font-bold text-blue-700">₱{{ booking.grand_total|floatformat:2 }}</p>
+                    {% if booking.penalty_amount > 0 %}
+                        <div class="flex gap-4 flex-wrap">
+                            <!-- Rental Total Column -->
+                            <div>
+                                <p class="text-xs text-gray-500">Rental Total</p>
+                                <p class="text-lg font-bold text-gray-700">₱{{ booking.grand_total|floatformat:2 }}</p>
+                            </div>
+                            
+                            <!-- Penalty Column -->
+                            <div>
+                                <p class="text-xs text-orange-600">Penalty</p>
+                                <p class="text-lg font-bold text-orange-600">₱{{ booking.penalty_amount|floatformat:2 }}</p>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-xs text-gray-500 flex items-center">
+                            <i class="fas fa-receipt mr-1 text-blue-500"></i>Total Price
+                        </p>
+                        <p class="text-xl font-bold text-blue-700">₱{{ booking.grand_total|floatformat:2 }}</p>
+                    {% endif %}
                     <p class="text-xs text-gray-500 mt-1">
                         <i class="fas fa-credit-card mr-1"></i>{{ booking.get_payment_method_display }}
                     </p>
@@ -131,8 +151,26 @@
                             onclick="event.stopPropagation(); booking_modal.showModal()">
                         <i class="fas fa-eye"></i> View Details
                     </button>
-                    
-                    <!-- Status-specific Actions -->
+
+                {% if booking.status == 'penalty' %}
+                    <button class="btn btn-success btn-sm gap-1 hover:scale-105 transition-transform"
+                            hx-post="{% url 'mark_penalty_paid' booking.pk %}"
+                            hx-trigger="click"
+                            hx-confirm="Mark this penalty as paid and complete the booking?"
+                            hx-target="closest .booking-card"
+                            hx-swap="outerHTML">
+                        <i class="fas fa-check-circle"></i> Confirm Payment
+                    </button>
+                    <button class="btn btn-error btn-sm gap-1 hover:scale-105 transition-transform"
+                            hx-post="{% url 'mark_delinquent' booking.pk %}"
+                            hx-trigger="click"
+                            hx-confirm="Mark this user as delinquent and deactivate their account?"
+                            hx-target="closest .booking-card"
+                            hx-swap="outerHTML">
+                        <i class="fas fa-user-slash"></i> Mark Delinquent
+                    </button>
+                {% endif %}
+
                 {% if booking.status != 'completed' %}   
                     {% if booking.status == 'pending' %}
                         <!-- Admin can approve/decline pending bookings -->
@@ -181,6 +219,15 @@
                         </button>
                     {% elif booking.status == 'paid' and booking.car.status == 'in_use' %}
                         <!-- Mark as completed -->
+                        <button 
+                            class="btn btn-warning btn-sm gap-1 hover:scale-105 transition-transform"
+                            hx-get="{% url 'penalty_modal' booking.pk %}"
+                            hx-target="#modal-content"
+                            hx-swap="innerHTML"
+                            onclick="event.stopPropagation(); booking_modal.showModal()">
+                            <i class="fas fa-gavel"></i> Add Penalty
+                        </button>
+
                         <button 
                             class="btn btn-success btn-sm gap-1 hover:scale-105 transition-transform"
                             hx-post="{% url 'complete_booking_and_maintenance' booking.pk %}"
