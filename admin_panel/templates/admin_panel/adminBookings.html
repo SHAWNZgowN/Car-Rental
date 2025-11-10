@@ -82,6 +82,16 @@
             COMPLETED
         </button>
         
+        <button @click="activeTab = 'penalty'"
+                :class="activeTab === 'penalty' ? 'btn-primary' : 'btn-ghost'"
+                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+                hx-get="{% url 'booking_list_partial' 'penalty' %}"
+                hx-target="#booking-content-container"
+                hx-indicator="#loading-spinner">
+            <i class="fas fa-exclamation-triangle text-sm mr-2"></i>
+            PENALTY
+        </button>
+        
         {% comment %} <button @click="activeTab = 'accounts'"
                 :class="activeTab === 'accounts' ? 'btn-primary' : 'btn-ghost'"
                 class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"

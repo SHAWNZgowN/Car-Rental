@@ -1,0 +1,214 @@
+<div id="penalty-modal-container" data-booking-id="{{ booking.id }}" class="modal-content bg-white rounded-lg shadow-xl">
+
+    <div class="p-6">
+        <h3 class="font-bold text-2xl text-gray-800 mb-4">Add Penalties for Booking #{{ booking.id }}</h3>
+        <p class="text-gray-600 mb-6">Customer: <span class="font-semibold">{{ booking.user.get_full_name|default:booking.user.username|title }}</span></p>
+    </div>
+
+    <!-- Main Content -->
+    <div class="px-6 pb-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+        
+        <!-- Left Side: Inputs -->
+        <div class="space-y-6">
+            <!-- Predefined Penalties -->
+            <div>
+                <h4 class="font-semibold text-lg text-gray-700 mb-3">Standard Penalties</h4>
+                <div id="predefined-penalties-list" class="space-y-2">
+                    <!-- JS will render predefined penalties here -->
+                </div>
+            </div>
+
+            <!-- Custom Penalty -->
+            <div>
+                <h4 class="font-semibold text-lg text-gray-700 mb-3">Custom Penalty</h4>
+                <div class="p-4 border rounded-lg bg-gray-50 space-y-3">
+                    <input type="text" id="custom-name-input" placeholder="Penalty description (e.g., Smoking)" class="input input-bordered w-full">
+                    <div class="flex gap-3">
+                        <input type="number" id="custom-amount-input" placeholder="Amount" class="input input-bordered w-full">
+                        <button type="button" id="add-custom-btn" class="btn btn-secondary">
+                            <i class="fas fa-plus"></i> Add
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Summary -->
+        <div class="p-4 border rounded-lg bg-gray-50 flex flex-col">
+            <h4 class="font-semibold text-lg text-gray-700 mb-4 border-b pb-3">Breakdown Summary</h4>
+            
+            <div id="summary-list-container" class="flex-grow space-y-2 overflow-y-auto">
+                <!-- JS will render summary here -->
+            </div>
+
+            <!-- Total -->
+            <div class="mt-auto pt-4 border-t-2 border-dashed">
+                <div class="flex justify-between items-center text-xl font-bold">
+                    <span class="text-gray-800">Total Due:</span>
+                    <span id="total-amount-display" class="text-primary font-mono">₱0.00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Actions -->
+    <div class="modal-action bg-gray-100 p-4 rounded-b-lg">
+        <button type="button" id="confirm-penalties-btn" class="btn btn-primary btn-wide">
+            Confirm Penalties
+        </button>
+        <button type="button" id="close-modal-btn" class="btn btn-ghost">Cancel</button>
+    </div>
+</div>
+
+<script>
+    // Vanilla JS implementation for the penalty modal
+    const container = document.getElementById('penalty-modal-container');
+    if (container) {
+
+        // --- STATE ---
+        const state = {
+            bookingId: container.dataset.bookingId,
+            predefined: [
+                {% for name, amount in predefined_penalties.items %}
+                { id: 'predefined_{{ forloop.counter }}', name: '{{ name }}', amount: parseFloat('{{ amount }}'), selected: false }{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ],
+            custom: [],
+        };
+
+        // --- ELEMENT REFERENCES ---
+        const predefinedList = document.getElementById('predefined-penalties-list');
+        const customNameInput = document.getElementById('custom-name-input');
+        const customAmountInput = document.getElementById('custom-amount-input');
+        const addCustomBtn = document.getElementById('add-custom-btn');
+        const summaryListContainer = document.getElementById('summary-list-container');
+        const totalAmountDisplay = document.getElementById('total-amount-display');
+        const confirmBtn = document.getElementById('confirm-penalties-btn');
+        const closeBtn = document.getElementById('close-modal-btn');
+
+        // --- RENDER FUNCTION ---
+        function render() {
+            // Render predefined list
+            predefinedList.innerHTML = '';
+            state.predefined.forEach(p => {
+                const label = document.createElement('label');
+                label.className = `flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-all ${p.selected ? 'bg-blue-50 border-blue-300' : 'bg-gray-50 border-gray-200'}`;
+                label.innerHTML = `
+                    <span class="font-medium text-gray-800">${p.name}</span>
+                    <input type="checkbox" class="checkbox checkbox-primary" data-id="${p.id}" ${p.selected ? 'checked' : ''}>
+                `;
+                predefinedList.appendChild(label);
+            });
+
+            // Render summary list
+            summaryListContainer.innerHTML = '';
+            let totalAmount = 0;
+            const selectedPredefined = state.predefined.filter(p => p.selected);
+
+            if (selectedPredefined.length === 0 && state.custom.length === 0) {
+                summaryListContainer.innerHTML = '<p class="text-center py-4 text-gray-500">No penalties added yet.</p>';
+            } else {
+                selectedPredefined.forEach(p => {
+                    summaryListContainer.innerHTML += `
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-gray-700">${p.name}</span>
+                            <span class="font-mono text-gray-800">₱${p.amount.toFixed(2)}</span>
+                        </div>
+                    `;
+                    totalAmount += p.amount;
+                });
+                state.custom.forEach((p, index) => {
+                    summaryListContainer.innerHTML += `
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-gray-700 italic">${p.name}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono text-gray-800">₱${p.amount.toFixed(2)}</span>
+                                <button class="btn btn-xs btn-ghost text-error remove-custom-btn" data-index="${index}">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    totalAmount += p.amount;
+                });
+            }
+
+            // Update total and confirm button state
+            totalAmountDisplay.textContent = `₱${totalAmount.toFixed(2)}`;
+            confirmBtn.disabled = totalAmount <= 0;
+        }
+
+        // --- EVENT LISTENERS ---
+        predefinedList.addEventListener('click', (e) => {
+            if (e.target.type === 'checkbox') {
+                const penalty = state.predefined.find(p => p.id === e.target.dataset.id);
+                if (penalty) {
+                    penalty.selected = e.target.checked;
+                    render();
+                }
+            }
+        });
+
+        addCustomBtn.addEventListener('click', () => {
+            const name = customNameInput.value.trim();
+            const amount = parseFloat(customAmountInput.value);
+            if (!name || isNaN(amount) || amount <= 0) return;
+            
+            state.custom.push({ name, amount });
+            customNameInput.value = '';
+            customAmountInput.value = '';
+            render();
+        });
+
+        summaryListContainer.addEventListener('click', (e) => {
+            const removeBtn = e.target.closest('.remove-custom-btn');
+            if (removeBtn) {
+                const index = parseInt(removeBtn.dataset.index, 10);
+                state.custom.splice(index, 1);
+                render();
+            }
+        });
+
+        closeBtn.addEventListener('click', () => {
+            document.getElementById('booking_modal').close();
+        });
+
+        confirmBtn.addEventListener('click', async () => {
+            const formData = new FormData();
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            formData.append('csrfmiddlewaretoken', csrfToken);
+
+            state.predefined.filter(p => p.selected).forEach(p => {
+                formData.append('penalty_name[]', p.name);
+                formData.append('penalty_amount[]', p.amount);
+            });
+            state.custom.forEach(p => {
+                formData.append('penalty_name[]', p.name);
+                formData.append('penalty_amount[]', p.amount);
+            });
+
+            try {
+                const response = await fetch(`/admin_panel/bookings/${state.bookingId}/add-penalty/`, {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-CSRFToken': csrfToken }
+                });
+
+                if (response.status === 204) {
+                    closeBtn.click();
+                    document.body.dispatchEvent(new Event('bookingListChanged', { bubbles: true }));
+                } else {
+                    const errorText = await response.text();
+                    console.error('Failed to add penalties:', errorText);
+                    alert('An error occurred. Please check the console.');
+                }
+            } catch (error) {
+                console.error('Network error:', error);
+                alert('A network error occurred. Please try again.');
+            }
+        });
+
+        // --- INITIAL RENDER ---
+        render();
+    }
+</script>

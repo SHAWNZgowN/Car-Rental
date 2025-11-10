@@ -33,6 +33,12 @@ urlpatterns = [
     path('adminBookings/<int:pk>/start-rental/', views.start_rental, name='start_rental'),
     path('adminBookings/<int:pk>/complete-rental/', views.complete_rental, name='complete_rental'),
     path('bookings/<int:pk>/complete/', views.complete_booking_and_maintenance, name='complete_booking_and_maintenance'),
+
+    # === PENALTY FEATURE URLS ===
+    path('bookings/<int:booking_pk>/penalty-modal/', views.penalty_modal, name='penalty_modal'),
+    path('bookings/<int:booking_pk>/add-penalty/', views.add_penalty, name='add_penalty'),
+    path('bookings/<int:booking_pk>/mark-penalty-paid/', views.mark_penalty_paid, name='mark_penalty_paid'),
+    path('bookings/<int:booking_pk>/mark-delinquent/', views.mark_delinquent, name='mark_delinquent'),
     
     # ===================================================================
 

@@ -13,6 +13,7 @@ class Booking(models.Model):
         COMPLETED = "completed", "Completed"
         PAID = "paid", "Paid"
         UNPAID = "unpaid", "Unpaid"
+        PENALTY = "penalty", "Penalty"
 
     class PaymentMethod(models.TextChoices):
         ONLINE_PAYMENT = "online payment", "Online Payment"
@@ -33,7 +34,9 @@ class Booking(models.Model):
     convenience_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     driver_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     grand_total = models.DecimalField(max_digits=10, decimal_places=2, editable=False)
+    penalty_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    penalty_status = models.CharField(max_length=10, choices=[('none', 'None'), ('unpaid', 'Unpaid'), ('paid', 'Paid')], default='none')
     is_active = models.BooleanField(default=True)  
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -188,5 +191,28 @@ class PickupLocation(models.Model):
             PickupLocation.objects.filter(is_rental_office=True).update(is_rental_office=False)
         super().save(*args, **kwargs)
 
+        def __str__(self):
+
+            return f"{self.name}{' (Rental Office)' if self.is_rental_office else ''}"
+
+    
+
+    
+
+class Penalty(models.Model):
+
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='penalties')
+
+    name = models.CharField(max_length=255)
+
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+
     def __str__(self):
-        return f"{self.name}{' (Rental Office)' if self.is_rental_office else ''}"
+
+        return f"Penalty for Booking #{self.booking.id} - {self.name} ({self.amount})"
+
+    

@@ -174,7 +174,7 @@
                                     <span class="font-medium">₱{{ booking.convenience_fee|floatformat:2 }}</span>
                                 </div>
                                 {% endif %}
-                                
+
                                 <div class="divider my-2"></div>
                                 
                                 <div class="flex justify-between items-center">
@@ -184,6 +184,32 @@
                             </div>
                         </div>
                     </div>
+
+                    {% if booking.penalties.exists %}
+                    <!-- Penalty Breakdown -->
+                    <div>
+                        <h3 class="text-sm font-medium text-red-600 uppercase tracking-wider mb-3 flex items-center">
+                            <i class="fa-solid fa-exclamation-triangle text-red-500 mr-2"></i> Penalty Breakdown
+                        </h3>
+                        <div class="bg-red-50 border border-red-200 p-4 rounded-lg">
+                            <div class="space-y-3 mb-4">
+                                {% for penalty in booking.penalties.all %}
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm">{{ penalty.name }}</span>
+                                    <span class="font-medium text-red-600">₱{{ penalty.amount|floatformat:2 }}</span>
+                                </div>
+                                {% endfor %}
+
+                                <div class="divider my-2 border-red-300"></div>
+
+                                <div class="flex justify-between items-center">
+                                    <span class="font-semibold text-red-700">Total Penalties</span>
+                                    <span class="font-bold text-lg text-red-700">₱{{ booking.penalty_amount|floatformat:2 }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
 
                     <!-- Footer -->
                     <div class="flex flex-col md:flex-row justify-between items-center gap-4 pt-4">

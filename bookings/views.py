@@ -71,11 +71,11 @@ def booking_list(request):
 
         # Filter based on the selected tab
         if tab == 'history':
-            statuses = [Booking.Status.PAID, Booking.Status.DECLINED, Booking.Status.COMPLETED]
+            statuses = [Booking.Status.DECLINED, Booking.Status.COMPLETED]
             queryset = base_queryset.filter(status__in=statuses).order_by('-return_date', '-created_at')
         else: # Default to 'recent'
             tab = 'recent' # Ensure tab variable is explicitly 'recent' for context
-            statuses = [Booking.Status.PENDING, Booking.Status.APPROVED]
+            statuses = [Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PAID, Booking.Status.PENALTY]
             # Optionally filter out past approved bookings from 'recent' if desired
             # from django.utils import timezone
             # today = timezone.localdate()
@@ -978,6 +978,27 @@ def payment_success(request):
             "booking": booking
         })
     
+@login_required
+def user_booking_detail_modal(request, booking_id):
+    """
+    Displays booking details modal for the logged-in user.
+    Ensures the booking belongs to the current user.
+    """
+    booking = get_object_or_404(
+        Booking.objects.select_related(
+            'user',
+            'car',
+            'user__profile',
+            'pickup_location',
+            'payment'  # Add this to include payment data
+        ),
+        id=booking_id,
+        user=request.user  # Ensure user can only view their own bookings
+    )
+
+    context = {'booking': booking}
+    return render(request, 'admin_panel/partials/_booking_detail_modal.html', context)
+
 @login_required
 def view_booking_receipt(request, booking_id):
     """

@@ -52,6 +52,10 @@
                  <span class="badge badge-success badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0"> <!-- Use info/neutral for completed -->
                     <i class="fas fa-flag-checkered"></i> {{ booking.get_status_display }}
                 </span>
+                {% elif booking.status == booking.Status.PENALTY %}
+                 <span class="badge badge-error badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0">
+                    <i class="fas fa-exclamation-triangle"></i> {{ booking.get_status_display }}
+                </span>
                 {% else %}
                  <span class="badge badge-lg gap-1 px-3 py-3 mt-2 sm:mt-0">
                     {{ booking.get_status_display }}
@@ -90,10 +94,26 @@
             <!-- Footer with Price and Actions -->
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mt-6 pt-4 border-t border-gray-200">
                 <div class="price-section">
-                    <p class="text-xs text-gray-500 flex items-center">
-                        <i class="fas fa-receipt mr-1 text-blue-500"></i>Total Price
-                    </p>
-                    <p class="text-xl font-bold text-blue-700">₱{{ booking.grand_total|floatformat:2 }}</p>
+                    {% if booking.penalty_amount > 0 %}
+                        <div class="flex gap-4 flex-wrap">
+                            <!-- Rental Total Column -->
+                            <div>
+                                <p class="text-xs text-gray-500">Rental Total</p>
+                                <p class="text-lg font-bold text-gray-700">₱{{ booking.grand_total|floatformat:2 }}</p>
+                            </div>
+
+                            <!-- Penalty Column -->
+                            <div>
+                                <p class="text-xs text-red-600">Penalty</p>
+                                <p class="text-lg font-bold text-red-600">₱{{ booking.penalty_amount|floatformat:2 }}</p>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-xs text-gray-500 flex items-center">
+                            <i class="fas fa-receipt mr-1 text-blue-500"></i>Total Price
+                        </p>
+                        <p class="text-xl font-bold text-blue-700">₱{{ booking.grand_total|floatformat:2 }}</p>
+                    {% endif %}
                 </div>
 
                 <div class="button-group flex flex-wrap gap-2 mt-3 sm:mt-0">
@@ -131,7 +151,7 @@
 
                             {# Status Text #}
                             <span class="text-md font-medium text-amber-700 italic flex items-center gap-1 shrink-0"> {# shrink-0 prevents text squashing #}
-                               <i class="fas fa-hourglass-start"></i> Awaiting Approval
+                               <i class="fas fa-hourglass-start"></i> Awaiting Approval: Expect calls or messages from our staff. 
                             </span>
 
                             {# Cancel Button #}
@@ -157,7 +177,7 @@
 
                     {% elif booking.status == booking.Status.DECLINED %}
                           <button class="btn btn-primary btn-outline btn-sm gap-1 hover:scale-105 transition-transform"
-                                hx-get="{% url 'booking_detail_modal' booking.pk %}"
+                                hx-get="{% url 'user_booking_detail_modal' booking.pk %}"
                                 hx-target="#modal-content"
                                 hx-swap="innerHTML"
                                 onclick="event.stopPropagation(); booking_modal.showModal()">
@@ -182,8 +202,15 @@
                                 {% endif %}
                             {% endwith %}
                          {% endif %}
-                    {% endif %}
-
+                    {% elif booking.status == booking.Status.PENALTY %}
+                            {% with payment=booking.payment %}
+                                {% if payment and payment.receipt_number %}
+                                     <a href="{% url 'view_receipt' booking.id %}" class="btn btn-info btn-sm gap-1 hover:scale-105 transition-transform">
+                                        <i class="fas fa-receipt"></i> View Receipt
+                                    </a>
+                                {% endif %}
+                            {% endwith %}
+                         {% endif %}
                 </div>
             </div>
         </div>
