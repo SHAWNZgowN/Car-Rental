@@ -1,0 +1,10 @@
+Django
+dj-database-url
+python-dotenv
+paymongo
+django-allauth
+django-jazzmin
+django-tailwind
+django-browser-reload
+django-htmx
+psycopg2-binary
