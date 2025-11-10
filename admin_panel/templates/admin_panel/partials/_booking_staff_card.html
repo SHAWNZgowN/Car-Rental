@@ -161,14 +161,14 @@
                             hx-swap="outerHTML">
                         <i class="fas fa-check-circle"></i> Confirm Payment
                     </button>
-                    <button class="btn btn-error btn-sm gap-1 hover:scale-105 transition-transform"
+                    {% comment %} <button class="btn btn-error btn-sm gap-1 hover:scale-105 transition-transform"
                             hx-post="{% url 'mark_delinquent' booking.pk %}"
                             hx-trigger="click"
                             hx-confirm="Mark this user as delinquent and deactivate their account?"
                             hx-target="closest .booking-card"
                             hx-swap="outerHTML">
                         <i class="fas fa-user-slash"></i> Mark Delinquent
-                    </button>
+                    </button> {% endcomment %}
                 {% endif %}
 
                 {% if booking.status != 'completed' %}   
