@@ -69,14 +69,27 @@
             <!-- Header: Customer and Car Info -->
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4">
                 <div>
-                    <h3 class="text-xl font-bold text-gray-800 mb-1">
-                        {{ booking.user.get_full_name|default:booking.user.username|title }}
-                    </h3>
+                    <div class="flex items-center gap-3">
+                        <h3 class="text-xl font-bold text-gray-800 mb-1">
+                            {{ booking.user.get_full_name|default:booking.user.username|title }}
+                        </h3>
+                        {% if booking.extension_count > 0 %}
+                        <span class="badge badge-info badge-sm gap-1" title="Extended {{ booking.extension_count }} time{{ booking.extension_count|pluralize }}">
+                            <i class="fas fa-calendar-plus text-xs"></i>
+                            <span class="font-semibold">Extended {{ booking.extension_count }}×</span>
+                        </span>
+                        {% endif %}
+                    </div>
                     <div class="flex items-center text-sm text-gray-600">
                         <span class="flex items-center">
                             <i class="fas fa-car mr-1 text-primary"></i>
                             {{ booking.car.name }} - {{ booking.car.get_category_display }}
                         </span>
+                        {% if booking.car_instance %}
+                        <span class="ml-3 flex items-center text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
+                            <i class="fas fa-check-circle mr-1"></i>{{ booking.car_instance.plate_number }}
+                        </span>
+                        {% endif %}
                     </div>
                     <p class="text-xs text-gray-500 mt-1">
                         Booking #{{ booking.id }} • {{ booking.created_at|naturaltime }}
@@ -143,7 +156,10 @@
 
                 <!-- Action Buttons -->
                 <div class="button-group flex flex-wrap gap-2 mt-3 sm:mt-0">
-                    <!-- View Details Button (Always Available) -->
+                    <!-- View Details Button (Always Available except in paid & in_use) -->
+                    {% if booking.status == 'paid' and booking.car_instance.status == 'in_use' %}
+                        {# Skip View Details button for paid & in_use status #}
+                    {% else %}
                     <button class="btn btn-primary btn-outline btn-sm gap-1 hover:scale-105 transition-transform"
                             hx-get="{% url 'booking_detail_modal' booking.pk %}"
                             hx-target="#modal-content"
@@ -151,6 +167,7 @@
                             onclick="event.stopPropagation(); booking_modal.showModal()">
                         <i class="fas fa-eye"></i> View Details
                     </button>
+                    {% endif %}
 
                 {% if booking.status == 'penalty' %}
                     <button class="btn btn-success btn-sm gap-1 hover:scale-105 transition-transform"
@@ -198,7 +215,7 @@
                                 onclick="event.stopPropagation(); decline_modal.showModal()">
                             <i class="fas fa-times"></i> Decline
                         </button>
-                    {% elif booking.status == 'paid' and booking.car.status == 'booked' %}
+                    {% elif booking.status == 'paid' and booking.car_instance.status == 'booked' %}
                         <!-- Mark as picked up -->
                         <div class="flex gap-2">
                             <a href="{{ booking.pickup_location.google_maps_link }}" 
@@ -217,8 +234,29 @@
                             hx-swap="outerHTML">
                             <i class="fas fa-car-side"></i> Mark Picked Up
                         </button>
-                    {% elif booking.status == 'paid' and booking.car.status == 'in_use' %}
-                        <!-- Mark as completed -->
+                    {% elif booking.status == 'paid' and booking.car_instance.status == 'in_use' %}
+                        <!-- View Extension History -->
+                        {% if booking.extension_count > 0 %}
+                        <button
+                            class="btn btn-sm gap-2 bg-teal-500 text-black border-none hover:bg-teal-600 hover:scale-105 transition-all duration-300"
+                            hx-get="{% url 'view_booking_extensions' booking.pk %}"
+                            hx-target="#modal-content"
+                            hx-swap="innerHTML"
+                            onclick="event.stopPropagation(); booking_modal.showModal()">
+                            <i class="fas fa-history"></i> Extension History
+                        </button>
+                        {% endif %}
+
+                        <!-- View Receipt -->
+                        <button
+                            class="btn btn-info btn-sm gap-1 hover:scale-105 transition-transform"
+                            hx-get="{% url 'admin_view_receipt' booking.pk %}"
+                            hx-target="#modal-content"
+                            hx-swap="innerHTML"
+                            onclick="event.stopPropagation(); booking_modal.showModal()">
+                            <i class="fas fa-receipt"></i> View Receipt
+                        </button>
+
                         <button 
                             class="btn btn-warning btn-sm gap-1 hover:scale-105 transition-transform"
                             hx-get="{% url 'penalty_modal' booking.pk %}"

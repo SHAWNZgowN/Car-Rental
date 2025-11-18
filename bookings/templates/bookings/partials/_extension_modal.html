@@ -1,0 +1,735 @@
+<!-- Extension Request Modal -->
+<!-- PayMongo SDK - Load first -->
+<script src="https://js.paymongo.com/v1/paymongo.js"></script>
+
+<div id="extension-modal-container" 
+     data-booking-id="{{ booking.id }}"
+     data-current-return-date="{{ booking.return_date|date:'Y-m-d' }}"
+     data-booking-days="{{ booking.number_of_days }}"
+     data-car-price="{{ booking.car.price }}"
+     data-with-driver="{{ booking.with_driver|yesno:'true,false' }}"
+     class="modal-content bg-white rounded-xl shadow-sm max-w-4xl mx-auto overflow-hidden">
+
+    <!-- Header with Gradient & Animation -->
+    <div class="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 p-6 relative overflow-hidden">
+        <!-- Animated Background Pattern -->
+        <div class="absolute inset-0 opacity-10 pointer-events-none">
+            <div class="absolute top-0 left-0 w-64 h-64 bg-white rounded-full mix-blend-overlay filter blur-xl opacity-70 animate-blob"></div>
+            <div class="absolute top-0 right-0 w-64 h-64 bg-white rounded-full mix-blend-overlay filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
+            <div class="absolute -bottom-8 left-20 w-64 h-64 bg-white rounded-full mix-blend-overlay filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
+        </div>
+
+        <div class="relative z-10">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                        <i class="fas fa-calendar-plus text-2xl text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Extend Your Booking</h2>
+                        <p class="text-blue-100 text-sm mt-1">Booking #{{ booking.id }} - {{ booking.car.name }}</p>
+                    </div>
+                </div>
+                <button type="button" 
+                        onclick="ExtensionModal.closeModal()"
+                        class="btn btn-circle btn-ghost text-white hover:bg-white/20 transition-all">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="p-8 bg-gradient-to-b from-gray-50 to-white">
+        <!-- Current Booking Info Card -->
+        <div class="bg-white rounded-xl shadow-md border border-gray-200 p-6 mb-6 transform transition-all duration-300 hover:shadow-lg">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-info-circle text-blue-600"></i>
+                Current Booking Details
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="space-y-1">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide">Pickup Date</p>
+                    <p class="text-sm font-medium text-gray-800">{{ booking.pickup_date|date:"M d, Y" }}</p>
+                </div>
+                <div class="space-y-1">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide">Current Return Date</p>
+                    <p class="text-sm font-medium text-gray-800" id="current-return-date">{{ booking.return_date|date:"M d, Y" }}</p>
+                </div>
+                <div class="space-y-1">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide">Duration</p>
+                    <p class="text-sm font-medium text-gray-800">{{ booking.number_of_days }} day{{ booking.number_of_days|pluralize }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Date Selection Section -->
+        <div class="bg-white rounded-xl shadow-md border border-gray-200 p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-calendar-alt text-blue-600"></i>
+                Select New Return Date
+            </h3>
+            
+            <!-- Date Picker Input -->
+            <div class="relative">
+                <input type="date" 
+                       id="new-return-date-input"
+                       placeholder="Select new return date"
+                       class="input input-bordered w-full pr-12 text-lg font-medium cursor-pointer focus:input-primary transition-all duration-300"
+                       style="color-scheme: light;">
+                <div class="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none">
+                    <i class="fas fa-calendar text-gray-400 text-xl"></i>
+                </div>
+            </div>
+
+            <!-- Extension Days Preview -->
+            <div id="extension-days-preview" 
+                 style="display: none;"
+                 class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
+                            <i class="fas fa-plus text-white"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">Extension Period</p>
+                            <p class="text-xl font-bold text-blue-600" id="extension-days-text"></p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-gray-500">New Total Duration</p>
+                        <p class="text-lg font-semibold text-gray-800" id="total-days-text"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Message -->
+            <div id="error-message" 
+                 style="display: none;"
+                 class="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3">
+                <i class="fas fa-exclamation-circle text-red-600 text-xl"></i>
+                <p class="text-sm text-red-700" id="error-message-text"></p>
+            </div>
+        </div>
+
+        <!-- Price Breakdown Section -->
+        <div id="price-breakdown-section" 
+             style="display: none;"
+             class="bg-white rounded-xl shadow-md border border-gray-200 p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-receipt text-blue-600"></i>
+                Extension Cost Breakdown
+            </h3>
+
+            <div class="space-y-3">
+                <!-- Subtotal -->
+                <div class="flex items-center justify-between py-2 border-b border-gray-100">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-car text-gray-400 text-sm"></i>
+                        <span class="text-gray-700" id="subtotal-label"></span>
+                    </div>
+                    <span class="font-semibold text-gray-800" id="subtotal-amount"></span>
+                </div>
+
+                <!-- Driver Fee (if applicable) -->
+                <div id="driver-fee-row" 
+                     style="display: none;"
+                     class="flex items-center justify-between py-2 border-b border-gray-100">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-user-tie text-gray-400 text-sm"></i>
+                        <span class="text-gray-700">Driver Service</span>
+                    </div>
+                    <span class="font-semibold text-gray-800" id="driver-fee-amount"></span>
+                </div>
+
+                <!-- Convenience Fee -->
+                <div class="flex items-center justify-between py-2 border-b border-gray-100">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-credit-card text-gray-400 text-sm"></i>
+                        <span class="text-gray-700">Convenience Fee (2.6%)</span>
+                    </div>
+                    <span class="font-semibold text-gray-800" id="convenience-fee-amount"></span>
+                </div>
+
+                <!-- Total -->
+                <div class="flex items-center justify-between pt-4 pb-2">
+                    <span class="text-lg font-bold text-gray-800">Extension Total</span>
+                    <span class="text-2xl font-bold text-blue-600 animate-pulse-slow" id="total-amount"></span>
+                </div>
+            </div>
+
+            <!-- Reservation Timer -->
+            <div id="reservation-timer-section" 
+                 style="display: none;"
+                 class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="relative">
+                            <i class="fas fa-clock text-amber-600 text-2xl animate-pulse"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-600 uppercase tracking-wide">Reservation Expires In</p>
+                            <p class="text-lg font-bold text-amber-700" id="reservation-timer-text"></p>
+                        </div>
+                    </div>
+                    <button type="button"
+                            id="proceed-to-payment-btn"
+                            onclick="ExtensionModal.proceedToPayment()"
+                            class="btn btn-success gap-2 hover:scale-105 transition-transform">
+                        <i class="fas fa-lock"></i>
+                        <span>Proceed to Payment</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PayMongo Payment Element Container -->
+            <div id="paymongo-payment-element" 
+                 style="display: none;"
+                 class="mt-4 p-4 bg-white border border-gray-200 rounded-lg">
+                <!-- PayMongo payment form will be mounted here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <div class="bg-gray-100 border-t border-gray-200 p-6">
+        <div class="flex items-center justify-between gap-4">
+            <button type="button" 
+                    onclick="ExtensionModal.closeModal()"
+                    class="btn btn-outline gap-2 hover:scale-105 transition-transform">
+                <i class="fas fa-times"></i>
+                Cancel
+            </button>
+
+            <button type="button"
+                    id="calculate-extension-btn"
+                    onclick="ExtensionModal.requestExtension()"
+                    disabled
+                    class="btn btn-primary gap-2 hover:scale-105 transition-transform btn-disabled">
+                <i class="fas fa-check"></i>
+                <span>Calculate Extension Cost</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Styles for Animations -->
+<style>
+@keyframes blob {
+    0% { transform: translate(0px, 0px) scale(1); }
+    33% { transform: translate(30px, -50px) scale(1.1); }
+    66% { transform: translate(-20px, 20px) scale(0.9); }
+    100% { transform: translate(0px, 0px) scale(1); }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-blob {
+    animation: blob 7s infinite;
+}
+
+.animation-delay-2000 {
+    animation-delay: 2s;
+}
+
+.animation-delay-4000 {
+    animation-delay: 4s;
+}
+
+.animate-pulse-slow {
+    animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Custom date picker styling */
+.flatpickr-calendar {
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    border-radius: 12px;
+    border: none;
+}
+
+.flatpickr-day.selected {
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+}
+
+.flatpickr-day.disabled {
+    color: #cbd5e1 !important;
+}
+
+.flatpickr-day:hover:not(.disabled) {
+    background: #dbeafe;
+    border-color: #3b82f6;
+}
+</style>
+
+
+<script>
+// Vanilla JavaScript Extension Modal Handler
+if (typeof window.ExtensionModal === 'undefined') {
+    window.ExtensionModal = {
+        bookingId: null,
+        currentReturnDate: null,
+        newReturnDate: null,
+        extensionDays: 0,
+        priceBreakdown: null,
+        extensionId: null,
+        loading: false,
+        reservationTimerInterval: null,
+        canProceedToPayment: false,
+        bookingDays: 0,
+        carPrice: 0,
+        withDriver: false,
+
+        init() {
+            console.log('Initializing Extension Modal...');
+            
+            // Get data from container
+            const container = document.getElementById('extension-modal-container');
+            if (!container) {
+                console.error('Modal container not found');
+                return;
+            }
+
+            this.bookingId = container.dataset.bookingId;
+            this.currentReturnDate = container.dataset.currentReturnDate;
+            this.bookingDays = parseInt(container.dataset.bookingDays);
+            this.carPrice = parseFloat(container.dataset.carPrice);
+            this.withDriver = container.dataset.withDriver === 'true';
+
+            console.log('Modal data:', {
+                bookingId: this.bookingId,
+                currentReturnDate: this.currentReturnDate,
+                bookingDays: this.bookingDays,
+                carPrice: this.carPrice,
+                withDriver: this.withDriver
+            });
+
+            // Initialize date input
+            setTimeout(() => {
+                this.initializeDatePicker();
+            }, 100);
+        },
+
+        initializeDatePicker() {
+            console.log('Initializing date picker...');
+            
+            const input = document.getElementById('new-return-date-input');
+            if (!input) {
+                console.error('Date input not found');
+                return;
+            }
+
+            // Set min date (day after current return date)
+            const currentReturn = new Date(this.currentReturnDate);
+            const minDate = new Date(currentReturn);
+            minDate.setDate(minDate.getDate() + 1);
+            
+            // Format as YYYY-MM-DD for HTML5 date input
+            const minDateStr = minDate.toISOString().split('T')[0];
+            input.min = minDateStr;
+            
+            console.log('Min date set to:', minDateStr);
+
+            // Add change event listener
+            input.addEventListener('change', (e) => {
+                const selectedDate = e.target.value;
+                console.log('Date selected:', selectedDate);
+                
+                if (selectedDate) {
+                    this.newReturnDate = selectedDate;
+                    this.calculateExtensionDays();
+                    this.hideError();
+                    this.resetPriceBreakdown();
+                    this.enableCalculateButton();
+                }
+            });
+
+            console.log('Date picker initialized successfully');
+        },
+
+    calculateExtensionDays() {
+        const current = new Date(this.currentReturnDate);
+        const newDate = new Date(this.newReturnDate);
+        const diffTime = Math.abs(newDate - current);
+        this.extensionDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        console.log('Extension days calculated:', this.extensionDays);
+
+        // Show extension preview
+        const preview = document.getElementById('extension-days-preview');
+        const daysText = document.getElementById('extension-days-text');
+        const totalText = document.getElementById('total-days-text');
+
+        if (preview && daysText && totalText) {
+            daysText.textContent = `${this.extensionDays} additional day${this.extensionDays > 1 ? 's' : ''}`;
+            totalText.textContent = `${this.bookingDays + this.extensionDays} days`;
+            preview.style.display = 'block';
+        }
+    },
+
+    async requestExtension() {
+        if (!this.newReturnDate) {
+            this.showError('Please select a new return date');
+            return;
+        }
+
+        this.setLoading(true);
+        this.hideError();
+
+        try {
+            const response = await fetch(`/bookings/extension/request/${this.bookingId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': this.getCsrfToken()
+                },
+                body: JSON.stringify({
+                    new_return_date: this.newReturnDate
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                this.priceBreakdown = {
+                    subtotal: parseFloat(data.subtotal),
+                    driver_fee: parseFloat(data.driver_fee),
+                    convenience_fee: parseFloat(data.convenience_fee),
+                    total: parseFloat(data.total)
+                };
+                this.extensionId = data.extension_id;
+                this.showPriceBreakdown();
+                this.startReservationTimer(data.expires_at);
+                this.canProceedToPayment = true;
+
+                // Disable calculate button
+                this.disableCalculateButton();
+
+                // Scroll to price breakdown
+                setTimeout(() => {
+                    const section = document.getElementById('price-breakdown-section');
+                    if (section) {
+                        section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                }, 100);
+            } else {
+                this.showError(data.error || 'Unable to process extension request');
+            }
+        } catch (error) {
+            console.error('Extension request error:', error);
+            this.showError('An error occurred. Please try again.');
+        } finally {
+            this.setLoading(false);
+        }
+    },
+
+    showPriceBreakdown() {
+        const section = document.getElementById('price-breakdown-section');
+        if (!section) return;
+
+        // Update subtotal
+        document.getElementById('subtotal-label').textContent = 
+            `Rental (${this.extensionDays} day${this.extensionDays > 1 ? 's' : ''} × ₱${this.formatNumber(this.carPrice)})`;
+        document.getElementById('subtotal-amount').textContent = 
+            `₱${this.formatNumber(this.priceBreakdown.subtotal)}`;
+
+        // Update driver fee
+        if (this.priceBreakdown.driver_fee > 0) {
+            document.getElementById('driver-fee-row').style.display = 'flex';
+            document.getElementById('driver-fee-amount').textContent = 
+                `₱${this.formatNumber(this.priceBreakdown.driver_fee)}`;
+        } else {
+            document.getElementById('driver-fee-row').style.display = 'none';
+        }
+
+        // Update convenience fee
+        document.getElementById('convenience-fee-amount').textContent = 
+            `₱${this.formatNumber(this.priceBreakdown.convenience_fee)}`;
+
+        // Update total
+        document.getElementById('total-amount').textContent = 
+            `₱${this.formatNumber(this.priceBreakdown.total)}`;
+
+        section.style.display = 'block';
+    },
+
+    startReservationTimer(expiresAt) {
+        const timerSection = document.getElementById('reservation-timer-section');
+        const timerText = document.getElementById('reservation-timer-text');
+        
+        if (!timerSection || !timerText) return;
+
+        const expiryTime = new Date(expiresAt);
+        
+        const updateTimer = () => {
+            const now = new Date();
+            const timeLeft = expiryTime - now;
+
+            if (timeLeft <= 0) {
+                timerText.textContent = 'Expired';
+                this.canProceedToPayment = false;
+                this.showError('Reservation expired. Please request extension again.');
+                this.clearReservationTimer();
+                this.disablePaymentButton();
+                return;
+            }
+
+            const minutes = Math.floor(timeLeft / 60000);
+            const seconds = Math.floor((timeLeft % 60000) / 1000);
+            timerText.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        };
+
+        updateTimer();
+        this.reservationTimerInterval = setInterval(updateTimer, 1000);
+        timerSection.style.display = 'block';
+    },
+
+    clearReservationTimer() {
+        if (this.reservationTimerInterval) {
+            clearInterval(this.reservationTimerInterval);
+            this.reservationTimerInterval = null;
+        }
+    },
+
+    async proceedToPayment() {
+        if (!this.extensionId) {
+            this.showError('Extension not created yet');
+            return;
+        }
+
+        this.setPaymentLoading(true);
+
+        try {
+            const response = await fetch(`/bookings/extension/create-intent/${this.extensionId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': this.getCsrfToken()
+                }
+            });
+
+            const data = await response.json();
+
+            if (data.success && data.client_key) {
+                this.initiatePayMongoPayment(data.client_key, data.payment_intent_id);
+            } else {
+                this.showError(data.error || 'Unable to create payment');
+                this.setPaymentLoading(false);
+            }
+        } catch (error) {
+            console.error('Payment creation error:', error);
+            this.showError('An error occurred. Please try again.');
+            this.setPaymentLoading(false);
+        }
+    },
+
+    async initiatePayMongoPayment(clientKey, paymentIntentId) {
+        console.log('Initiating PayMongo payment...');
+        
+        try {
+            // Use the same approach as checkout.html - create payment method then redirect
+            const paymongo = new Paymongo('pk_test_W4WRsHhZ2WRoFeVFjvR4nG5K'); // Public Key
+            
+            const billingInfo = {
+                name: "{{ request.user.get_full_name|escapejs }}",
+                email: "{{ request.user.email|escapejs }}",
+                phone: "{{ request.user.profile.phone|escapejs }}"
+            };
+            
+            console.log('Creating payment method with billing info:', billingInfo);
+            
+            // Check if phone number is present
+            if (!billingInfo.phone) {
+                throw new Error("Billing phone number is missing. Please update your profile.");
+            }
+            
+            // Create payment method
+            const method = await paymongo.createPaymentMethod({
+                type: "gcash",
+                billing: billingInfo
+            });
+            
+            console.log('Created Payment Method:', method);
+            
+            if (!method || !method.id) {
+                const errorDetail = method?.errors?.[0]?.detail || "Unknown error";
+                throw new Error(`Failed to create Payment Method. ${errorDetail}`);
+            }
+            
+            // Attach payment method to payment intent
+            console.log(`Attaching PM ${method.id} to PI ${paymentIntentId}`);
+            const attachResponse = await fetch('/bookings/attach-payment-method/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': this.getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    payment_intent_id: paymentIntentId,
+                    payment_method_id: method.id
+                })
+            });
+            
+            if (!attachResponse.ok) {
+                let errorMsg = `Failed to attach payment method. Status: ${attachResponse.status}`;
+                try {
+                    const errorData = await attachResponse.json();
+                    errorMsg = errorData.error || errorMsg;
+                } catch (jsonError) {
+                    console.error("Could not parse error response:", jsonError);
+                }
+                throw new Error(errorMsg);
+            }
+            
+            const attachData = await attachResponse.json();
+            console.log('Attach Response:', attachData);
+            
+            // Redirect to GCash payment page
+            if (attachData.next_action?.redirect?.url) {
+                console.log('Redirecting to GCash:', attachData.next_action.redirect.url);
+                window.location.href = attachData.next_action.redirect.url;
+            } else {
+                console.warn('No redirect URL found, checking payment status...');
+                // Redirect to success page to check status
+                window.location.href = `/bookings/extension/payment-success/?payment_intent_id=${paymentIntentId}`;
+            }
+            
+        } catch (error) {
+            console.error('Payment error:', error);
+            this.showError(`Payment error: ${error.message}`);
+            this.setPaymentLoading(false);
+        }
+    },
+
+    resetPriceBreakdown() {
+        this.priceBreakdown = null;
+        this.extensionId = null;
+        this.clearReservationTimer();
+        
+        const section = document.getElementById('price-breakdown-section');
+        if (section) section.style.display = 'none';
+        
+        const timerSection = document.getElementById('reservation-timer-section');
+        if (timerSection) timerSection.style.display = 'none';
+    },
+
+    showError(message) {
+        const errorDiv = document.getElementById('error-message');
+        const errorText = document.getElementById('error-message-text');
+        if (errorDiv && errorText) {
+            errorText.textContent = message;
+            errorDiv.style.display = 'flex';
+        }
+    },
+
+    hideError() {
+        const errorDiv = document.getElementById('error-message');
+        if (errorDiv) {
+            errorDiv.style.display = 'none';
+        }
+    },
+
+    setLoading(loading) {
+        this.loading = loading;
+        const btn = document.getElementById('calculate-extension-btn');
+        if (btn) {
+            btn.disabled = loading;
+            if (loading) {
+                btn.classList.add('loading');
+                btn.querySelector('span').textContent = 'Checking Availability...';
+            } else {
+                btn.classList.remove('loading');
+                btn.querySelector('span').textContent = 'Calculate Extension Cost';
+            }
+        }
+    },
+
+    setPaymentLoading(loading) {
+        const btn = document.getElementById('proceed-to-payment-btn');
+        if (btn) {
+            btn.disabled = loading;
+            if (loading) {
+                btn.classList.add('loading');
+                btn.querySelector('span').textContent = 'Loading Payment...';
+            } else {
+                btn.classList.remove('loading');
+                btn.querySelector('span').textContent = 'Proceed to Payment';
+            }
+        }
+    },
+
+    enableCalculateButton() {
+        const btn = document.getElementById('calculate-extension-btn');
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('btn-disabled');
+        }
+    },
+
+    disableCalculateButton() {
+        const btn = document.getElementById('calculate-extension-btn');
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('btn-disabled');
+            btn.querySelector('span').textContent = 'Review Above';
+        }
+    },
+
+    disablePaymentButton() {
+        const btn = document.getElementById('proceed-to-payment-btn');
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('btn-disabled');
+        }
+    },
+
+    formatNumber(num) {
+        return parseFloat(num).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    },
+
+    getCsrfToken() {
+        return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    },
+
+    closeModal() {
+        this.clearReservationTimer();
+        const modal = document.getElementById('extension_modal');
+        if (modal) {
+            modal.close();
+        }
+        
+        // Reset state
+        this.newReturnDate = null;
+        this.extensionDays = 0;
+        this.priceBreakdown = null;
+        this.extensionId = null;
+        
+        // Clear date input
+        const input = document.getElementById('new-return-date-input');
+        if (input) {
+            input.value = '';
+        }
+    }
+};
+}
+
+// Initialize immediately when this script is loaded (when HTMX loads the modal)
+setTimeout(() => {
+    if (window.ExtensionModal) {
+        window.ExtensionModal.init();
+    }
+}, 100);
+</script>
+

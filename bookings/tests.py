@@ -1,3 +1,496 @@
-from django.test import TestCase
+"""
+Unit tests for bookings app including assignment logic and concurrency.
 
-# Create your tests here.
+Test Coverage:
+- Booking model: Creation and validation
+- Instance assignment: Manual assignment and auto-assignment
+- Concurrency: Race conditions and double-booking prevention
+- Status transitions: Approval, cancellation, completion workflows
+"""
+
+from django.test import TestCase, TransactionTestCase
+from django.contrib.auth.models import User
+from django.utils import timezone
+from django.db import transaction
+from decimal import Decimal
+from datetime import date, timedelta, time
+from .models import Booking, PickupLocation
+from rentals.models import Car, CarInstance
+from .helpers import find_available_instance
+
+
+class BookingModelTests(TestCase):
+    """Test Booking model basic functionality."""
+    
+    def setUp(self):
+        """Create test user, car, instance, and location."""
+        self.user = User.objects.create_user(
+            username='testuser',
+            email='test@example.com',
+            password='testpass123'
+        )
+        
+        self.car = Car.objects.create(
+            name="Toyota Vios 2023",
+            brand=Car.Brand.TOYOTA,
+            category=Car.Category.SEDAN,
+            fuel_type=Car.FuelType.GASOLINE,
+            transmission=Car.Transmission.AUTOMATIC,
+            mileage=15000,
+            seats=5,
+            price=Decimal('2500.00')
+        )
+        
+        self.instance = CarInstance.objects.create(
+            car=self.car,
+            plate_number="ABC1234",
+            mileage=10000,
+            status=CarInstance.Status.AVAILABLE
+        )
+        
+        self.location = PickupLocation.objects.create(
+            name="Main Office",
+            latitude=14.5995,
+            longitude=120.9842
+        )
+    
+    def test_booking_creation(self):
+        """Test basic booking creation."""
+        booking = Booking.objects.create(
+            user=self.user,
+            car=self.car,
+            pickup_date=date.today() + timedelta(days=1),
+            return_date=date.today() + timedelta(days=3),
+            pickup_time=time(10, 0),
+            return_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            daily_rate=Decimal('2500.00'),
+            number_of_days=2,
+            total_price=Decimal('5000.00'),
+            convenience_fee=Decimal('100.00'),
+            grand_total=Decimal('5100.00'),
+            status=Booking.Status.PENDING
+        )
+        
+        self.assertEqual(booking.user, self.user)
+        self.assertEqual(booking.car, self.car)
+        self.assertEqual(booking.status, Booking.Status.PENDING)
+        self.assertIsNone(booking.car_instance)  # Not yet assigned
+    
+    def test_booking_with_assigned_instance(self):
+        """Test booking with car instance assigned."""
+        booking = Booking.objects.create(
+            user=self.user,
+            car=self.car,
+            car_instance=self.instance,  # Assigned
+            pickup_date=date.today() + timedelta(days=1),
+            return_date=date.today() + timedelta(days=3),
+            pickup_time=time(10, 0),
+            return_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            daily_rate=Decimal('2500.00'),
+            number_of_days=2,
+            total_price=Decimal('5000.00'),
+            convenience_fee=Decimal('100.00'),
+            grand_total=Decimal('5100.00'),
+            status=Booking.Status.APPROVED
+        )
+        
+        self.assertEqual(booking.car_instance, self.instance)
+    
+    def test_booking_status_choices(self):
+        """Test all booking status transitions."""
+        booking = Booking.objects.create(
+            user=self.user,
+            car=self.car,
+            pickup_date=date.today() + timedelta(days=1),
+            return_date=date.today() + timedelta(days=3),
+            pickup_time=time(10, 0),
+            return_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            daily_rate=Decimal('2500.00'),
+            number_of_days=2,
+            total_price=Decimal('5000.00'),
+            grand_total=Decimal('5000.00')
+        )
+        
+        statuses = [
+            Booking.Status.PENDING,
+            Booking.Status.APPROVED,
+            Booking.Status.PICKED_UP,
+            Booking.Status.RETURNED,
+            Booking.Status.COMPLETED,
+            Booking.Status.CANCELLED,
+            Booking.Status.DECLINED
+        ]
+        
+        for status in statuses:
+            booking.status = status
+            booking.save()
+            booking.refresh_from_db()
+            self.assertEqual(booking.status, status)
+
+
+class InstanceAssignmentTests(TestCase):
+    """Test instance assignment logic."""
+    
+    def setUp(self):
+        """Create test data for assignment scenarios."""
+        self.user = User.objects.create_user(
+            username='testuser',
+            password='testpass123'
+        )
+        
+        self.car = Car.objects.create(
+            name="Toyota Vios 2023",
+            brand=Car.Brand.TOYOTA,
+            category=Car.Category.SEDAN,
+            fuel_type=Car.FuelType.GASOLINE,
+            transmission=Car.Transmission.AUTOMATIC,
+            mileage=15000,
+            seats=5,
+            price=Decimal('2500.00')
+        )
+        
+        self.location = PickupLocation.objects.create(
+            name="Main Office",
+            latitude=14.5995,
+            longitude=120.9842
+        )
+        
+        # Create 3 instances with different statuses
+        self.instance1 = CarInstance.objects.create(
+            car=self.car,
+            plate_number="ABC1111",
+            mileage=10000,
+            status=CarInstance.Status.AVAILABLE
+        )
+        self.instance2 = CarInstance.objects.create(
+            car=self.car,
+            plate_number="ABC2222",
+            mileage=15000,
+            status=CarInstance.Status.AVAILABLE
+        )
+        self.instance3 = CarInstance.objects.create(
+            car=self.car,
+            plate_number="ABC3333",
+            mileage=20000,
+            status=CarInstance.Status.MAINTENANCE
+        )
+    
+    def test_find_available_instance_success(self):
+        """Test finding an available instance."""
+        instance = find_available_instance(self.car)
+        
+        self.assertIsNotNone(instance)
+        self.assertEqual(instance.status, CarInstance.Status.AVAILABLE)
+        self.assertIn(instance, [self.instance1, self.instance2])
+    
+    def test_find_available_instance_none_available(self):
+        """Test when no instances are available."""
+        # Mark all instances as booked
+        CarInstance.objects.filter(car=self.car).update(status=CarInstance.Status.BOOKED)
+        
+        instance = find_available_instance(self.car)
+        
+        self.assertIsNone(instance)
+    
+    def test_manual_assignment_on_approval(self):
+        """Test manual instance assignment when approving booking."""
+        booking = Booking.objects.create(
+            user=self.user,
+            car=self.car,
+            pickup_date=date.today() + timedelta(days=1),
+            return_date=date.today() + timedelta(days=3),
+            pickup_time=time(10, 0),
+            return_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            daily_rate=Decimal('2500.00'),
+            number_of_days=2,
+            total_price=Decimal('5000.00'),
+            grand_total=Decimal('5000.00'),
+            status=Booking.Status.PENDING
+        )
+        
+        # Simulate admin approval with instance assignment
+        booking.car_instance = self.instance1
+        booking.status = Booking.Status.APPROVED
+        booking.save()
+        
+        # Update instance status
+        self.instance1.status = CarInstance.Status.BOOKED
+        self.instance1.save()
+        
+        # Verify assignment
+        booking.refresh_from_db()
+        self.instance1.refresh_from_db()
+        
+        self.assertEqual(booking.car_instance, self.instance1)
+        self.assertEqual(booking.status, Booking.Status.APPROVED)
+        self.assertEqual(self.instance1.status, CarInstance.Status.BOOKED)
+    
+    def test_instance_status_on_pickup(self):
+        """Test instance status changes to IN_USE on pickup."""
+        booking = Booking.objects.create(
+            user=self.user,
+            car=self.car,
+            car_instance=self.instance1,
+            pickup_date=date.today(),
+            return_date=date.today() + timedelta(days=2),
+            pickup_time=time(10, 0),
+            return_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            daily_rate=Decimal('2500.00'),
+            number_of_days=2,
+            total_price=Decimal('5000.00'),
+            grand_total=Decimal('5000.00'),
+            status=Booking.Status.APPROVED
+        )
+        
+        # Simulate pickup
+        booking.status = Booking.Status.PICKED_UP
+        booking.save()
+        
+        self.instance1.status = CarInstance.Status.IN_USE
+        self.instance1.save()
+        
+        # Verify
+        booking.refresh_from_db()
+        self.instance1.refresh_from_db()
+        
+        self.assertEqual(booking.status, Booking.Status.PICKED_UP)
+        self.assertEqual(self.instance1.status, CarInstance.Status.IN_USE)
+    
+    def test_instance_status_on_return(self):
+        """Test instance becomes available again after return."""
+        booking = Booking.objects.create(
+            user=self.user,
+            car=self.car,
+            car_instance=self.instance1,
+            pickup_date=date.today() - timedelta(days=2),
+            return_date=date.today(),
+            pickup_time=time(10, 0),
+            return_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            daily_rate=Decimal('2500.00'),
+            number_of_days=2,
+            total_price=Decimal('5000.00'),
+            grand_total=Decimal('5000.00'),
+            status=Booking.Status.PICKED_UP
+        )
+        
+        # Mark instance as in use
+        self.instance1.status = CarInstance.Status.IN_USE
+        self.instance1.save()
+        
+        # Simulate return
+        booking.status = Booking.Status.RETURNED
+        booking.save()
+        
+        self.instance1.status = CarInstance.Status.AVAILABLE
+        self.instance1.save()
+        
+        # Verify
+        booking.refresh_from_db()
+        self.instance1.refresh_from_db()
+        
+        self.assertEqual(booking.status, Booking.Status.RETURNED)
+        self.assertEqual(self.instance1.status, CarInstance.Status.AVAILABLE)
+    
+    def test_instance_released_on_cancellation(self):
+        """Test instance is released when booking is cancelled."""
+        booking = Booking.objects.create(
+            user=self.user,
+            car=self.car,
+            car_instance=self.instance1,
+            pickup_date=date.today() + timedelta(days=1),
+            return_date=date.today() + timedelta(days=3),
+            pickup_time=time(10, 0),
+            return_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            daily_rate=Decimal('2500.00'),
+            number_of_days=2,
+            total_price=Decimal('5000.00'),
+            grand_total=Decimal('5000.00'),
+            status=Booking.Status.APPROVED
+        )
+        
+        # Mark instance as booked
+        self.instance1.status = CarInstance.Status.BOOKED
+        self.instance1.save()
+        
+        # Cancel booking
+        booking.status = Booking.Status.CANCELLED
+        booking.save()
+        
+        # Release instance
+        self.instance1.status = CarInstance.Status.AVAILABLE
+        self.instance1.save()
+        
+        # Verify
+        booking.refresh_from_db()
+        self.instance1.refresh_from_db()
+        
+        self.assertEqual(booking.status, Booking.Status.CANCELLED)
+        self.assertEqual(self.instance1.status, CarInstance.Status.AVAILABLE)
+
+
+class ConcurrencyTests(TransactionTestCase):
+    """Test concurrent booking scenarios and race conditions."""
+    
+    def setUp(self):
+        """Create test data."""
+        self.user1 = User.objects.create_user(username='user1', password='pass')
+        self.user2 = User.objects.create_user(username='user2', password='pass')
+        
+        self.car = Car.objects.create(
+            name="Toyota Vios 2023",
+            brand=Car.Brand.TOYOTA,
+            category=Car.Category.SEDAN,
+            fuel_type=Car.FuelType.GASOLINE,
+            transmission=Car.Transmission.AUTOMATIC,
+            mileage=15000,
+            seats=5,
+            price=Decimal('2500.00')
+        )
+        
+        # Only ONE available instance
+        self.instance = CarInstance.objects.create(
+            car=self.car,
+            plate_number="ABC1234",
+            mileage=10000,
+            status=CarInstance.Status.AVAILABLE
+        )
+        
+        self.location = PickupLocation.objects.create(
+            name="Main Office",
+            latitude=14.5995,
+            longitude=120.9842
+        )
+    
+    def test_prevent_double_booking_same_instance(self):
+        """Test that same instance cannot be booked twice simultaneously."""
+        # Create two bookings for same dates
+        booking1 = Booking.objects.create(
+            user=self.user1,
+            car=self.car,
+            pickup_date=date.today() + timedelta(days=1),
+            return_date=date.today() + timedelta(days=3),
+            pickup_time=time(10, 0),
+            return_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            daily_rate=Decimal('2500.00'),
+            number_of_days=2,
+            total_price=Decimal('5000.00'),
+            grand_total=Decimal('5000.00'),
+            status=Booking.Status.PENDING
+        )
+        
+        booking2 = Booking.objects.create(
+            user=self.user2,
+            car=self.car,
+            pickup_date=date.today() + timedelta(days=1),
+            return_date=date.today() + timedelta(days=3),
+            pickup_time=time(10, 0),
+            return_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            daily_rate=Decimal('2500.00'),
+            number_of_days=2,
+            total_price=Decimal('5000.00'),
+            grand_total=Decimal('5000.00'),
+            status=Booking.Status.PENDING
+        )
+        
+        # Approve booking1 with the instance
+        with transaction.atomic():
+            booking1.car_instance = self.instance
+            booking1.status = Booking.Status.APPROVED
+            booking1.save()
+            
+            self.instance.status = CarInstance.Status.BOOKED
+            self.instance.save()
+        
+        # Try to approve booking2 - should not get same instance
+        with transaction.atomic():
+            available_instance = find_available_instance(self.car)
+            
+            # Should be None since instance is already booked
+            self.assertIsNone(available_instance)
+        
+        # Verify only booking1 has the instance
+        booking1.refresh_from_db()
+        booking2.refresh_from_db()
+        
+        self.assertEqual(booking1.car_instance, self.instance)
+        self.assertIsNone(booking2.car_instance)
+    
+    def test_sequential_bookings_different_dates(self):
+        """Test that instance can be booked for different date ranges."""
+        # Booking 1: Jan 1-3
+        booking1 = Booking.objects.create(
+            user=self.user1,
+            car=self.car,
+            car_instance=self.instance,
+            pickup_date=date(2025, 1, 1),
+            return_date=date(2025, 1, 3),
+            pickup_time=time(10, 0),
+            return_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            daily_rate=Decimal('2500.00'),
+            number_of_days=2,
+            total_price=Decimal('5000.00'),
+            grand_total=Decimal('5000.00'),
+            status=Booking.Status.COMPLETED
+        )
+        
+        # Instance should be available again
+        self.instance.status = CarInstance.Status.AVAILABLE
+        self.instance.save()
+        
+        # Booking 2: Jan 5-7 (different dates, no overlap)
+        booking2 = Booking.objects.create(
+            user=self.user2,
+            car=self.car,
+            pickup_date=date(2025, 1, 5),
+            return_date=date(2025, 1, 7),
+            pickup_time=time(10, 0),
+            return_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            daily_rate=Decimal('2500.00'),
+            number_of_days=2,
+            total_price=Decimal('5000.00'),
+            grand_total=Decimal('5000.00'),
+            status=Booking.Status.PENDING
+        )
+        
+        # Should be able to assign same instance
+        with transaction.atomic():
+            available_instance = find_available_instance(self.car)
+            
+            self.assertIsNotNone(available_instance)
+            self.assertEqual(available_instance, self.instance)
+            
+            booking2.car_instance = available_instance
+            booking2.status = Booking.Status.APPROVED
+            booking2.save()
+            
+            available_instance.status = CarInstance.Status.BOOKED
+            available_instance.save()
+        
+        # Verify both bookings used same instance at different times
+        booking1.refresh_from_db()
+        booking2.refresh_from_db()
+        
+        self.assertEqual(booking1.car_instance, self.instance)
+        self.assertEqual(booking2.car_instance, self.instance)

@@ -1,6 +1,10 @@
 {% load static %}
-<div class="booking-card mb-6 last:mb-0 bg-white border rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all duration-300">
+
+<div
+    class="booking-card mb-6 last:mb-0 bg-white border rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all duration-300"
+>
     <div class="flex flex-col lg:flex-row">
+
         <!-- Car Image - Optimized for responsiveness -->
         <div class="lg:w-2/6 w-full aspect-[8/4] relative overflow-hidden">
             <!-- The image itself - fills the container but maintains aspect ratio -->
@@ -12,7 +16,9 @@
             />
 
             <!-- Car Brand Badge -->
-            <div class="absolute top-3 left-3 bg-white bg-opacity-90 rounded-full px-3 py-1 text-xs font-semibold shadow-sm">
+            <div
+                class="absolute top-3 left-3 bg-white bg-opacity-90 rounded-full px-3 py-1 text-xs font-semibold shadow-sm"
+            >
                 <i class="fas fa-car-side mr-1 text-primary"></i>
                 {{ booking.car.get_brand_display }} {# Ensure get_brand_display exists on Car model #}
             </div>
@@ -20,199 +26,321 @@
 
         <!-- Booking Details -->
         <div class="flex-1 p-4 md:p-6">
+
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center">
+
                 <!-- Car Info -->
                 <div>
-                    <h3 class="text-xl font-bold text-gray-800">{{ booking.car.name }}</h3>
+                    <div class="flex items-center gap-3">
+                        <h3 class="text-xl font-bold text-gray-800">{{ booking.car.name }}</h3>
+
+                        {% if booking.extension_count > 0 %}
+                        <span
+                            class="badge badge-info badge-sm gap-1"
+                            title="This booking has been extended {{ booking.extension_count }} time{{ booking.extension_count|pluralize }}"
+                        >
+                            <i class="fas fa-calendar-plus text-xs"></i>
+                            <span class="font-semibold">Extended {{ booking.extension_count }}×</span>
+                        </span>
+                        {% endif %}
+                    </div>
+
                     <div class="flex items-center text-sm text-gray-600 mt-1">
-                    <span class="flex items-center">
-                        <i class="fas fa-tag mr-1 text-blue-500"></i>{{ booking.car.get_category_display }} {# Ensure get_category_display exists #}
-                    </span>
+                        <span class="flex items-center">
+                            <i class="fas fa-tag mr-1 text-blue-500"></i>
+                            {{ booking.car.get_category_display }} {# Ensure get_category_display exists #}
+                        </span>
                     </div>
                 </div>
 
                 <!-- Booking Status with improved badges -->
                 {% if booking.status == booking.Status.PENDING %}
                 <span class="badge badge-warning badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0">
-                    <i class="fas fa-hourglass-half"></i> {{ booking.get_status_display }}
+                    <i class="fas fa-hourglass-half"></i>
+                    {{ booking.get_status_display }}
                 </span>
+
                 {% elif booking.status == booking.Status.APPROVED %}
                 <span class="badge badge-success badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0">
-                    <i class="fas fa-check-circle"></i> {{ booking.get_status_display }}
+                    <i class="fas fa-check-circle"></i>
+                    {{ booking.get_status_display }}
                 </span>
+
                 {% elif booking.status == booking.Status.DECLINED %}
                 <span class="badge badge-error badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0">
-                    <i class="fas fa-times-circle"></i> {{ booking.get_status_display }}
+                    <i class="fas fa-times-circle"></i>
+                    {{ booking.get_status_display }}
                 </span>
+
                 {% elif booking.status == booking.Status.PAID %}
-                 <span class="badge badge-info badge-lg gap-1 px-3 py-3 mt-2 sm:mt-0"> <!-- Use ghost/neutral for canceled -->
-                    <i class="fas fa-check"></i> {{ booking.get_status_display }}
+                <span class="badge badge-info badge-lg gap-1 px-3 py-3 mt-2 sm:mt-0">
+                    <i class="fas fa-check"></i>
+                    {{ booking.get_status_display }}
                 </span>
+
                 {% elif booking.status == booking.Status.COMPLETED %}
-                 <span class="badge badge-success badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0"> <!-- Use info/neutral for completed -->
-                    <i class="fas fa-flag-checkered"></i> {{ booking.get_status_display }}
+                <span class="badge badge-success badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0">
+                    <i class="fas fa-flag-checkered"></i>
+                    {{ booking.get_status_display }}
                 </span>
+
                 {% elif booking.status == booking.Status.PENALTY %}
-                 <span class="badge badge-error badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0">
-                    <i class="fas fa-exclamation-triangle"></i> {{ booking.get_status_display }}
+                <span class="badge badge-error badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    {{ booking.get_status_display }}
                 </span>
+
                 {% else %}
-                 <span class="badge badge-lg gap-1 px-3 py-3 mt-2 sm:mt-0">
+                <span class="badge badge-lg gap-1 px-3 py-3 mt-2 sm:mt-0">
                     {{ booking.get_status_display }}
                 </span>
                 {% endif %}
+
             </div>
 
             <!-- Booking Schedule -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+
                 <div class="booking-detail bg-blue-50 p-3 rounded-lg">
-                <p class="text-xs text-gray-500 flex items-center">
-                    <i class="fas fa-calendar-day mr-1 text-blue-500"></i>Pick-up Date
-                </p>
-                <p class="font-medium text-gray-800">{{ booking.pickup_date|date:"M d, Y" }}</p>
+                    <p class="text-xs text-gray-500 flex items-center">
+                        <i class="fas fa-calendar-day mr-1 text-blue-500"></i>Pick-up Date
+                    </p>
+                    <p class="font-medium text-gray-800">{{ booking.pickup_date|date:"M d, Y" }}</p>
                 </div>
+
                 <div class="booking-detail bg-blue-50 p-3 rounded-lg">
-                <p class="text-xs text-gray-500 flex items-center">
-                    <i class="fas fa-clock mr-1 text-blue-500"></i>Pick-up Time
-                </p>
-                <p class="font-medium text-gray-800">{{ booking.pickup_time|time:"H:i" }}</p> {# Use time filter #}
+                    <p class="text-xs text-gray-500 flex items-center">
+                        <i class="fas fa-clock mr-1 text-blue-500"></i>Pick-up Time
+                    </p>
+                    <p class="font-medium text-gray-800">{{ booking.pickup_time|time:"H:i" }}</p>
                 </div>
+
                 <div class="booking-detail bg-blue-50 p-3 rounded-lg">
-                <p class="text-xs text-gray-500 flex items-center">
-                    <i class="fas fa-calendar-check mr-1 text-blue-500"></i>Return Date
-                </p>
-                <p class="font-medium text-gray-800">{{ booking.return_date|date:"M d, Y" }}</p>
+                    <p class="text-xs text-gray-500 flex items-center">
+                        <i class="fas fa-calendar-check mr-1 text-blue-500"></i>Return Date
+                    </p>
+                    <p class="font-medium text-gray-800">{{ booking.return_date|date:"M d, Y" }}</p>
                 </div>
+
                 <div class="booking-detail bg-blue-50 p-3 rounded-lg">
-                <p class="text-xs text-gray-500 flex items-center">
-                    <i class="fas fa-hourglass-end mr-1 text-blue-500"></i>Return Time
-                </p>
-                <p class="font-medium text-gray-800">{{ booking.return_time|time:"H:i" }}</p> {# Use time filter #}
+                    <p class="text-xs text-gray-500 flex items-center">
+                        <i class="fas fa-hourglass-end mr-1 text-blue-500"></i>Return Time
+                    </p>
+                    <p class="font-medium text-gray-800">{{ booking.return_time|time:"H:i" }}</p>
                 </div>
+
             </div>
 
             <!-- Footer with Price and Actions -->
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mt-6 pt-4 border-t border-gray-200">
+
                 <div class="price-section">
                     {% if booking.penalty_amount > 0 %}
-                        <div class="flex gap-4 flex-wrap">
-                            <!-- Rental Total Column -->
-                            <div>
-                                <p class="text-xs text-gray-500">Rental Total</p>
-                                <p class="text-lg font-bold text-gray-700">₱{{ booking.grand_total|floatformat:2 }}</p>
-                            </div>
+                    <div class="flex gap-4 flex-wrap">
 
-                            <!-- Penalty Column -->
-                            <div>
-                                <p class="text-xs text-red-600">Penalty</p>
-                                <p class="text-lg font-bold text-red-600">₱{{ booking.penalty_amount|floatformat:2 }}</p>
-                            </div>
+                        <!-- Rental Total Column -->
+                        <div>
+                            <p class="text-xs text-gray-500">Rental Total</p>
+                            <p class="text-lg font-bold text-gray-700">₱{{ booking.grand_total|floatformat:2 }}</p>
                         </div>
+
+                        <!-- Penalty Column -->
+                        <div>
+                            <p class="text-xs text-red-600">Penalty</p>
+                            <p class="text-lg font-bold text-red-600">₱{{ booking.penalty_amount|floatformat:2 }}</p>
+                        </div>
+
+                    </div>
                     {% else %}
-                        <p class="text-xs text-gray-500 flex items-center">
-                            <i class="fas fa-receipt mr-1 text-blue-500"></i>Total Price
-                        </p>
-                        <p class="text-xl font-bold text-blue-700">₱{{ booking.grand_total|floatformat:2 }}</p>
+                    <p class="text-xs text-gray-500 flex items-center">
+                        <i class="fas fa-receipt mr-1 text-blue-500"></i>Total Price
+                    </p>
+                    <p class="text-xl font-bold text-blue-700">₱{{ booking.grand_total|floatformat:2 }}</p>
                     {% endif %}
                 </div>
 
                 <div class="button-group flex flex-wrap gap-2 mt-3 sm:mt-0">
+
                     {% if booking.status == booking.Status.APPROVED %}
-                          {% if booking.payment_method == booking.PaymentMethod.ONLINE_PAYMENT %}
-                            {% with payment=booking.payment %} {# Safely access related payment #}
-                                {% if not payment or payment.status != 'succeeded' %} {# Check if payment doesn't exist OR is not succeeded #}
-                                    {# Show Proceed to Payment button #}
-                                     <a href="{% url 'checkout' booking.id %}" class="btn btn-success btn-md gap-1 hover:scale-105 transition-transform">
+
+                        {% if booking.payment_method == booking.PaymentMethod.ONLINE_PAYMENT %}
+                            {% with payment=booking.payment %}
+                                {% if not payment or payment.status != 'succeeded' %}
+                                    <!-- Proceed to Payment -->
+                                    <a
+                                        href="{% url 'checkout' booking.id %}"
+                                        class="btn btn-md gap-1 bg-blue-600 text-black border-none hover:bg-blue-700 hover:scale-105 transition-transform"
+                                    >
                                         <i class="fas fa-credit-card"></i> Proceed to Payment
                                     </a>
                                 {% else %}
-                                    {# Payment exists and succeeded - shouldn't happen if Booking is APPROVED, but handle #}
-                                     <span class="text-sm font-medium text-info-700 italic flex items-center gap-1"><i class="fas fa-check-double"></i> Already Paid</span>
+                                    <!-- Payment succeeded already -->
+                                    <span class="text-sm font-medium text-info-700 italic flex items-center gap-1">
+                                        <i class="fas fa-check-double"></i> Already Paid
+                                    </span>
                                 {% endif %}
                             {% endwith %}
+
                         {% elif booking.payment_method == booking.PaymentMethod.PAY_ON_PICKUP %}
-                            {# Show Pay on Pick-up info #}
-                            <span class="text-sm font-medium text-green-700 italic flex items-center gap-1"><i class="fas fa-money-bill-wave"></i> Pay on Pick-up</span>
+                            <!-- Pay on Pickup info -->
+                            <span class="text-sm font-medium text-green-700 italic flex items-center gap-1">
+                                <i class="fas fa-money-bill-wave"></i> Pay on Pick-up
+                            </span>
                         {% endif %}
-                        {# Always show Cancel button for Approved status #}
-                        <form method="POST" action="{% url 'cancel_booking' booking.id %}" onsubmit="return confirm('Are you sure you want to cancel this booking?');" class="inline">
+
+                        <!-- Cancel button for approved bookings -->
+                        <form
+                            method="POST"
+                            action="{% url 'cancel_booking' booking.id %}"
+                            onsubmit="return confirm('Are you sure you want to cancel this booking?');"
+                            class="inline"
+                        >
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-outline btn-error btn-md gap-1 hover:scale-105 transition-transform">
+                            <button
+                                type="submit"
+                                class="btn btn-md gap-1 bg-red-600 text-black border-none hover:bg-red-700 hover:scale-105 transition-transform"
+                            >
                                 <i class="fas fa-times"></i> Cancel
                             </button>
                         </form>
 
                     {% elif booking.status == booking.Status.PENDING %}
-                        <form method="POST"
-                               action="{% url 'cancel_booking' booking.id %}"
-                               onsubmit="return confirm('Are you sure you want to cancel this booking?');"
-                               class="flex items-center gap-6"> {# Apply flex utilities #}
+
+                        <form
+                            method="POST"
+                            action="{% url 'cancel_booking' booking.id %}"
+                            onsubmit="return confirm('Are you sure you want to cancel this booking?');"
+                            class="flex items-center gap-6"
+                        >
                             {% csrf_token %}
 
-                            {# Status Text #}
-                            <span class="text-md font-medium text-amber-700 italic flex items-center gap-1 shrink-0"> {# shrink-0 prevents text squashing #}
-                               <i class="fas fa-hourglass-start"></i> Awaiting Approval: Expect calls or messages from our staff. 
+                            <!-- Status Text -->
+                            <span class="text-md font-medium text-amber-700 italic flex items-center gap-1 shrink-0">
+                                <i class="fas fa-hourglass-start"></i>
+                                Awaiting Approval: Expect calls or messages from our staff.
                             </span>
 
-                            {# Cancel Button #}
-                            <button type="submit" class="btn btn-outline btn-error btn-md gap-1 hover:scale-105 transition-transform">
+                            <!-- Cancel Button -->
+                            <button
+                                type="submit"
+                                class="btn btn-md gap-1 bg-red-600 text-black border-none hover:bg-red-700 hover:scale-105 transition-transform"
+                            >
                                 <i class="fas fa-times"></i> Cancel
                             </button>
                         </form>
 
-                    {% elif booking.status == booking.Status.PAID %} 
-                         {# --- ADD THIS BUTTON --- #}
-                          <a href="{{ booking.pickup_location.google_maps_link }}" 
-                           target="_blank" 
-                           rel="noopener noreferrer" 
-                           class="btn btn-warning bg-yellow-400 hover:bg-yellow-500 text-black border-none btn-sm gap-1 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg">
+                    {% elif booking.status == booking.Status.PAID %}
+
+                        <!-- Extension History -->
+                        {% if booking.extension_count > 0 %}
+                        <button
+                            type="button"
+                            class="btn btn-sm gap-2 bg-teal-500 text-black border-none hover:bg-teal-600 hover:scale-105 transition-all duration-300"
+                            hx-get="{% url 'user_booking_extensions' booking.id %}"
+                            hx-target="#extension-history-modal-content"
+                            hx-swap="innerHTML"
+                            onclick="extension_history_modal.showModal()"
+                        >
+                            <i class="fas fa-history"></i> Extension History
+                        </button>
+                        {% endif %}
+
+                        <!-- Extend Booking -->
+                        {% if booking.car_instance and booking.car_instance.status == 'in_use' %}
+                        <button
+                            type="button"
+                            class="btn btn-sm gap-2 bg-gradient-to-r from-blue-600 to-sky-500 text-black border-none hover:from-blue-700 hover:to-sky-600 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
+                            hx-get="{% url 'extension_modal' booking.id %}"
+                            hx-target="#extension-modal-content"
+                            hx-swap="innerHTML"
+                            onclick="extension_modal.showModal()"
+                        >
+                            <i class="fas fa-calendar-plus"></i> Extend Booking
+                        </button>
+                        {% endif %}
+
+                        <!-- Locate Pickup / Return -->
+                        {% if booking.status == booking.Status.PAID and booking.car_instance and booking.car_instance.status == 'in_use' %}
+                        <a
+                            href="{% url 'locate_return' booking.id %}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="btn btn-sm gap-1 bg-amber-500 text-black border-none hover:bg-amber-600 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
+                        >
+                            <i class="fas fa-map-marker-alt text-black"></i> Locate Return
+                        </a>
+                        {% else %}
+                        <a
+                            href="{{ booking.pickup_location.google_maps_link }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="btn btn-sm gap-1 bg-amber-500 text-black border-none hover:bg-amber-600 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
+                        >
                             <i class="fas fa-map-marker-alt text-black"></i> Locate Pickup
                         </a>
-                        
-                         <a href="{% url 'view_receipt' booking.id %}" class="btn btn-info btn-sm gap-1 hover:scale-105 transition-transform">
+                        {% endif %}
+
+                        <!-- View Receipt -->
+                        <a
+                            href="{% url 'view_receipt' booking.id %}"
+                            class="btn btn-sm gap-1 bg-sky-500 text-black border-none hover:bg-sky-600 hover:scale-105 transition-transform"
+                        >
                             <i class="fas fa-receipt"></i> View Receipt
-                         </a>
-                         {# --- END ADDED BUTTON --- #}
-                         {# Optionally add Cancel button here too if allowed for PAID #}
+                        </a>
 
                     {% elif booking.status == booking.Status.DECLINED %}
-                          <button class="btn btn-primary btn-outline btn-sm gap-1 hover:scale-105 transition-transform"
-                                hx-get="{% url 'user_booking_detail_modal' booking.pk %}"
-                                hx-target="#modal-content"
-                                hx-swap="innerHTML"
-                                onclick="event.stopPropagation(); booking_modal.showModal()">
+
+                        <button
+                            class="btn btn-primary btn-outline btn-sm gap-1 hover:scale-105 transition-transform"
+                            hx-get="{% url 'user_booking_detail_modal' booking.pk %}"
+                            hx-target="#modal-content"
+                            hx-swap="innerHTML"
+                            onclick="event.stopPropagation(); booking_modal.showModal()"
+                        >
                             <i class="fas fa-eye"></i> View Details
-                         </button>
-                         <a href="{% url 'home' %}" class="btn btn-outline btn-primary btn-sm">
-                             <i class="fa-solid fa-car mr-1"></i> Rent Again
-                         </a>
+                        </button>
+
+                        <a href="{% url 'home' %}" class="btn btn-outline btn-primary btn-sm">
+                            <i class="fa-solid fa-car mr-1"></i> Rent Again
+                        </a>
 
                     {% elif booking.status == booking.Status.COMPLETED %}
-                         {# Actions for history items (Completed) #}
-                         <a href="{% url 'home' %}" class="btn btn-outline btn-primary btn-sm">
-                             <i class="fa-solid fa-car mr-1"></i> Rent Again
-                         </a>
-                         {# Optionally link to receipt for COMPLETED bookings #}
-                         {% if booking.status == booking.Status.COMPLETED %}
+
+                        <!-- Actions for history items (Completed) -->
+                        <a href="{% url 'home' %}" class="btn btn-outline btn-primary btn-sm">
+                            <i class="fa-solid fa-car mr-1"></i> Rent Again
+                        </a>
+
+                        {% if booking.status == booking.Status.COMPLETED %}
                             {% with payment=booking.payment %}
                                 {% if payment and payment.receipt_number %}
-                                     <a href="{% url 'view_receipt' booking.id %}" class="btn btn-info btn-sm gap-1 hover:scale-105 transition-transform">
+                                    <a
+                                        href="{% url 'view_receipt' booking.id %}"
+                                        class="btn btn-info btn-sm gap-1 hover:scale-105 transition-transform"
+                                    >
                                         <i class="fas fa-receipt"></i> View Receipt
                                     </a>
                                 {% endif %}
                             {% endwith %}
-                         {% endif %}
+                        {% endif %}
+
                     {% elif booking.status == booking.Status.PENALTY %}
-                            {% with payment=booking.payment %}
-                                {% if payment and payment.receipt_number %}
-                                     <a href="{% url 'view_receipt' booking.id %}" class="btn btn-info btn-sm gap-1 hover:scale-105 transition-transform">
-                                        <i class="fas fa-receipt"></i> View Receipt
-                                    </a>
-                                {% endif %}
-                            {% endwith %}
-                         {% endif %}
+                        {% with payment=booking.payment %}
+                            {% if payment and payment.receipt_number %}
+                                <a href="{% url 'view_receipt' booking.id %}" class="btn btn-info btn-sm gap-1 hover:scale-105 transition-transform">
+                                    <i class="fas fa-receipt"></i> View Receipt
+                                </a>
+                            {% endif %}
+                        {% endwith %}
+
+                    {% endif %}
+
                 </div>
+
             </div>
+
         </div>
+
     </div>
+
 </div>

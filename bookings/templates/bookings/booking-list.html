@@ -75,6 +75,30 @@
             <button>close</button>
         </form>
     </dialog>
+
+    <!-- Extension Modal -->
+    <dialog id="extension_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box max-w-4xl w-full p-0">
+            <div id="extension-modal-content">
+                <!-- Extension modal content will be loaded here via HTMX -->
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>close</button>
+        </form>
+    </dialog>
+
+    <!-- Extension History Modal -->
+    <dialog id="extension_history_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box max-w-4xl w-full p-0">
+            <div id="extension-history-modal-content">
+                <!-- Extension history content will be loaded here via HTMX -->
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>close</button>
+        </form>
+    </dialog>
   </div>
 </div>
 {% endblock %}

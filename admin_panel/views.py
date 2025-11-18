@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.db.models import Sum, Count
 from datetime import date, timedelta
 from decimal import Decimal
-from bookings.models import Booking, Penalty   
+from bookings.models import Booking, Penalty, BookingExtension
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
@@ -16,7 +16,7 @@ from django.db.models.functions import ExtractMonth, ExtractYear
 from django.shortcuts import get_object_or_404
 from django.core.paginator import Paginator
 from django.views.decorators.http import require_POST
-from rentals.models import Car 
+from rentals.models import Car, CarInstance
 from django.db.models import Q 
 from django.db import transaction 
 from django.utils import timezone
@@ -25,6 +25,7 @@ from django.shortcuts import get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.http import require_POST
 from admin_panel.models import Notification
+from django.urls import reverse
 
 # Create your views here.
 def adminLogin(request):
@@ -90,8 +91,8 @@ def adminReport(request):
 
     total_bookings = Booking.objects.filter(status="Pending").count()
 
-    # Report table bookings
-    bookings = Booking.objects.select_related("user", "car").order_by("-created_at")
+    # Report table bookings - optimized with select_related
+    bookings = Booking.objects.select_related("user", "car", "car_instance").order_by("-created_at")
 
     context = {
         "total_sales_year": total_sales_year,
@@ -108,9 +109,13 @@ def _payment_status_safe(b):
 
 @login_required  # (Optional) add your StaffRole guard here if needed
 def export_bookings_xlsx(request):
+    """
+    Export bookings to Excel with comprehensive information including assigned vehicle.
+    Optimized with select_related to reduce database queries.
+    """
     qs = (
         Booking.objects
-        .select_related("user", "car")
+        .select_related("user", "car", "car_instance")
         .order_by("-created_at")
     )
 
@@ -119,7 +124,7 @@ def export_bookings_xlsx(request):
     ws.title = "Bookings"
 
     headers = [
-        "Booking ID", "Customer", "Car",
+        "Booking ID", "Customer", "Car Type", "Assigned Vehicle",
         "Pickup", "Return", "Days",
         "Payment Method", "Daily Rate",
         "Total Price", "Convenience Fee", "Grand Total",
@@ -128,10 +133,14 @@ def export_bookings_xlsx(request):
     ws.append(headers)
 
     for b in qs:
+        # Get assigned vehicle plate or "Not Assigned"
+        assigned_vehicle = b.car_instance.plate_number if b.car_instance else "Not Assigned"
+        
         ws.append([
             b.id,
             b.user.username,
             b.car.name,
+            assigned_vehicle,
             f"{b.pickup_date} {b.pickup_time}",
             f"{b.return_date} {b.return_time}",
             b.number_of_days,
@@ -145,8 +154,8 @@ def export_bookings_xlsx(request):
             b.created_at.strftime("%Y-%m-%d %H:%M"),
         ])
 
-    # Format currency columns (8..11 = Daily Rate..Grand Total)
-    for row in ws.iter_rows(min_row=2, min_col=8, max_col=11):
+    # Format currency columns (9..12 = Daily Rate..Grand Total)
+    for row in ws.iter_rows(min_row=2, min_col=9, max_col=12):
         for cell in row:
             cell.number_format = '#,##0.00'  # or '[$-en-PH]₱ #,##0.00'
 
@@ -222,16 +231,33 @@ def adminCars(request):
 
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')
-def car_list_partial(request, status):
+def car_list_partial(request, status=None):
     """
-    HTMX view to fetch, filter, search, and render a paginated list of cars.
+    HTMX view to fetch, filter, search, and render a paginated list of cars
+    that have at least one CarInstance with the specified status.
+    
+    Status can be: 'available', 'booked', 'in_use', 'maintenance'
     """
-    valid_statuses = [s[0] for s in Car.Status.choices]
-    if status not in valid_statuses:
-        return HttpResponse("Invalid status.", status=400)
+    # Prefer explicit query param if provided (frontend will send it via hidden input)
+    status = request.GET.get('status', status or 'available')
 
-    # Start with the base query for the given status
-    car_list = Car.objects.filter(status=status).order_by('brand', 'name')
+    # Map URL/status param to CarInstance.Status values
+    status_mapping = {
+        'available': CarInstance.Status.AVAILABLE,
+        'booked': CarInstance.Status.BOOKED,
+        'in_use': CarInstance.Status.IN_USE,
+        'maintenance': CarInstance.Status.MAINTENANCE,
+    }
+    
+    if status not in status_mapping:
+        return HttpResponse("Invalid status.", status=400)
+    
+    instance_status = status_mapping[status]
+
+    # Start with cars that have at least one instance with the specified status
+    car_list = Car.objects.filter(
+        instances__status=instance_status
+    ).distinct().order_by('brand', 'name')
 
     # Get search and filter parameters from the request
     search_query = request.GET.get('search', '')
@@ -244,8 +270,7 @@ def car_list_partial(request, status):
     if search_query:
         car_list = car_list.filter(
             Q(name__icontains=search_query) |
-            Q(brand__icontains=search_query) |
-            Q(plate_number__icontains=search_query)
+            Q(brand__icontains=search_query)
         )
 
     # Apply dropdown filters
@@ -276,29 +301,102 @@ def car_list_partial(request, status):
     return render(request, "admin_panel/partials/_car_list.html", context)
 
 
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def car_instances_list(request, car_id):
+    """
+    Display all instances for a specific car type with management options.
+    """
+    car = get_object_or_404(Car, pk=car_id)
+    instances = car.instances.all().order_by('plate_number')
+    available_count = instances.filter(status=CarInstance.Status.AVAILABLE).count()
+    
+    context = {
+        'car': car,
+        'instances': instances,
+        'available_count': available_count,
+    }
+    return render(request, 'admin_panel/partials/_car_instances_list.html', context)
+
+
 @require_POST
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
 def change_car_status(request, pk):
     """
-    HTMX view to toggle a car's status between 'Available' and 'Maintenance'.
+    HTMX view to toggle a CarInstance's status between 'Available' and 'Maintenance'.
+    This allows admin to manually override a specific vehicle's availability.
+    
+    Note: This operates on CarInstance PK, not Car PK.
     """
-    car = get_object_or_404(Car, pk=pk)
+    car_instance = get_object_or_404(CarInstance, pk=pk)
 
     # Determine the new status
-    if car.status == Car.Status.AVAILABLE:
-        car.status = Car.Status.MAINTENANCE
-    elif car.status == Car.Status.MAINTENANCE:
-        car.status = Car.Status.AVAILABLE
+    if car_instance.status == CarInstance.Status.AVAILABLE:
+        car_instance.status = CarInstance.Status.MAINTENANCE
+    elif car_instance.status == CarInstance.Status.MAINTENANCE:
+        car_instance.status = CarInstance.Status.AVAILABLE
     # For safety, do not change status if it's 'Booked' or 'In Use'
     else:
         # Return an error or just do nothing
-        return HttpResponse(status=400, content="Cannot change status for this car.")
+        return HttpResponse(status=400, content=f"Cannot change status for car {car_instance.plate_number}: Currently {car_instance.get_status_display()}.")
 
-    car.save()
+    car_instance.save(update_fields=['status'])
 
-    # Return an empty response. HTMX will remove the card from the DOM.
+    # Return success response
     return HttpResponse(status=200)
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
+def change_instance_status(request, car_id):
+    """
+    HTMX view to change a specific CarInstance's status.
+    Used from the car management interface with dropdown selection.
+    
+    Expected POST data:
+    - instance_id: The CarInstance PK to modify
+    - new_status: Target status ('available' or 'maintenance')
+    """
+    car = get_object_or_404(Car, pk=car_id)
+    instance_id = request.POST.get('instance_id')
+    new_status = request.POST.get('new_status')
+    
+    if not instance_id or not new_status:
+        messages.error(request, "Missing required parameters.")
+        return render(request, 'admin_panel/partials/_htmx_messages.html')
+    
+    # Get the instance
+    car_instance = get_object_or_404(CarInstance, pk=instance_id, car=car)
+    
+    # Map string status to CarInstance.Status
+    status_mapping = {
+        'available': CarInstance.Status.AVAILABLE,
+        'maintenance': CarInstance.Status.MAINTENANCE,
+    }
+    
+    if new_status not in status_mapping:
+        messages.error(request, "Invalid status change requested.")
+        return render(request, 'admin_panel/partials/_htmx_messages.html')
+    
+    # Prevent changing status if currently booked or in use
+    if car_instance.status in [CarInstance.Status.BOOKED, CarInstance.Status.IN_USE]:
+        messages.error(request, f"Cannot change status for {car_instance.plate_number}: Currently {car_instance.get_status_display()}.")
+        return render(request, 'admin_panel/partials/_htmx_messages.html')
+    
+    # Change the status
+    old_status = car_instance.get_status_display()
+    car_instance.status = status_mapping[new_status]
+    car_instance.save(update_fields=['status', 'updated_at'])
+    
+    messages.success(request, f"Successfully changed {car_instance.plate_number} from {old_status} to {car_instance.get_status_display()}.")
+    
+    # Return messages partial with HTMX trigger to refresh the list
+    response = render(request, 'admin_panel/partials/_htmx_messages.html')
+    response['HX-Trigger'] = 'instanceStatusChanged'
+    return response
 
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')
@@ -316,9 +414,18 @@ def booking_list_partial(request, tab):
     """
     MODIFIED: This view now processes filter parameters and applies defaults
     for the 'bookings' tab on initial load.
+    Optimized with select_related for car_instance.
     """
+    from django.db.models import Count, Q as DjangoQ
+    
     context = {'current_tab': tab}
-    queryset = Booking.objects.select_related('user', 'car', 'user__profile')
+    # Add extension count annotation to base queryset
+    queryset = Booking.objects.select_related('user', 'car', 'car_instance', 'user__profile').annotate(
+        extension_count=Count(
+            'extensions',
+            filter=DjangoQ(extensions__status=BookingExtension.Status.PAID)
+        )
+    )
     today = date.today()
 
     if tab == 'bookings':
@@ -390,12 +497,14 @@ def booking_list_partial(request, tab):
         }
 
     elif tab == 'pickups':
-        queryset = Booking.objects.filter(
-            status__in=["paid", "unpaid"],  # Ensure these match your Booking model's status values
-            car__status="booked"            # Ensure this matches your Car model's status values
-        ).select_related('user', 'car')
+        # Show bookings that are paid and have an assigned instance with BOOKED status
+        queryset = queryset.filter(
+            status=Booking.Status.PAID,
+            car_instance__isnull=False,  # Must have an assigned vehicle
+            car_instance__status=CarInstance.Status.BOOKED  # Vehicle status is BOOKED
+        )
 
-        paginator = Paginator(queryset.order_by('-created_at'), 10)
+        paginator = Paginator(queryset.order_by('-pickup_date', '-pickup_time'), 10)
         page_number = request.GET.get('page')
         page_obj = paginator.get_page(page_number)
 
@@ -404,19 +513,17 @@ def booking_list_partial(request, tab):
             'current_tab': 'pickups',
         }
 
-        # Debugging logs
-        print("Queryset for pickups:", queryset.query)  # Log the raw SQL query
-        print("Bookings for pickups:", list(queryset))  # Log the queryset results
-
         return render(request, 'admin_panel/partials/_booking_card_list.html', context)
 
     elif tab == 'returns':
-        queryset = Booking.objects.filter(
-            status="paid",  # Ensure this matches your Booking model's status values
-            car__status="in_use"  # Ensure this matches your Car model's status values
-        ).select_related('user', 'car')
+        # Show bookings that are paid and have an assigned instance with IN_USE status
+        queryset = queryset.filter(
+            status=Booking.Status.PAID,
+            car_instance__isnull=False,  # Must have an assigned vehicle
+            car_instance__status=CarInstance.Status.IN_USE  # Vehicle is currently in use
+        )
 
-        paginator = Paginator(queryset.order_by('-created_at'), 10)
+        paginator = Paginator(queryset.order_by('-return_date', '-return_time'), 10)
         page_number = request.GET.get('page')
         page_obj = paginator.get_page(page_number)
 
@@ -425,16 +532,12 @@ def booking_list_partial(request, tab):
             'current_tab': 'returns',
         }
 
-        # Debugging logs
-        print("Queryset for returns:", queryset.query)  # Log the raw SQL query
-        print("Bookings for returns:", list(queryset))  # Log the queryset results
-
         return render(request, 'admin_panel/partials/_booking_card_list.html', context)
 
     elif tab == 'completed':
-        queryset = Booking.objects.filter(
+        queryset = queryset.filter(
             status=Booking.Status.COMPLETED
-        ).select_related('user', 'car', 'user__profile')
+        )
         
         paginator = Paginator(queryset.order_by('-created_at'), 10)
         page_number = request.GET.get('page')
@@ -448,9 +551,9 @@ def booking_list_partial(request, tab):
         return render(request, 'admin_panel/partials/_booking_card_list.html', context)
 
     elif tab == 'penalty':
-        queryset = Booking.objects.filter(
+        queryset = queryset.filter(
             status=Booking.Status.PENALTY
-        ).select_related('user', 'car', 'user__profile').prefetch_related('penalties')
+        ).prefetch_related('penalties')
 
         paginator = Paginator(queryset.order_by('-updated_at'), 10)
         page_number = request.GET.get('page')
@@ -496,13 +599,17 @@ def booking_list_partial(request, tab):
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')
 def booking_detail_modal(request, pk):
+    """
+    Display booking details in modal with all related data optimized.
+    """
     booking = get_object_or_404(
         Booking.objects.select_related(
             'user', 
-            'car', 
+            'car',
+            'car_instance',  # Added for assigned vehicle info
             'user__profile',
             'pickup_location',
-            'payment'  # Add this to include payment data
+            'payment'  # Include payment data
         ), 
         pk=pk
     )
@@ -514,21 +621,68 @@ def booking_detail_modal(request, pk):
 @require_POST
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
 def approve_booking(request, pk):
     """
-    Approves a booking and updates the status to 'approved'.
+    Approves a booking, assigns a CarInstance, and updates statuses.
+    Uses the assign_car_instance_to_booking helper for atomic assignment.
+    Optimized with select_related.
     """
-    booking = get_object_or_404(Booking.objects.select_related('car'), pk=pk)
+    from bookings.helpers import assign_car_instance_to_booking
+    
+    booking = get_object_or_404(Booking.objects.select_related('car', 'car_instance'), pk=pk)
 
-    # Ensure the car is not already in use or unavailable
+    # Ensure the booking is in PENDING state
     if booking.status != Booking.Status.PENDING:
         return HttpResponse("Cannot approve: Booking is not in 'Pending' state.", status=400)
 
-    booking.status = Booking.Status.APPROVED
-    booking.save()
+    # If an instance was already reserved at submit time, skip re-assignment
+    if booking.car_instance:
+        # Mark approved without changing the instance status
+        booking.status = Booking.Status.APPROVED
+        booking.save(update_fields=['status', 'updated_at'])
+        success = True
+        message = f"Booking already has assigned instance {booking.car_instance.plate_number}."
+    else:
+        # Attempt to assign a car instance
+        success, message = assign_car_instance_to_booking(booking)
+        
+        if not success:
+            # Assignment failed - no available instances
+            messages.error(request, f"Cannot approve booking: {message}")
+            return HttpResponse(f"Assignment failed: {message}", status=400)
+        
+        # Assignment successful - update booking status
+        booking.status = Booking.Status.APPROVED
+        booking.save(update_fields=['status'])
+    
+    messages.success(request, f"Booking #{booking.pk} approved. {message}")
+    
+    # --- Customer notification: booking approved ---
+    try:
+        base = reverse('booking_list')
+        link = f"{base}?tab=recent"
 
-    # Optionally, return the updated booking card HTML
-    return render(request, 'admin_panel/partials/_booking_staff_card.html', {'booking': booking})
+        Notification.objects.create(
+            user=booking.user,
+            audience=Notification.Audience.CUSTOMER,
+            notification_type=Notification.NotificationType.BOOKING_APPROVED,
+            title=f"Booking #{booking.pk} approved",
+            message=f"Your booking #{booking.pk} has been approved. {message}",
+            link=link,
+            related_booking_id=booking.pk,
+            icon='fa-check-circle',
+            color='green',
+            priority=1,
+        )
+    except Exception:
+        # Do not break staff flow if notification fails; log in real app
+        pass
+
+    # Return the updated booking card HTML
+    response = HttpResponse(status=204)
+    response['HX-Trigger'] = 'bookingListChanged'
+    return response
 
 @require_POST
 @login_required(login_url='staff_login')
@@ -537,8 +691,10 @@ def approve_booking(request, pk):
 def decline_booking(request, pk):
     """
     MODIFIED: Now accepts decline_reason from POST data.
-    Declines the booking, sets car to available, and saves decline metadata.
+    Declines the booking, frees assigned car instance, and saves decline metadata.
     """
+    from rentals.models import CarInstance
+    
     booking = get_object_or_404(Booking.objects.select_related('car'), pk=pk)
     
     # Get decline reason from POST data
@@ -550,6 +706,11 @@ def decline_booking(request, pk):
         response = HttpResponse(status=400)
         return response
     
+    # Free the assigned car instance (if any)
+    if booking.car_instance:
+        booking.car_instance.status = CarInstance.Status.AVAILABLE
+        booking.car_instance.save(update_fields=['status'])
+    
     # Update booking status and decline metadata
     booking.status = Booking.Status.DECLINED
     booking.decline_reason = decline_reason
@@ -557,12 +718,27 @@ def decline_booking(request, pk):
     booking.declined_at = timezone.now()
     booking.save()
     
-    # Update car status to available
-    booking.car.status = Car.Status.AVAILABLE
-    booking.car.save()
-    
-    messages.success(request, f"Booking #{booking.pk} declined. Car is now available.")
-    
+    messages.success(request, f"Booking #{booking.pk} declined. Car instance freed if assigned.")
+    # --- Customer notification: booking declined ---
+    try:
+        base = reverse('booking_list')
+        link = f"{base}?tab=recent"
+
+        Notification.objects.create(
+            user=booking.user,
+            audience=Notification.Audience.CUSTOMER,
+            notification_type=Notification.NotificationType.BOOKING_DECLINED,
+            title=f"Booking #{booking.pk} declined",
+            message=f"Your booking #{booking.pk} was declined. Reason: {decline_reason}",
+            link=link,
+            related_booking_id=booking.pk,
+            icon='fa-times-circle',
+            color='red',
+            priority=1,
+        )
+    except Exception:
+        pass
+
     # Return HX-Trigger to refresh the booking list
     response = HttpResponse(status=204)
     response['HX-Trigger'] = 'bookingListChanged'
@@ -600,50 +776,54 @@ def decline_reason_modal(request, pk):
 @require_POST
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
 def start_rental(request, pk):
     """
-    Updates the car's status to 'IN_USE' and marks the booking as picked up.
+    Staff: Mark a booking as 'In Use' when customer picks up the car.
+    Requires that the booking has an assigned car_instance.
+    Updates the CarInstance status to IN_USE.
     """
-    booking = get_object_or_404(Booking.objects.select_related('car'), pk=pk)
+    booking = get_object_or_404(Booking.objects.select_related('car', 'car_instance'), pk=pk)
 
     # Ensure the booking is in the 'paid' state
     if booking.status != Booking.Status.PAID:
         return HttpResponse("Cannot mark as picked up: Booking is not in 'Paid' state.", status=400)
+    
+    # Validate that a car instance has been assigned
+    if not booking.car_instance:
+        return HttpResponse(f"Cannot start rental: No car instance assigned to Booking #{booking.pk}.", status=400)
 
-    # Update the car's status to 'IN_USE'
-    booking.car.status = Car.Status.IN_USE
-    booking.car.save()
+    # Update the car instance status to 'IN_USE'
+    booking.car_instance.status = CarInstance.Status.IN_USE
+    booking.car_instance.save(update_fields=['status'])
+    
+    # Update booking status to IN_USE
+    booking.status = Booking.Status.PAID
+    booking.save(update_fields=['status', 'updated_at'])
 
-    # Optionally, update the booking status if needed
-    messages.success(request, f"Booking #{booking.pk} marked as picked up. Car is now in use.")
+    messages.success(request, f"Booking #{booking.pk} marked as picked up. Car {booking.car_instance.plate_number} is now in use.")
+
+    # --- Customer notification: rental started / picked up ---
+    try:
+        base = reverse('booking_list')
+        link = f"{base}?tab=recent"
+
+        Notification.objects.create(
+            user=booking.user,
+            audience=Notification.Audience.CUSTOMER,
+            notification_type=Notification.NotificationType.PICKUP_TODAY,
+            title=f"Booking #{booking.pk} picked up",
+            message=f"Your booking #{booking.pk} is now in use. Drive safe!",
+            link=link,
+            related_booking_id=booking.pk,
+            icon='fa-truck-moving',
+            color='blue',
+            priority=0,
+        )
+    except Exception:
+        pass
 
     # Return the updated booking card HTML
-    return render(request, 'admin_panel/partials/_booking_staff_card.html', {'booking': booking})
-
-@require_POST
-@login_required(login_url='staff_login')
-@user_passes_test(in_staff_group, login_url='staff_login')
-@transaction.atomic
-def complete_rental(request, pk):
-    """
-    MODIFIED: Now returns an HX-Trigger instead of a rendered template.
-    """
-    action = request.POST.get('action')
-    booking = get_object_or_404(Booking.objects.select_related('car'), pk=pk)
-    booking.status = Booking.Status.COMPLETED
-
-    if action == 'ok':
-        booking.car.status = Car.Status.AVAILABLE
-        messages.success(request, f"Booking #{booking.pk} completed. Car is now available.")
-    elif action == 'maintenance':
-        booking.car.status = Car.Status.MAINTENANCE
-        messages.warning(request, f"Booking #{booking.pk} completed. Car sent for maintenance.")
-    else:
-        return HttpResponse("Invalid action.", status=400)
-    
-    booking.save()
-    booking.car.save()
-    
     response = HttpResponse(status=204)
     response['HX-Trigger'] = 'bookingListChanged'
     return response
@@ -652,24 +832,122 @@ def complete_rental(request, pk):
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')
 @transaction.atomic
+def complete_rental(request, pk):
+    """
+    Complete a rental when customer returns the car.
+    Sets the CarInstance status to AVAILABLE or MAINTENANCE based on action.
+    """
+    action = request.POST.get('action')
+    booking = get_object_or_404(Booking.objects.select_related('car', 'car_instance'), pk=pk)
+    
+    # Validate that a car instance is assigned
+    if not booking.car_instance:
+        return HttpResponse(f"Cannot complete rental: No car instance assigned to Booking #{booking.pk}.", status=400)
+    
+    # Update booking status to COMPLETED
+    booking.status = Booking.Status.COMPLETED
+    booking.save(update_fields=['status', 'updated_at'])
+
+    if action == 'ok':
+        booking.car_instance.status = CarInstance.Status.AVAILABLE
+        booking.car_instance.save(update_fields=['status'])
+        messages.success(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} is now available.")
+        # --- Customer notification: booking completed (available) ---
+        try:
+            base = reverse('booking_list')
+            link = f"{base}?tab=history"
+
+            Notification.objects.create(
+                user=booking.user,
+                audience=Notification.Audience.CUSTOMER,
+                notification_type=Notification.NotificationType.BOOKING_COMPLETED,
+                title=f"Booking #{booking.pk} completed",
+                message=f"Your booking #{booking.pk} has been completed. Thank you for using our service!",
+                link=link,
+                related_booking_id=booking.pk,
+                icon='fa-check-double',
+                color='green',
+                priority=0,
+            )
+        except Exception:
+            pass
+    elif action == 'maintenance':
+        booking.car_instance.status = CarInstance.Status.MAINTENANCE
+        booking.car_instance.save(update_fields=['status'])
+        messages.warning(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.")
+        # --- Customer notification: booking completed (maintenance) ---
+        try:
+            base = reverse('booking_list')
+            link = f"{base}?tab=history"
+
+            Notification.objects.create(
+                user=booking.user,
+                audience=Notification.Audience.CUSTOMER,
+                notification_type=Notification.NotificationType.BOOKING_COMPLETED,
+                title=f"Booking #{booking.pk} completed",
+                message=f"Your booking #{booking.pk} has been completed. The vehicle has been sent for maintenance.",
+                link=link,
+                related_booking_id=booking.pk,
+                icon='fa-tools',
+                color='orange',
+                priority=0,
+            )
+        except Exception:
+            pass
+    else:
+        return HttpResponse("Invalid action.", status=400)
+    
+    response = HttpResponse(status=204)
+    response['HX-Trigger'] = 'bookingListChanged'
+    return response
+
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
 def complete_booking_and_maintenance(request, pk):
     """
-    Marks the booking as completed and the associated car as under maintenance.
+    Marks the booking as completed and the assigned CarInstance as under maintenance.
     """
-    booking = get_object_or_404(Booking, pk=pk)
+    booking = get_object_or_404(Booking.objects.select_related('car_instance'), pk=pk)
 
-    # Ensure the booking status is 'paid' and the car status is 'in_use'
-    if booking.status != Booking.Status.PAID or booking.car.status != Car.Status.IN_USE:
-        return JsonResponse({'error': 'Invalid booking or car status.'}, status=400)
+    # Validate that a car instance is assigned
+    if not booking.car_instance:
+        return JsonResponse({'error': f'No car instance assigned to Booking #{booking.pk}.'}, status=400)
+    
+    # Ensure the booking status is 'paid' or 'in_use'
+    if booking.status not in [Booking.Status.PAID]:
+        return JsonResponse({'error': 'Invalid booking status. Must be PAID or IN_USE.'}, status=400)
 
-    # Update statuses
+    # Update booking status to COMPLETED
     booking.status = Booking.Status.COMPLETED
-    booking.save()
+    booking.save(update_fields=['status', 'updated_at'])
 
-    car = booking.car
-    car.status = Car.Status.MAINTENANCE
-    car.save()
+    # Update car instance status to MAINTENANCE
+    booking.car_instance.status = CarInstance.Status.MAINTENANCE
+    booking.car_instance.save(update_fields=['status'])
 
+    messages.success(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.")
+    # --- Customer notification: booking completed and sent to maintenance ---
+    try:
+        base = reverse('booking_list')
+        link = f"{base}?tab=history"
+
+        Notification.objects.create(
+            user=booking.user,
+            audience=Notification.Audience.CUSTOMER,
+            notification_type=Notification.NotificationType.BOOKING_COMPLETED,
+            title=f"Booking #{booking.pk} completed",
+            message=f"Your booking #{booking.pk} has been completed and the vehicle is in maintenance.",
+            link=link,
+            related_booking_id=booking.pk,
+            icon='fa-tools',
+            color='orange',
+            priority=0,
+        )
+    except Exception:
+        pass
 
     return htmx_messages(request)
 
@@ -775,6 +1053,25 @@ def add_penalty(request, booking_pk):
         booking.status = Booking.Status.PENALTY
         booking.save(update_fields=['penalty_amount', 'penalty_status', 'status', 'updated_at'])
         messages.success(request, f"Penalties totaling {total_penalty_amount} added to Booking #{booking.pk}.")
+        # --- Customer notification: penalty added ---
+        try:
+            base = reverse('booking_list')
+            link = f"{base}?tab=recent"
+
+            Notification.objects.create(
+                user=booking.user,
+                audience=Notification.Audience.CUSTOMER,
+                notification_type=Notification.NotificationType.PENALTY_ADDED,
+                title=f"Penalty added to Booking #{booking.pk}",
+                message=f"A penalty of {total_penalty_amount} has been added to your booking #{booking.pk}.",
+                link=link,
+                related_booking_id=booking.pk,
+                icon='fa-exclamation-triangle',
+                color='red',
+                priority=1,
+            )
+        except Exception:
+            pass
     else:
         # If for some reason no penalties were added, revert status if it was penalty before
         booking.penalty_amount = Decimal('0.00')
@@ -794,21 +1091,45 @@ def add_penalty(request, booking_pk):
 @user_passes_test(in_staff_group, login_url='staff_login')
 @transaction.atomic
 def mark_penalty_paid(request, booking_pk):
-    booking = get_object_or_404(Booking, pk=booking_pk)
+    booking = get_object_or_404(Booking.objects.select_related('car_instance'), pk=booking_pk)
     
     if booking.status != Booking.Status.PENALTY:
         return HttpResponse("Booking does not have an outstanding penalty.", status=400)
-        
+    
+    # Validate that a car instance is assigned
+    if not booking.car_instance:
+        return HttpResponse(f"Cannot complete penalty: No car instance assigned to Booking #{booking.pk}.", status=400)
+    
+    # Update booking status to COMPLETED
     booking.status = Booking.Status.COMPLETED
     booking.penalty_status = 'paid'
     booking.save(update_fields=['status', 'penalty_status', 'updated_at'])
     
-    # Set car to maintenance
-    booking.car.status = Car.Status.MAINTENANCE
-    booking.car.save()
+    # Set car instance to maintenance after penalty is paid
+    booking.car_instance.status = CarInstance.Status.MAINTENANCE
+    booking.car_instance.save(update_fields=['status'])
     
-    messages.success(request, f"Booking #{booking.pk} penalty paid and completed. Car is now in maintenance.")
-    
+    messages.success(request, f"Booking #{booking.pk} penalty paid and completed. Car {booking.car_instance.plate_number} is now in maintenance.")
+    # --- Customer notification: penalty paid and booking completed ---
+    try:
+        base = reverse('booking_list')
+        link = f"{base}?tab=recent"
+
+        Notification.objects.create(
+            user=booking.user,
+            audience=Notification.Audience.CUSTOMER,
+            notification_type=Notification.NotificationType.BOOKING_PAID,
+            title=f"Penalty paid for Booking #{booking.pk}",
+            message=f"Your penalty for booking #{booking.pk} has been marked as paid and the booking completed.",
+            link=link,
+            related_booking_id=booking.pk,
+            icon='fa-dollar-sign',
+            color='green',
+            priority=0,
+        )
+    except Exception:
+        pass
+
     response = HttpResponse(status=204)
     response['HX-Trigger'] = 'bookingListChanged'
     return response
@@ -818,10 +1139,14 @@ def mark_penalty_paid(request, booking_pk):
 @user_passes_test(in_staff_group, login_url='staff_login')
 @transaction.atomic
 def mark_delinquent(request, booking_pk):
-    booking = get_object_or_404(Booking.objects.select_related('user'), pk=booking_pk)
+    booking = get_object_or_404(Booking.objects.select_related('user', 'car_instance'), pk=booking_pk)
     
     if booking.status != Booking.Status.PENALTY:
         return HttpResponse("Booking does not have an outstanding penalty.", status=400)
+    
+    # Validate that a car instance is assigned
+    if not booking.car_instance:
+        return HttpResponse(f"Cannot mark delinquent: No car instance assigned to Booking #{booking.pk}.", status=400)
 
     user = booking.user
     user.is_active = False
@@ -832,12 +1157,31 @@ def mark_delinquent(request, booking_pk):
     booking.penalty_status = 'paid' # Or a new 'waived' status if you add it later
     booking.save(update_fields=['status', 'penalty_status', 'updated_at'])
     
-    # Set car to available
-    booking.car.status = Car.Status.AVAILABLE
-    booking.car.save()
+    # Set car instance to available (assuming car was returned but penalty unpaid)
+    booking.car_instance.status = CarInstance.Status.AVAILABLE
+    booking.car_instance.save(update_fields=['status'])
     
-    messages.error(request, f"User {user.username} has been marked as delinquent and their account deactivated. Booking #{booking.pk} closed.")
-    
+    messages.error(request, f"User {user.username} has been marked as delinquent and their account deactivated. Booking #{booking.pk} closed. Car {booking.car_instance.plate_number} is now available.")
+    # --- Customer notification: account marked delinquent ---
+    try:
+        base = reverse('booking_list')
+        link = f"{base}?tab=recent"
+
+        Notification.objects.create(
+            user=booking.user,
+            audience=Notification.Audience.CUSTOMER,
+            notification_type=Notification.NotificationType.PAYMENT_FAILED,
+            title=f"Account action on Booking #{booking.pk}",
+            message=f"Your account has been marked delinquent and deactivated. Contact support if this is an error.",
+            link=link,
+            related_booking_id=booking.pk,
+            icon='fa-user-slash',
+            color='red',
+            priority=2,
+        )
+    except Exception:
+        pass
+
     response = HttpResponse(status=204)
     response['HX-Trigger'] = 'bookingListChanged'
     return response
@@ -845,3 +1189,88 @@ def mark_delinquent(request, booking_pk):
 # This helper view for messages doesn't need any changes.
 def htmx_messages(request):
     return render(request, 'admin_panel/partials/_htmx_messages.html')
+
+
+# ============================================================
+# BOOKING EXTENSION FEATURE - STAFF VIEWS
+# ============================================================
+
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def view_booking_extensions(request, booking_id):
+    """
+    HTMX partial to show extension history modal for staff.
+    """
+    booking = get_object_or_404(
+        Booking.objects.prefetch_related('extensions'),
+        pk=booking_id
+    )
+    
+    extensions = booking.extensions.filter(
+        status=BookingExtension.Status.PAID
+    ).order_by('created_at')
+    
+    # Calculate totals
+    total_extension_cost = sum(ext.total for ext in extensions)
+    total_days_added = sum(ext.number_of_days for ext in extensions)
+    
+    context = {
+        'booking': booking,
+        'extensions': extensions,
+        'total_extension_cost': total_extension_cost,
+        'total_days_added': total_days_added,
+    }
+    
+    return render(request, 'admin_panel/partials/_booking_extension_details_modal.html', context)
+
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def admin_view_receipt(request, booking_id):
+    """
+    HTMX partial to show receipt modal for staff.
+    No user ownership check - staff can view any booking receipt.
+    """
+    booking = get_object_or_404(
+        Booking.objects.select_related('payment', 'car', 'user', 'user__profile')
+                       .prefetch_related('extensions', 'penalties'),
+        pk=booking_id
+    )
+    
+    # Check if payment exists
+    if not hasattr(booking, 'payment') or not booking.payment:
+        messages.error(request, "Receipt details are not available for this booking.")
+        return HttpResponse("No payment found for this booking.", status=404)
+    
+    payment = booking.payment
+    
+    # Calculate extension totals
+    paid_extensions = booking.extensions.filter(status=BookingExtension.Status.PAID)
+    total_extension_cost = sum(ext.total for ext in paid_extensions)
+    
+    context = {
+        'booking': booking,
+        'payment': payment,
+        'total_extension_cost': total_extension_cost,
+    }
+    
+    # Add driver fee breakdown if applicable
+    if booking.with_driver:
+        weekday_days = 0
+        weekend_days = 0
+        driver_weekday_rate = booking.car.driver_price_per_day
+        driver_weekend_rate = booking.car.driver_weekend_rate
+        current_date = booking.pickup_date
+        while current_date < booking.return_date:
+            if current_date.weekday() < 5:
+                weekday_days += 1
+            else:
+                weekend_days += 1
+            current_date += timedelta(days=1)
+        context.update({
+            'weekday_days': weekday_days,
+            'weekend_days': weekend_days,
+            'driver_weekday_rate': driver_weekday_rate,
+            'driver_weekend_rate': driver_weekend_rate,
+        })
+    
+    return render(request, 'admin_panel/partials/_booking_receipt_modal.html', context)

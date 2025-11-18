@@ -4,8 +4,8 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from decimal import Decimal
 from datetime import datetime, timedelta
-from .models import Booking, Payment, PickupLocation
-from rentals.models import Car
+from .models import Booking, Payment, PickupLocation, BookingExtension
+from rentals.models import Car, CarInstance
 from users.models import Profile
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
@@ -27,6 +27,7 @@ from admin_panel.models import Notification
 from django.urls import reverse
 
 logger = logging.getLogger(__name__) # Optional
+from .helpers import find_available_instance
 
 def format_time_24_hour(time_str_12hr):
     if not time_str_12hr:
@@ -66,8 +67,14 @@ def booking_list(request):
         # Determine the requested tab (default to 'recent')
         tab = request.GET.get('tab', 'recent')
 
-        # Base queryset for the logged-in user
-        base_queryset = Booking.objects.filter(user=request.user).select_related('car') # Optimize query
+        # Base queryset for the logged-in user with extension count annotation
+        from django.db.models import Count, Q
+        base_queryset = Booking.objects.filter(user=request.user).select_related('car').annotate(
+            extension_count=Count(
+                'extensions',
+                filter=Q(extensions__status=BookingExtension.Status.PAID)
+            )
+        )
 
         # Filter based on the selected tab
         if tab == 'history':
@@ -208,6 +215,22 @@ def booking_step_1(request, car_id):
              messages.error(request, "Please select a payment method.")
              validation_passed = False
 
+        # --- Availability Check (New) ---
+        if validation_passed and pickup_dt and return_dt:
+            # Check if car has available instances for the selected dates
+            available_count = car.get_available_count_for_dates(
+                pickup_date=pickup_dt.date(),
+                return_date=return_dt.date()
+            )
+            
+            if available_count <= 0:
+                messages.error(
+                    request, 
+                    f"Sorry, {car.name} is not available for the selected dates. "
+                    "Please choose different dates or select another car."
+                )
+                validation_passed = False
+        
         # --- Final Check and Action ---
         if not validation_passed:
             # Re-render the same partial with error messages and submitted data
@@ -431,12 +454,21 @@ def submit_booking(request, car_id):
              # Ideally redirect back to step 1? Or just fail here.
              return redirect('home') # Or redirect('bookings:booking_step_1') if possible
 
-        # Check for overlapping active bookings
-        # Note: Use Q objects for OR conditions if needed
-        # This checks if the requested period overlaps with any existing APPROVED booking for the USER
+        # --- NEW: Double-check availability before creating booking ---
+        available_count = car.get_available_count_for_dates(pickup_date, return_date)
+        if available_count <= 0:
+            messages.error(
+                request, 
+                f"Sorry, {car.name} is no longer available for the selected dates. "
+                "Please choose different dates."
+            )
+            return redirect('home')
+
+        # Check for overlapping active bookings for the USER
+        # (User shouldn't have multiple overlapping bookings)
         existing_user_booking = Booking.objects.filter(
             user=request.user,
-            status=Booking.Status.APPROVED,
+            status__in=[Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PAID],
             pickup_date__lt=return_date, # Starts before new one ends
             return_date__gt=pickup_date # Ends after new one starts
         ).exists()
@@ -445,19 +477,6 @@ def submit_booking(request, car_id):
              messages.error(request, "You already have an active booking overlapping this period.")
              # Redirect to booking list might be better here
              return redirect('booking_list')
-
-        # Check for overlapping bookings for the CAR (across all users)
-        existing_car_booking = Booking.objects.filter(
-             car=car,
-             status=Booking.Status.APPROVED, # Only consider confirmed bookings
-             pickup_date__lt=return_date,
-             return_date__gt=pickup_date
-        ).exists()
-
-        if existing_car_booking:
-             messages.error(request, "Sorry, this car is already booked for the selected period.")
-             # Redirect to home or car list
-             return redirect('home')
 
     except (ValueError, TypeError) as e:
          logger.error(f"Error parsing session data during submit: {e}")
@@ -531,9 +550,11 @@ def submit_booking(request, car_id):
                 profile.save()
 
                 # Create Booking (using server-side calculations where needed)
+                # We'll attempt to reserve a CarInstance immediately (atomic)
                 booking = Booking.objects.create(
                     user=user_to_update, # Use the potentially updated user object
                     car=car,
+                    car_instance=None,
                     pickup_date=pickup_date,
                     return_date=return_date,
                     pickup_time=pickup_time,
@@ -545,6 +566,19 @@ def submit_booking(request, car_id):
                     number_of_days=number_of_days,
                     status=Booking.Status.PENDING
                 )
+
+                # --- Reserve one available CarInstance atomically to avoid races ---
+                # find_available_instance supports a for_update flag that uses select_for_update(skip_locked=True)
+                instance = find_available_instance(car, for_update=True)
+                if instance:
+                    # mark instance as booked and attach to booking
+                    booking.car_instance = instance
+                    booking.save(update_fields=['car_instance', 'updated_at'])
+                    instance.status = CarInstance.Status.BOOKED
+                    instance.save(update_fields=['status', 'updated_at'])
+                else:
+                    # No instance available despite earlier availability check — abort
+                    raise Exception("No available car instance to reserve. Please try different dates or a different car.")
                 # The model's save() method will be called automatically by create()
 
                 # --- Create Notification for Admins ---
@@ -557,9 +591,8 @@ def submit_booking(request, car_id):
                     )
                 # --- End Notification ---
 
-                # Update Car status
-                car.status = Car.Status.BOOKED
-                car.save(update_fields=['status']) # Update only status
+                # NOTE: Car status is no longer updated here - status is now per-instance
+                # Car remains AVAILABLE - specific instance will be marked BOOKED when assigned
 
                 # Clear session data after successful booking
                 request.session.pop('booking_details', None)
@@ -622,16 +655,12 @@ def cancel_booking(request, booking_id):
                 )
             # --- End Notification ---
 
-            # 2. Update associated Car status back to Available
-            # Make sure the car isn't already available (though it shouldn't be if booked)
-            if booking.car.status == Car.Status.BOOKED:
-                 booking.car.status = Car.Status.AVAILABLE
-                 booking.car.save(update_fields=['status'])
-            else:
-                 # Optional: Log a warning if the car wasn't in 'Booked' state as expected
-                 logger.warning(f"Car {booking.car.id} associated with cancelled Booking {booking.id} was not in 'Booked' status (was '{booking.car.status}'). Setting to Available anyway.")
-                 booking.car.status = Car.Status.AVAILABLE
-                 booking.car.save(update_fields=['status'])
+            # 2. Free the assigned car instance (if any)
+            if booking.car_instance:
+                booking.car_instance.status = CarInstance.Status.AVAILABLE
+                booking.car_instance.save(update_fields=['status'])
+                logger.info(f"Freed CarInstance {booking.car_instance.plate_number} from cancelled booking {booking.id}")
+                
         messages.success(request, f"Booking has been successfully cancelled.")
 
     except Booking.DoesNotExist:
@@ -752,11 +781,17 @@ def attach_payment_method(request):
             logger.error("Missing payment_intent_id or payment_method_id in attach request")
             return JsonResponse({"error": "Missing required payment identifiers."}, status=400)
 
-        # --- CORRECTED PAYMONGO CALL ---
-        # Define the return URL (make sure it's correct)
-        # Consider making this dynamic or pulling from settings if needed
-        return_url = request.build_absolute_uri(reverse('payment_confirmation'))
-        # Example: return_url = "http://127.0.0.1:8000/bookings/payment/confirmation/"
+        # --- DETERMINE RETURN URL (Booking vs Extension) ---
+        # Check if this is an extension payment
+        is_extension = BookingExtension.objects.filter(payment_intent_id=payment_intent_id).exists()
+        
+        if is_extension:
+            return_url = request.build_absolute_uri(reverse('extension_payment_success'))
+        else:
+            return_url = request.build_absolute_uri(reverse('payment_confirmation'))
+        
+        logger.info(f"Using return URL: {return_url} (is_extension={is_extension})")
+        # --- END RETURN URL LOGIC ---
 
         attach_payload = {
             'payment_method': payment_method_id,
@@ -768,7 +803,6 @@ def attach_payment_method(request):
             payment_intent_id,
             attach_payload # Pass the dictionary payload
         )
-        # --- END CORRECTION ---
 
         # Access attributes directly
         next_action = getattr(attached_intent, 'next_action', None)
@@ -778,18 +812,18 @@ def attach_payment_method(request):
         if next_action:
              logger.debug(f"Attach Next Action details: {next_action}")
 
-        # Update the Payment record in the database
-        try:
-            payment = Payment.objects.get(payment_intent_id=payment_intent_id)
-            payment.payment_method_id = payment_method_id # Store the PM used
-            payment.status = status # Update status after attach
-            payment.save()
-            logger.info(f"Updated Payment record {payment.id} for PI {payment_intent_id}")
-        except Payment.DoesNotExist:
-             logger.warning(f"Payment record not found for PI {payment_intent_id} during attach update.")
-        except Exception as db_err:
-             logger.error(f"DB Error updating payment during attach for PI {payment_intent_id}: {db_err}", exc_info=True)
-             # Decide if this should be a 500 error or just a warning
+        # Update the Payment record in the database (skip for extensions)
+        if not is_extension:
+            try:
+                payment = Payment.objects.get(payment_intent_id=payment_intent_id)
+                payment.payment_method_id = payment_method_id # Store the PM used
+                payment.status = status # Update status after attach
+                payment.save()
+                logger.info(f"Updated Payment record {payment.id} for PI {payment_intent_id}")
+            except Payment.DoesNotExist:
+                 logger.warning(f"Payment record not found for PI {payment_intent_id} during attach update.")
+            except Exception as db_err:
+                 logger.error(f"DB Error updating payment during attach for PI {payment_intent_id}: {db_err}", exc_info=True)
 
         # Return the status and next_action for the frontend JS
         return JsonResponse({
@@ -859,7 +893,24 @@ def payment_success(request):
                      logger.info(f"Receipt number {payment.receipt_number} already exists for Payment {payment.id}.")
                  # --- End Receipt Number Generation ---
 
-                 # Mark the booking as approved (only if not already approved)
+                 # --- Assign CarInstance if not already assigned ---
+                 if not booking.car_instance:
+                     from bookings.helpers import assign_car_instance_to_booking
+                     
+                     success, message = assign_car_instance_to_booking(booking)
+                     if success:
+                         logger.info(f"Assigned car instance to booking {booking.id}: {message}")
+                     else:
+                         logger.error(f"Failed to assign car instance to booking {booking.id}: {message}")
+                         messages.error(request, f"Payment successful but instance assignment failed: {message}. Please contact support.")
+                         return render(request, "bookings/partials/payment_failed.html", {
+                             "message": f"Payment succeeded but instance assignment failed: {message}",
+                             "payment": payment,
+                             "booking": booking
+                         })
+                 # --- End CarInstance Assignment ---
+
+                 # Mark the booking as PAID (only if not already)
                  if booking.status != Booking.Status.PAID:
                      booking.status = Booking.Status.PAID
                      booking.save(update_fields=['status'])
@@ -1007,7 +1058,7 @@ def view_booking_receipt(request, booking_id):
     """
     try:
         booking = get_object_or_404(
-            Booking.objects.select_related('payment', 'car'),
+            Booking.objects.select_related('payment', 'car').prefetch_related('extensions'),
             id=booking_id,
             user=request.user
         )
@@ -1018,10 +1069,15 @@ def view_booking_receipt(request, booking_id):
             return redirect('booking_list')
 
         payment = booking.payment
+        
+        # Calculate extension totals
+        paid_extensions = booking.extensions.filter(status=BookingExtension.Status.PAID)
+        total_extension_cost = sum(ext.total for ext in paid_extensions)
 
         context = {
             'booking': booking,
-            'payment': payment
+            'payment': payment,
+            'total_extension_cost': total_extension_cost,
         }
 
         if booking.with_driver:
@@ -1051,4 +1107,434 @@ def view_booking_receipt(request, booking_id):
     except Exception as e:
         logger.error(f"Error viewing receipt for booking {booking_id}: {e}", exc_info=True)
         messages.error(request, "An unexpected error occurred while trying to view the receipt.")
+        return redirect('booking_list')
+
+
+@login_required
+def locate_return(request, booking_id):
+    """
+    Redirect the user to the rental office (return location) Google Maps link.
+    Only the booking owner may access this. Falls back to booking list with an error
+    if the rental office is not configured.
+    """
+    booking = get_object_or_404(Booking, id=booking_id, user=request.user)
+    office = PickupLocation.get_rental_office()
+    if office and office.google_maps_link:
+        # Use absolute external link (Google Maps) - open in new tab by client
+        return redirect(office.google_maps_link)
+    messages.error(request, "Rental office location is not configured. Please contact support.")
+    return redirect('booking_list')
+
+
+@login_required
+def extension_modal(request, booking_id):
+    """
+    Loads the extension request modal for a specific booking.
+    Only allows extension for PAID bookings with IN_USE car instances.
+    """
+    booking = get_object_or_404(
+        Booking.objects.select_related('car', 'car_instance'),
+        id=booking_id,
+        user=request.user
+    )
+    
+    # Check if extension is allowed
+    if booking.status != Booking.Status.PAID:
+        return JsonResponse({
+            'error': 'Only paid bookings can be extended'
+        }, status=400)
+    
+    if not booking.car_instance or booking.car_instance.status != CarInstance.Status.IN_USE:
+        return JsonResponse({
+            'error': 'Car must be in use to extend booking'
+        }, status=400)
+    
+    context = {'booking': booking}
+    return render(request, 'bookings/partials/_extension_modal.html', context)
+
+
+@login_required
+def user_booking_extensions(request, booking_id):
+    """
+    Displays extension history for a customer's booking.
+    Shows all PAID extensions in chronological order.
+    """
+    booking = get_object_or_404(
+        Booking.objects.prefetch_related('extensions'),
+        id=booking_id,
+        user=request.user
+    )
+    
+    extensions = booking.extensions.filter(
+        status=BookingExtension.Status.PAID
+    ).order_by('created_at')
+    
+    # Calculate totals
+    total_extension_cost = sum(ext.total for ext in extensions)
+    total_days_added = sum(ext.number_of_days for ext in extensions)
+    
+    context = {
+        'booking': booking,
+        'extensions': extensions,
+        'total_extension_cost': total_extension_cost,
+        'total_days_added': total_days_added,
+    }
+    return render(request, 'bookings/partials/_extension_history_modal.html', context)
+
+
+# ============================================================
+# BOOKING EXTENSION FEATURE - BACKEND LOGIC
+# ============================================================
+
+def check_extension_feasibility(booking, new_return_date):
+    """
+    Validates if a booking extension is allowed.
+    
+    Returns:
+        tuple: (allowed: bool, reason: str|None)
+        
+    Checks:
+        1. Booking state (PAID, car IN_USE)
+        2. Date validity (future, after current return)
+        3. Car-level availability
+        4. Instance-level conflict (same car_instance)
+        5. Reserved extensions counting
+    """
+    # State checks
+    if booking.status != Booking.Status.PAID:
+        return False, "Booking must be in PAID status to extend."
+    
+    if not booking.car_instance:
+        return False, "No vehicle assigned to this booking."
+    
+    if booking.car_instance.status != CarInstance.Status.IN_USE:
+        return False, "Assigned vehicle is not currently in use."
+    
+    # Date checks
+    today = timezone.localdate()
+    if new_return_date <= booking.return_date:
+        return False, "New return date must be after your current return date."
+    
+    if new_return_date < today:
+        return False, "Return date cannot be in the past."
+    
+    # Car-level availability (exclude current booking)
+    available_count = booking.car.get_available_count_for_dates(
+        booking.return_date, 
+        new_return_date, 
+        exclude_booking_pk=booking.pk
+    )
+    
+    # Subtract RESERVED extensions that overlap (only count non-expired, exclude this booking's extensions)
+    reserved_extensions = BookingExtension.objects.filter(
+        booking__car=booking.car,
+        status=BookingExtension.Status.RESERVED,
+        previous_return_date__lt=new_return_date,
+        new_return_date__gt=booking.return_date,
+        reserved_until__gt=timezone.now()  # Only count non-expired reservations
+    ).exclude(booking=booking).count()  # Exclude this booking's own extensions
+    
+    if available_count - reserved_extensions <= 0:
+        return False, "No availability for the selected extension period."
+    
+    # Instance-level conflict check (same physical car must be available)
+    overlapping_bookings = Booking.objects.filter(
+        car=booking.car,
+        car_instance=booking.car_instance,
+        pickup_date__lt=new_return_date,
+        return_date__gt=booking.return_date,
+        status__in=[Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PAID]
+    ).exclude(pk=booking.pk).exists()
+    
+    if overlapping_bookings:
+        return False, "Your assigned vehicle is already reserved for another booking during this period."
+    
+    return True, None
+
+
+@login_required
+@require_POST
+def request_extension(request, booking_id):
+    """
+    Step 1: Validate extension request and create RESERVED extension.
+    Returns price breakdown JSON for modal display.
+    """
+    booking = get_object_or_404(
+        Booking.objects.select_related('car', 'car_instance'),
+        pk=booking_id,
+        user=request.user
+    )
+    
+    # Read from JSON body
+    try:
+        import json
+        data = json.loads(request.body)
+        new_return_str = data.get("new_return_date")
+    except (json.JSONDecodeError, AttributeError):
+        # Fallback to POST data
+        new_return_str = request.POST.get("new_return_date")
+    
+    try:
+        new_return_date = parse_date(new_return_str)
+        if not new_return_date:
+            raise ValueError("Invalid date format")
+    except Exception:
+        return JsonResponse({"error": "Invalid date format."}, status=400)
+    
+    # Validate feasibility
+    allowed, reason = check_extension_feasibility(booking, new_return_date)
+    if not allowed:
+        return JsonResponse({"error": reason}, status=400)
+    
+    # Cancel any existing RESERVED extensions for this booking (user changed their mind)
+    BookingExtension.objects.filter(
+        booking=booking,
+        status=BookingExtension.Status.RESERVED
+    ).update(status=BookingExtension.Status.CANCELLED)
+    
+    # Calculate extension costs
+    extension_days = (new_return_date - booking.return_date).days
+    daily_rate = booking.car.price
+    subtotal = (daily_rate * Decimal(extension_days)).quantize(Decimal('0.01'))
+    
+    # Driver fee calculation (if with_driver)
+    driver_fee = Decimal('0.00')
+    if booking.with_driver:
+        current_date = booking.return_date
+        weekday_days = 0
+        weekend_days = 0
+        
+        for i in range(extension_days):
+            check_date = current_date + timedelta(days=i)
+            if check_date.weekday() >= 5:  # Sat/Sun (5=Saturday, 6=Sunday)
+                weekend_days += 1
+            else:
+                weekday_days += 1
+        
+        driver_weekday = booking.car.driver_price_per_day
+        driver_weekend = booking.car.driver_weekend_rate
+        driver_fee = (
+            Decimal(weekday_days) * driver_weekday + 
+            Decimal(weekend_days) * driver_weekend
+        ).quantize(Decimal('0.01'))
+    
+    # Convenience fee (2.6%)
+    base_for_fee = subtotal + driver_fee
+    convenience_fee = (base_for_fee * Decimal('0.026')).quantize(Decimal('0.01'))
+    total = (base_for_fee + convenience_fee).quantize(Decimal('0.01'))
+    
+    # Create RESERVED extension (15 min TTL)
+    extension = BookingExtension.objects.create(
+        booking=booking,
+        previous_return_date=booking.return_date,
+        new_return_date=new_return_date,
+        number_of_days=extension_days,
+        subtotal=subtotal,
+        driver_fee=driver_fee,
+        convenience_fee=convenience_fee,
+        total=total,
+        status=BookingExtension.Status.RESERVED,
+        reserved_until=timezone.now() + timedelta(minutes=15)
+    )
+    
+    logger.info(f"Extension #{extension.id} reserved for Booking #{booking.pk} by user {request.user.username}")
+    
+    # Return breakdown for confirmation modal
+    return JsonResponse({
+        "success": True,
+        "extension_id": extension.id,
+        "days": extension_days,
+        "subtotal": str(subtotal),
+        "driver_fee": str(driver_fee),
+        "convenience_fee": str(convenience_fee),
+        "total": str(total),
+        "new_return_date": new_return_date.strftime("%B %d, %Y"),
+        "expires_at": extension.reserved_until.isoformat()
+    })
+
+
+@csrf_exempt
+@require_POST
+def create_extension_payment_intent(request, extension_id):
+    """
+    Step 2: Create PayMongo payment intent for extension.
+    Similar to create_payment_intent but for BookingExtension.
+    """
+    try:
+        extension = get_object_or_404(
+            BookingExtension.objects.select_related('booking__user'),
+            pk=extension_id,
+            booking__user=request.user
+        )
+        
+        # Check if reservation expired
+        if extension.is_reservation_expired():
+            extension.status = BookingExtension.Status.CANCELLED
+            extension.save(update_fields=['status', 'updated_at'])
+            return JsonResponse({
+                "error": "Reservation expired. Please request extension again."
+            }, status=400)
+        
+        if extension.status != BookingExtension.Status.RESERVED:
+            return JsonResponse({"error": "Invalid extension status."}, status=400)
+        
+        # Convert to centavos
+        amount_centavos = int(extension.total * 100)
+        
+        try:
+            # Create payment intent payload (flat dictionary, no 'data' wrapper)
+            intent_payload = {
+                'amount': amount_centavos,
+                'currency': 'PHP',
+                'description': f"Booking Extension #{extension.id} - {extension.number_of_days} days",
+                'payment_method_allowed': ['gcash', 'paymaya', 'card'],
+                'statement_descriptor': 'Car Rental Extension',
+                'metadata': {
+                    'extension_id': str(extension.id),
+                    'booking_id': str(extension.booking.id),
+                    'user_id': str(request.user.id),
+                }
+            }
+            
+            payment_intent = paymongo.PaymentIntent.create(intent_payload)
+            
+            # Store payment_intent_id
+            extension.payment_intent_id = payment_intent.id
+            extension.save(update_fields=['payment_intent_id', 'updated_at'])
+            
+            logger.info(f"Payment intent {payment_intent.id} created for Extension #{extension.id}")
+            
+            return JsonResponse({
+                "success": True,
+                "client_key": payment_intent.client_key,
+                "payment_intent_id": payment_intent.id,
+            })
+            
+        except Exception as e:
+            logger.error(f"PayMongo extension payment intent error: {e}")
+            return JsonResponse({"error": "Payment initialization failed."}, status=500)
+            
+    except Exception as e:
+        logger.error(f"Error creating extension payment intent: {e}", exc_info=True)
+        return JsonResponse({"error": "An error occurred."}, status=500)
+
+
+@transaction.atomic
+def finalize_extension(extension_id, payment_intent_id):
+    """
+    Step 3: Apply paid extension to booking atomically.
+    Called after payment success webhook/confirmation.
+    
+    CRITICAL: Uses select_for_update() to prevent race conditions.
+    """
+    # Lock extension row (fetch related data separately to avoid outer join with FOR UPDATE)
+    extension = BookingExtension.objects.select_for_update().get(pk=extension_id)
+    
+    # Idempotency check
+    if extension.status == BookingExtension.Status.PAID:
+        logger.info(f"Extension #{extension_id} already marked as PAID (idempotent)")
+        return extension
+    
+    # Lock booking row ONLY (no select_related to avoid outer join with FOR UPDATE)
+    booking = Booking.objects.select_for_update().get(pk=extension.booking_id)
+    
+    # Access car and car_instance separately (Django will fetch them automatically)
+    # This triggers separate queries but avoids the outer join locking issue
+    car = booking.car
+    car_instance = booking.car_instance
+    
+    # Re-validate feasibility inside transaction (defensive check)
+    allowed, reason = check_extension_feasibility(booking, extension.new_return_date)
+    if not allowed:
+        extension.status = BookingExtension.Status.FAILED
+        extension.save(update_fields=['status', 'updated_at'])
+        logger.error(f"Extension #{extension_id} failed validation: {reason}")
+        raise ValueError(f"Extension conflict: {reason}")
+    
+    # Mark extension as paid
+    extension.mark_paid(payment_intent_id)
+    
+    # Apply extension to booking (INCREMENT fields, don't recalculate)
+    booking.return_date = extension.new_return_date
+    booking.number_of_days += extension.number_of_days
+    booking.total_price = (booking.total_price + extension.subtotal).quantize(Decimal('0.01'))
+    booking.driver_fee = (booking.driver_fee + extension.driver_fee).quantize(Decimal('0.01'))
+    booking.convenience_fee = (booking.convenience_fee + extension.convenience_fee).quantize(Decimal('0.01'))
+    booking.grand_total = (booking.grand_total + extension.total).quantize(Decimal('0.01'))
+    
+    booking.save(update_fields=[
+        'return_date', 'number_of_days', 'total_price',
+        'driver_fee', 'convenience_fee', 'grand_total', 'updated_at'
+    ])
+    
+    # Notify all staff
+    staff_users = User.objects.filter(is_staff=True)
+    for staff in staff_users:
+        Notification.objects.create(
+            user=staff,
+            audience=Notification.Audience.STAFF,
+            notification_type=Notification.NotificationType.BOOKING_PAID,
+            title=f"Booking #{booking.pk} Extended",
+            message=f"{booking.user.get_full_name() or booking.user.username} extended booking to {booking.return_date.strftime('%b %d, %Y')}. New total: ₱{booking.grand_total:,.2f}",
+            link=f"/admin_panel/adminBookings/?tab=returns&highlight={booking.pk}",
+            related_booking_id=booking.pk,
+            icon="fa-calendar-plus",
+            color="blue",
+            priority=1
+        )
+    
+    logger.info(f"Extension #{extension.id} finalized for Booking #{booking.pk}. New return: {booking.return_date}, New total: ₱{booking.grand_total}")
+    
+    return extension
+
+
+@csrf_exempt
+def extension_payment_success(request):
+    """
+    Step 4: Handle payment success redirect/webhook.
+    """
+    payment_intent_id = request.GET.get("payment_intent_id")
+    
+    if not payment_intent_id:
+        messages.error(request, "Missing payment information.")
+        return redirect('booking_list')
+    
+    try:
+        extension = BookingExtension.objects.select_related('booking').get(
+            payment_intent_id=payment_intent_id
+        )
+        
+        if extension.status == BookingExtension.Status.PAID:
+            # Already processed (idempotent)
+            messages.success(request, "Extension payment already confirmed!")
+            return redirect('booking_list')
+        
+        # Verify with PayMongo
+        logger.info(f"Retrieving Payment Intent {payment_intent_id} for extension #{extension.id}")
+        payment_intent = paymongo.PaymentIntent.retrieve(payment_intent_id)
+        status = payment_intent.status  # Access status directly, not via attributes
+        logger.info(f"Extension PI {payment_intent_id} status: {status}")
+        
+        if status == 'succeeded':
+            finalized_extension = finalize_extension(extension.id, payment_intent_id)
+            
+            messages.success(
+                request,
+                f"Booking extended successfully! New return date: {finalized_extension.new_return_date.strftime('%B %d, %Y')}"
+            )
+            return redirect('booking_list')
+        else:
+            messages.warning(request, f"Payment status is '{status}'. Please wait for confirmation.")
+            return redirect('booking_list')
+            
+    except BookingExtension.DoesNotExist:
+        messages.error(request, "Extension record not found.")
+        return redirect('booking_list')
+    except Exception as e:
+        logger.error(f"Extension payment confirmation error: {e}", exc_info=True)
+        messages.error(request, "An error occurred. Please contact support if payment was deducted.")
+        return redirect('booking_list')
+    except Exception as e:
+        logger.error(f"Extension payment confirmation error: {e}", exc_info=True)
+        messages.error(request, "An error occurred. Please contact support if payment was deducted.")
         return redirect('booking_list')

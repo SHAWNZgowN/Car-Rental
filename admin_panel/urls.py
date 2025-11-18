@@ -11,7 +11,9 @@ urlpatterns = [
     # --- Car Management ---
     path('adminCars/', views.adminCars, name='adminCars'), 
     path('cars/list/<str:status>/', views.car_list_partial, name='car_list_partial'),
+    path('cars/<int:car_id>/instances/', views.car_instances_list, name='car_instances_list'),
     path('cars/<int:pk>/change-status/', views.change_car_status, name='change_car_status'),
+    path('cars/<int:car_id>/change-instance-status/', views.change_instance_status, name='change_instance_status'),
 
     # ===================================================================
     # === REFACTORED BOOKING MANAGEMENT URLS ============================
@@ -39,6 +41,10 @@ urlpatterns = [
     path('bookings/<int:booking_pk>/add-penalty/', views.add_penalty, name='add_penalty'),
     path('bookings/<int:booking_pk>/mark-penalty-paid/', views.mark_penalty_paid, name='mark_penalty_paid'),
     path('bookings/<int:booking_pk>/mark-delinquent/', views.mark_delinquent, name='mark_delinquent'),
+    
+    # === BOOKING EXTENSION FEATURE URLS ===
+    path('adminBookings/<int:booking_id>/extensions/', views.view_booking_extensions, name='view_booking_extensions'),
+    path('adminBookings/<int:booking_id>/receipt/', views.admin_view_receipt, name='admin_view_receipt'),
     
     # ===================================================================
 

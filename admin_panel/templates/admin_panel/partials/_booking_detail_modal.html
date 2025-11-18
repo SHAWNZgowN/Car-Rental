@@ -349,7 +349,7 @@
                 <div class="bg-blue-50 p-4 rounded-lg">
                     <div class="space-y-3">
                         <div>
-                            <p class="text-xs text-gray-500">Vehicle</p>
+                            <p class="text-xs text-gray-500">Vehicle Type</p>
                             <p class="font-bold text-gray-800 text-lg">{{ booking.car.name }}</p>
                         </div>
                         <div>
@@ -365,12 +365,24 @@
                 
                 <div class="bg-blue-50 p-4 rounded-lg">
                     <div class="space-y-3">
+                        {% if booking.car_instance %}
                         <div>
-                            <p class="text-xs text-gray-500">Plate Number</p>
-                            <p class="font-bold text-gray-800 text-xl tracking-wider bg-blue-50 px-3 py-2 rounded border-2 border-gray-300 inline-block">
-                                {{ booking.car.plate_number }}
+                            <p class="text-xs text-gray-500">Assigned Vehicle</p>
+                            <p class="font-bold text-gray-800 text-xl tracking-wider bg-white px-3 py-2 rounded border-2 border-blue-500 inline-block">
+                                <i class="fas fa-car mr-2 text-blue-600"></i>{{ booking.car_instance.plate_number }}
                             </p>
                         </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Vehicle Status</p>
+                            <span class="badge badge-info">{{ booking.car_instance.get_status_display }}</span>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-clock text-gray-400 text-2xl mb-2"></i>
+                            <p class="text-sm text-gray-500 font-medium">Vehicle Not Yet Assigned</p>
+                            <p class="text-xs text-gray-400 mt-1">Instance will be assigned upon approval or payment</p>
+                        </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>

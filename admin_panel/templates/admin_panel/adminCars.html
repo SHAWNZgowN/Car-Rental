@@ -118,7 +118,10 @@
          x-transition:leave-end="opacity-0 -translate-y-2"
          class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
 
-        <div class="space-y-6">
+    <!-- Keep activeTab in the form so hx-include always submits current tab/status -->
+    <input type="hidden" name="status" x-model="activeTab" />
+
+    <div class="space-y-6">
             <!-- Search Bar -->
             <div class="relative">
                 <label for="search-input" class="block text-sm font-medium text-gray-600 mb-2">
@@ -129,7 +132,7 @@
                            id="search-input"
                            name="search"
                            class="input input-bordered w-full pl-10 rounded-xl border-gray-200 focus:border-blue-500 focus:ring focus:ring-blue-100 transition"
-                           placeholder="Name, brand, or plate number..."
+                           placeholder="Vehicle Name"
                            :hx-get="'/admin_panel/cars/list/' + activeTab + '/'"
                            hx-target="#car-list-container"
                            hx-indicator="#loading-spinner"
@@ -216,8 +219,10 @@
             </div>
         </div>
     </div>
-</div>
 
+
+    <!-- HTMX Messages Container -->
+    <div id="htmx-messages" class="mb-6"></div>
 
     <!-- Content Container -->
     <div class="relative min-h-[400px]"
@@ -238,11 +243,47 @@
         <!-- Car List Container -->
         <div id="car-list-container" 
              hx-get="{% url 'car_list_partial' 'available' %}" 
-             hx-trigger="load">
+             hx-trigger="load, instanceStatusChanged from:body"
+             hx-include="#car-filters-form">
         </div>
     </div>
 
 </main>
+
+<script>
+    // Listen for HTMX instanceStatusChanged event to refresh the list
+    document.body.addEventListener('instanceStatusChanged', function() {
+        // HTMX will automatically handle the refresh via hx-trigger
+        // Just ensure messages are displayed and re-click current tab to force correct tab reload
+        setTimeout(() => {
+            const messagesContainer = document.getElementById('htmx-messages');
+            if (messagesContainer && messagesContainer.innerHTML.trim() !== '') {
+                // Auto-hide messages after 5 seconds
+                setTimeout(() => {
+                    messagesContainer.innerHTML = '';
+                }, 5000);
+            }
+        }, 100);
+
+        // Also trigger a click on the current tab so HTMX reloads the correct tab endpoint.
+        // Try selectors in order: .tab-active (if you add it), then any tab button with hx-get and btn-primary.
+        setTimeout(() => {
+            try {
+                let currentTab = document.querySelector('.tab-active');
+                if (!currentTab) {
+                    const tabButtons = Array.from(document.querySelectorAll('button[hx-get]'));
+                    currentTab = tabButtons.find(b => b.classList.contains('btn-primary')) || tabButtons[0];
+                }
+                if (currentTab && typeof currentTab.click === 'function') {
+                    currentTab.click();
+                }
+            } catch (e) {
+                // fail silently to avoid breaking HTMX flow
+                console.error('Tab refresh error:', e);
+            }
+        }, 150);
+    });
+</script>
 
 <style>
 /* Custom smooth animations */

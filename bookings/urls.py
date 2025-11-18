@@ -1,5 +1,12 @@
 from django.urls import path
-from .views import booking, booking_list, checkout, booking_step_1,booking_step_2, submit_booking, cancel_booking, create_payment_intent, attach_payment_method, payment_success, view_booking_receipt, user_booking_detail_modal
+from .views import (
+    booking, booking_list, checkout, booking_step_1, booking_step_2, 
+    submit_booking, cancel_booking, create_payment_intent, 
+    attach_payment_method, payment_success, view_booking_receipt, 
+    user_booking_detail_modal, request_extension, 
+    create_extension_payment_intent, extension_payment_success,
+    extension_modal, user_booking_extensions, locate_return
+)
 
 urlpatterns = [
     path('booking/', booking, name='booking'), 
@@ -15,4 +22,12 @@ urlpatterns = [
     path('payment/confirmation/', payment_success, name='payment_confirmation'),
     path('receipt/<int:booking_id>/', view_booking_receipt, name='view_receipt'),
     path('booking-detail-modal/<int:booking_id>/', user_booking_detail_modal, name='user_booking_detail_modal'),
+    
+    # Booking Extension endpoints
+    path('extension/modal/<int:booking_id>/', extension_modal, name='extension_modal'),
+    path('extension/history/<int:booking_id>/', user_booking_extensions, name='user_booking_extensions'),
+    path('extension/request/<int:booking_id>/', request_extension, name='request_extension'),
+    path('extension/create-intent/<int:extension_id>/', create_extension_payment_intent, name='create_extension_payment_intent'),
+    path('extension/payment-success/', extension_payment_success, name='extension_payment_success'),
+    path('locate-return/<int:booking_id>/', locate_return, name='locate_return'),
 ]

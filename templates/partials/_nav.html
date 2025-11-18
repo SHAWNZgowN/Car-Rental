@@ -58,18 +58,12 @@
       </ul>
     </div>
     
-    <!-- Desktop Right Section (Search & Profile) -->
+    <!-- Desktop Right Section (Notifications & Profile) -->
     <div class="flex-none hidden lg:flex gap-4 items-center">
-      <!-- Search -->
-      <div class="form-control relative" x-data="{ searchOpen: false }">
-        <input 
-          type="text" 
-          placeholder="Search" 
-          class="input input-bordered h-10 pl-9 bg-gray-50 md:w-auto transition-all duration-300"
-          x-bind:class="{ 'md:w-32 focus:md:w-64': true }"
-        />
-        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
-      </div>
+      <!-- Customer Notification Bell (Only for authenticated non-staff users) -->
+      {% if user.is_authenticated and not user.is_staff %}
+        {% include "partials/_notification_bell_customer.html" %}
+      {% endif %}
       
       <!-- Profile Dropdown -->
       <div class="dropdown dropdown-end">
@@ -104,8 +98,14 @@
       </div>
     </div>
     
-    <!-- Mobile Right Menu (Profile only) -->
-    <div class="flex-none lg:hidden">
+    <!-- Mobile Right Menu (Notifications & Profile) -->
+    <div class="flex-none lg:hidden flex gap-2 items-center">
+      <!-- Customer Notification Bell Mobile (Only for authenticated non-staff users) -->
+      {% if user.is_authenticated and not user.is_staff %}
+        {% include "partials/_notification_bell_customer.html" %}
+      {% endif %}
+      
+      <!-- Profile Dropdown -->
       <div class="dropdown dropdown-end">
         <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar">
           <div class="w-8 rounded-full">

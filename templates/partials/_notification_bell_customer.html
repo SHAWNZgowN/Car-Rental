@@ -1,0 +1,136 @@
+<!-- templates/partials/_notification_bell_customer.html -->
+<!-- Customer Notification Bell with HTMX Polling -->
+
+<div class="relative" 
+     x-data="{ notificationOpen: false }">
+    
+    <!-- Notification Button with Badge -->
+    <button @click="notificationOpen = !notificationOpen" 
+            class="btn btn-ghost btn-circle relative hover:bg-blue-50 transition-colors duration-200"
+            id="customer-notification-button">
+        <div class="indicator">
+            <i class="fas fa-bell text-xl text-gray-700 transition-transform duration-200"
+               :class="{ 'scale-110 text-blue-600': notificationOpen }"></i>
+            
+            <!-- Badge (will be updated by polling) -->
+            <span id="customer-notification-badge" 
+                  class="{% if notification_count > 0 %}indicator-item badge badge-primary badge-sm font-bold animate-pulse{% else %}hidden{% endif %}"
+                  style="animation-duration: 2s;">
+                {{ notification_count|default:0 }}
+            </span>
+        </div>
+    </button>
+    
+    <!-- Dropdown Container with HTMX Polling -->
+    <div id="customer-notification-dropdown"
+        hx-get="{% url 'customer_notifications_partial' %}"
+        hx-trigger="load, every 5s, customerNotificationUpdate from:body"
+         hx-swap="innerHTML"
+         hx-indicator="#notification-loading">
+        {% include "partials/_notification_dropdown_customer.html" %}
+    </div>
+    
+    <!-- Loading Indicator (hidden by default) -->
+    <div id="notification-loading" class="htmx-indicator absolute top-0 right-0 mt-1 mr-1">
+        <div class="w-2 h-2 bg-blue-600 rounded-full animate-pulse"></div>
+    </div>
+</div>
+
+<!-- Bell Ring Animation on Hover -->
+<style>
+@keyframes bell-ring {
+    0% { transform: rotate(0); }
+    10% { transform: rotate(14deg); }
+    20% { transform: rotate(-8deg); }
+    30% { transform: rotate(14deg); }
+    40% { transform: rotate(-4deg); }
+    50% { transform: rotate(10deg); }
+    60% { transform: rotate(0); }
+    100% { transform: rotate(0); }
+}
+
+.btn-ghost:hover .fa-bell {
+    animation: bell-ring 0.8s ease-in-out;
+}
+
+@keyframes badge-pulse {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.1);
+        opacity: 0.9;
+    }
+}
+
+/* HTMX indicator visibility */
+.htmx-indicator {
+    opacity: 0;
+    transition: opacity 200ms ease-in;
+}
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+    opacity: 1;
+}
+</style>
+
+<!-- Update badge count dynamically when dropdown is refreshed -->
+<script>
+document.addEventListener('htmx:afterSwap', function(event) {
+    if (event.detail.target.id === 'customer-notification-dropdown') {
+        // Update badge count from the refreshed content
+        const newContent = event.detail.target;
+        const countElement = newContent.querySelector('[data-notification-count]');
+        const badgeElement = document.getElementById('customer-notification-badge');
+        
+        if (countElement && badgeElement) {
+            const count = parseInt(countElement.getAttribute('data-notification-count')) || 0;
+            badgeElement.textContent = count;
+            
+            if (count > 0) {
+                badgeElement.classList.remove('hidden');
+            } else {
+                badgeElement.classList.add('hidden');
+            }
+        }
+    }
+});
+
+// Show toast when delete-read endpoint responds with header X-Deleted-Notifications
+document.addEventListener('htmx:afterRequest', function(event) {
+    try {
+        var xhr = event.detail.xhr;
+        if (!xhr) return;
+        var deleted = xhr.getResponseHeader('X-Deleted-Notifications');
+        if (deleted) {
+            var count = parseInt(deleted, 10) || 0;
+            if (count > 0) {
+                showNotificationToast(count + ' read notification' + (count > 1 ? 's' : '') + ' removed');
+            }
+        }
+    } catch (e) {
+        // ignore
+    }
+});
+
+function showNotificationToast(message, timeoutMs=3500) {
+    var container = document.getElementById('notification-toast');
+    var inner = document.getElementById('notification-toast-inner');
+    if (!container || !inner) return;
+    inner.textContent = message;
+    container.classList.remove('hidden');
+    container.classList.add('opacity-0');
+    // fade in
+    requestAnimationFrame(function(){
+        container.classList.remove('opacity-0');
+        container.classList.add('opacity-100');
+    });
+    setTimeout(function(){
+        // fade out
+        container.classList.remove('opacity-100');
+        container.classList.add('opacity-0');
+        setTimeout(function(){ container.classList.add('hidden'); }, 300);
+    }, timeoutMs);
+}
+</script>

@@ -9,11 +9,14 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from bookings.models import Booking
 from django.contrib import messages
+from django.db.models import Q
 
 @login_required
 def home(request: HttpRequest) -> HttpResponse:
     """
-    Displays the home page with filter options and the first page of available cars.
+    Displays the home page with filter options and the first page of cars
+    that have at least one available instance.
+    Uses optimized custom manager for better performance.
     """
     # --- Fetch filter options ---
     brand_choices = Car.Brand.choices
@@ -21,8 +24,8 @@ def home(request: HttpRequest) -> HttpResponse:
     transmission_choices = Car.Transmission.choices
     fuel_type_choices = Car.FuelType.choices
 
-    # --- Initial Query ---
-    car_list_qs = Car.objects.filter(status=Car.Status.AVAILABLE).order_by('brand', 'name')
+    # --- Initial Query: Use custom manager for available cars ---
+    car_list_qs = Car.objects.with_available_instances_only().order_by('brand', 'name')
 
     # --- Apply Initial Pagination ---
     paginator = Paginator(car_list_qs, 6) # 6 cars per page
@@ -51,6 +54,8 @@ def home(request: HttpRequest) -> HttpResponse:
 def filter_cars(request: HttpRequest) -> HttpResponse:
     """
     Handles GET requests (from HTMX) to filter and paginate cars.
+    Only shows cars that have at least one AVAILABLE instance.
+    Uses optimized custom manager for better performance.
     Renders only the results partial template.
     """
     # --- Get Filter Parameters ---
@@ -60,8 +65,8 @@ def filter_cars(request: HttpRequest) -> HttpResponse:
     fuel_type = request.GET.get('fuel_type', '')
     page_number = request.GET.get('page', 1)
 
-    # --- Build Queryset ---
-    qs = Car.objects.filter(status=Car.Status.AVAILABLE)
+    # --- Build Queryset: Use custom manager for available cars ---
+    qs = Car.objects.with_available_instances_only()
 
     # --- Apply Filters Conditionally ---
     if brand:
@@ -94,6 +99,66 @@ def filter_cars(request: HttpRequest) -> HttpResponse:
 
     # --- Render PARTIAL Template ---
     # This template contains the loop and the pagination controls
+    return render(request, "rentals/partials/_car_listing_results.html", context)
+
+
+@login_required
+def search_cars(request: HttpRequest) -> HttpResponse:
+    """
+    Handles GET requests (from HTMX) to search and paginate cars based on search query.
+    Only shows cars that have at least one AVAILABLE instance.
+    Combines search with existing filters.
+    Renders only the results partial template.
+    """
+    # --- Get Search Query ---
+    search_query = request.GET.get('search', '').strip()
+    page_number = request.GET.get('page', 1)
+
+    # --- Build Base Queryset: Use custom manager for available cars ---
+    qs = Car.objects.with_available_instances_only()
+
+    # --- Apply Search Filter ---
+    if search_query:
+        # Search across multiple fields: name, brand
+        qs = qs.filter(
+            Q(name__icontains=search_query) |
+            Q(brand__icontains=search_query)
+        )
+
+    # --- Apply Additional Filters from Filter Form ---
+    brand = request.GET.get('brand', '')
+    category = request.GET.get('category', '')
+    transmission = request.GET.get('transmission', '')
+    fuel_type = request.GET.get('fuel_type', '')
+
+    if brand:
+        qs = qs.filter(brand=brand)
+    if category:
+        qs = qs.filter(category=category)
+    if transmission:
+        qs = qs.filter(transmission=transmission)
+    if fuel_type:
+        qs = qs.filter(fuel_type=fuel_type)
+
+    # Apply ordering for consistent pagination
+    qs = qs.order_by('brand', 'name')
+
+    # --- Apply Pagination ---
+    paginator = Paginator(qs, 6)  # 6 cars per page
+    try:
+        page_obj = paginator.page(page_number)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
+    # --- Prepare context for the partial template ---
+    context = {
+        "page_obj": page_obj,
+        "filter_params": request.GET
+    }
+
+    # --- Render PARTIAL Template ---
     return render(request, "rentals/partials/_car_listing_results.html", context)
 
 

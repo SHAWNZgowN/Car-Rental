@@ -10,7 +10,7 @@
       @mouseleave="hover = false"
     />
     <div class="absolute top-0 right-0 bg-blue-700 text-white px-3 py-1 rounded-bl-lg font-medium">
-      <i class="fas fa-tag mr-1"></i> {{ car.get_category_display }}
+      <i class="fas fa-tag mr-1"></i>  
     </div>
   </figure>
   
@@ -53,10 +53,10 @@
     
     <!-- Mileage -->
     <div class="flex flex-col items-center text-center">
-      <i class="fas fa-tachometer-alt text-blue-700 text-lg mb-1"></i>
+      <i class="fas fa-check-circle text-blue-700 text-lg mb-1"></i>
       <p class="text-xs">
-        <span class="text-gray-500 block">Mileage</span>
-        <span class="font-semibold block">{{ car.mileage }} km</span>
+        <span class="text-gray-500 block">Available</span>
+        <span class="font-semibold block">{{ car.available_instance_count }}</span>
       </p>
     </div>
     
@@ -69,18 +69,13 @@
       </p>
     </div>
     
-    <!-- View Specs Button - Proper Hover States -->
+    <!-- Category -->
     <div class="flex flex-col items-center text-center">
-        <a href="#" 
-            class="btn btn-ghost btn-sm text-blue-700 hover:bg-blue-700 hover:text-white transition-all">
-            <div class="flex flex-col items-center">
-                <!-- Icon (should turn white on hover) -->
-                <i class="fas fa-chevron-right text-xl mb-2 transition-colors hover:text-white"></i>
-                <!-- Text (should stay blue) -->
-                
-            </div>
-        </a>
-        <span class="text-xs font-semibold transition-colors">View Specs</span>
+      <i class="fas fa-th-large text-blue-700 text-lg mb-1"></i>
+      <p class="text-xs">
+        <span class="text-gray-500 block">Category</span>
+        <span class="font-semibold block">{{ car.get_category_display }}</span>
+      </p>
     </div>
   </div>
 </div>

@@ -123,7 +123,7 @@
                                     <i class="fa-solid fa-location-dot text-secondary w-5 mt-1"></i>
                                     <div>
                                         <p class="text-base-content/70">Pickup Location</p>
-                                        <p class="font-medium">{{ booking.pickup_location }}</p>
+                                        <p class="font-medium">{{ booking.pickup_location.name }}</p>
                                     </div>
                                 </div>
                             </div>
@@ -205,6 +205,62 @@
                                 <div class="flex justify-between items-center">
                                     <span class="font-semibold text-red-700">Total Penalties</span>
                                     <span class="font-bold text-lg text-red-700">₱{{ booking.penalty_amount|floatformat:2 }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if booking.extensions.exists %}
+                    <!-- Extension History -->
+                    <div>
+                        <h3 class="text-sm font-medium text-indigo-600 uppercase tracking-wider mb-3 flex items-center">
+                            <i class="fa-solid fa-calendar-plus text-indigo-500 mr-2"></i> Booking Extensions
+                        </h3>
+                        <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-lg">
+                            <div class="space-y-3">
+                                {% for extension in booking.extensions.all %}
+                                {% if extension.status == 'paid' %}
+                                <div class="bg-white rounded-lg p-3 shadow-sm">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <div>
+                                            <p class="text-xs text-gray-500">Extension #{{ forloop.counter }}</p>
+                                            <p class="text-sm font-medium text-gray-800">{{ extension.previous_return_date|date:"M d, Y" }} → {{ extension.new_return_date|date:"M d, Y" }}</p>
+                                            <p class="text-xs text-green-600 mt-1">+{{ extension.number_of_days }} day{{ extension.number_of_days|pluralize }}</p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-sm font-bold text-indigo-600">₱{{ extension.total|floatformat:2 }}</p>
+                                            <p class="text-xs text-gray-500 font-mono">{{ extension.receipt_number|truncatechars:12 }}</p>
+                                        </div>
+                                    </div>
+                                    <!-- Extension Cost Details -->
+                                    <div class="border-t border-gray-200 pt-2 mt-2 text-xs text-gray-600 space-y-1">
+                                        <div class="flex justify-between">
+                                            <span>Rental ({{ extension.number_of_days }} day{{ extension.number_of_days|pluralize }})</span>
+                                            <span>₱{{ extension.subtotal|floatformat:2 }}</span>
+                                        </div>
+                                        {% if extension.driver_fee > 0 %}
+                                        <div class="flex justify-between">
+                                            <span>Driver Service</span>
+                                            <span>₱{{ extension.driver_fee|floatformat:2 }}</span>
+                                        </div>
+                                        {% endif %}
+                                        <div class="flex justify-between">
+                                            <span>Convenience Fee</span>
+                                            <span>₱{{ extension.convenience_fee|floatformat:2 }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% endfor %}
+
+                                <div class="divider my-2 border-indigo-300"></div>
+
+                                <div class="flex justify-between items-center">
+                                    <span class="font-semibold text-indigo-700">Total Extension Charges</span>
+                                    <span class="font-bold text-lg text-indigo-700">
+                                        ₱{{ total_extension_cost|floatformat:2|default:"0.00" }}
+                                    </span>
                                 </div>
                             </div>
                         </div>
