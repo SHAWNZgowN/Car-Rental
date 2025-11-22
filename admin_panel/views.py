@@ -26,6 +26,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.http import require_POST
 from admin_panel.models import Notification
 from django.urls import reverse
+import json
 
 # Create your views here.
 def adminLogin(request):
@@ -393,9 +394,10 @@ def change_instance_status(request, car_id):
     
     add_message(request, f"Successfully changed {car_instance.plate_number} from {old_status} to {car_instance.get_status_display()}.", level='success')
     
-    # Return messages partial with HTMX trigger to refresh the list
-    response = render(request, 'admin_panel/partials/_htmx_messages.html')
-    response['HX-Trigger'] = 'instanceStatusChanged'
+    # Return an empty 200 response with HX-Trigger encoded as JSON so HTMXMessages
+    # middleware can merge it with toast events without JSON parse errors.
+    response = HttpResponse("")
+    response['HX-Trigger'] = json.dumps({'instanceStatusChanged': None})
     return response
 
 @login_required(login_url='staff_login')
@@ -681,7 +683,7 @@ def approve_booking(request, pk):
 
     # Return the updated booking card HTML
     response = HttpResponse(status=204)
-    response['HX-Trigger'] = 'bookingListChanged'
+    response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
     return response
 
 @require_POST
@@ -741,7 +743,7 @@ def decline_booking(request, pk):
 
     # Return HX-Trigger to refresh the booking list
     response = HttpResponse(status=204)
-    response['HX-Trigger'] = 'bookingListChanged'
+    response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
     return response
 
 @login_required(login_url='staff_login')
@@ -825,7 +827,7 @@ def start_rental(request, pk):
 
     # Return the updated booking card HTML
     response = HttpResponse(status=204)
-    response['HX-Trigger'] = 'bookingListChanged'
+    response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
     return response
 
 @require_POST
@@ -898,7 +900,7 @@ def complete_rental(request, pk):
         return HttpResponse("Invalid action.", status=400)
     
     response = HttpResponse(status=204)
-    response['HX-Trigger'] = 'bookingListChanged'
+    response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
     return response
 
 
@@ -949,7 +951,9 @@ def complete_booking_and_maintenance(request, pk):
     except Exception:
         pass
 
-    return htmx_messages(request)
+    response = HttpResponse(status=204)
+    response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
+    return response
 
 
 @require_POST
@@ -993,7 +997,7 @@ def mark_all_notifications_read(request):
     # Return success response
     # HTMX will refresh the dropdown automatically
     response = HttpResponse(status=200)
-    response['HX-Trigger'] = 'notificationsUpdated'
+    response['HX-Trigger'] = json.dumps({'notificationsUpdated': None})
     
     return response
 
@@ -1083,7 +1087,7 @@ def add_penalty(request, booking_pk):
         add_message(request, "No penalties were added.", level='info')
 
     response = HttpResponse(status=204) # 204 No Content is a success signal to HTMX/JS
-    response['HX-Trigger'] = 'bookingListChanged'
+    response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
     return response
 
 @require_POST
@@ -1131,7 +1135,7 @@ def mark_penalty_paid(request, booking_pk):
         pass
 
     response = HttpResponse(status=204)
-    response['HX-Trigger'] = 'bookingListChanged'
+    response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
     return response
 
 @require_POST
@@ -1183,7 +1187,7 @@ def mark_delinquent(request, booking_pk):
         pass
 
     response = HttpResponse(status=204)
-    response['HX-Trigger'] = 'bookingListChanged'
+    response['HX-Trigger'] = json.dumps({'notificationsUpdated': None})
     return response
 
 # This helper view for messages doesn't need any changes.

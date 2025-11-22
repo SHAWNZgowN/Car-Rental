@@ -22,10 +22,12 @@ def add_message(request, message, level='info'):
     """
     Add a message that works for both MPA (full page refresh) and SPA (HTMX).
     
-    This function automatically detects whether the request is an HTMX request
-    and routes the message appropriately:
-    - For MPA: Uses Django's built-in messages framework
-    - For SPA: Stores message for middleware to inject via HX-Trigger header
+        This function automatically detects whether the request is an HTMX request
+        and routes the message appropriately **exclusively**:
+        - For MPA: Uses Django's built-in messages framework
+        - For HTMX requests: Stores message for middleware to inject via HX-Trigger header
+            and DOES NOT add the message to the Django session. This prevents
+            persistence of HTMX-only messages across later full-page reloads.
     
     Args:
         request: Django HttpRequest object
@@ -51,21 +53,23 @@ def add_message(request, message, level='info'):
     if level not in valid_levels:
         level = 'info'  # Fallback to info if invalid level
     
-    # Always add to Django messages (for MPA fallback and consistency)
-    message_function = getattr(django_messages, level, django_messages.info)
-    message_function(request, message)
-    
-    # If this is an HTMX request, also prepare for HX-Trigger header
+    # If this is an HTMX request, route the message ONLY via the HTMX path
+    # so it does not persist in the Django session. Middleware will pick
+    # up `request._htmx_messages` and emit an HX-Trigger header.
     if request.headers.get('HX-Request'):
-        # Store message data in request for middleware to process
-        # Middleware will inject this into the HX-Trigger response header
         if not hasattr(request, '_htmx_messages'):
             request._htmx_messages = []
-        
+
         request._htmx_messages.append({
             'message': message,
             'level': level
         })
+        return
+
+    # Non-HTMX (MPA) requests: add to Django messages framework so the
+    # template rendering can display them on the next full-page response.
+    message_function = getattr(django_messages, level, django_messages.info)
+    message_function(request, message)
 
 
 # Convenience functions for common message levels

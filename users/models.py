@@ -66,7 +66,7 @@ class Profile(models.Model):
         # Check for active blocking bookings (can't book if they have active bookings)
         has_active_booking = Booking.objects.filter(
             user=self.user,
-            status__in=[Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PENALTY, Booking.Status.PAID]
+            status__in=[Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PENALTY]
         ).exists()
         
         # If they have an active booking, they can't book another

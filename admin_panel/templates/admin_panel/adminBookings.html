@@ -31,7 +31,6 @@
                 </div>
                 <h1 class="text-3xl font-bold text-gray-900">Booking Management</h1>
             </div>
-            <div id="htmx-message-container"></div>
         </div>
     </div>
 
@@ -121,7 +120,7 @@
 
         <div id="booking-content-container"
              hx-get="{% url 'booking_list_partial' 'bookings' %}"
-             hx-trigger="load, bookingListChanged from:body"
+             hx-trigger="load"
              hx-target="this"
              hx-swap="innerHTML">
             <!-- All content loads here -->
@@ -197,14 +196,14 @@ function handleBookingHighlight() {
 
 </main>
 
-<!-- HTMX listener to refresh booking list after decline -->
 <script>
     document.body.addEventListener('bookingListChanged', function() {
-        // Trigger HTMX to reload the current tab
-        const currentTab = document.querySelector('.tab-active');
-        if (currentTab) {
-            currentTab.click();
-        }
+        setTimeout(function() {
+            const activeTabBtn = document.querySelector('button.btn-primary[hx-get]');
+            if (activeTabBtn) {
+                activeTabBtn.click();
+            }
+        }, 50);
     });
 </script>
 

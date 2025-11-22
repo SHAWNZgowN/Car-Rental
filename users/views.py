@@ -190,7 +190,8 @@ def mark_all_customer_notifications_read(request):
     
     # Return success response
     response = HttpResponse(status=200)
-    response['HX-Trigger'] = 'customerNotificationsUpdated'
+    import json
+    response['HX-Trigger'] = json.dumps({'customerNotificationsUpdated': None})
     
     return response
 
@@ -211,7 +212,8 @@ def delete_read_customer_notifications(request):
     deleted_count, _ = qs.delete()
 
     response = HttpResponse(status=200)
-    response['HX-Trigger'] = 'customerNotificationsUpdated'
+    import json
+    response['HX-Trigger'] = json.dumps({'customerNotificationsUpdated': None})
     response['X-Deleted-Notifications'] = str(deleted_count)
     return response
 

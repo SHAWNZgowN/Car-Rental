@@ -155,8 +155,7 @@
                             hx-post="{% url 'change_instance_status' car.id %}"
                             hx-vals='js:{"instance_id": document.querySelector(`#car-card-{{ car.id }} select`).value, "new_status": "maintenance"}'
                             hx-trigger="click"
-                            hx-target="#htmx-messages"
-                            hx-swap="innerHTML">
+                            hx-swap="none">
                             <i class="fas fa-wrench mr-2"></i> Move to Maintenance
                         </button>
                     {% else %}
@@ -204,8 +203,7 @@
                             hx-post="{% url 'change_instance_status' car.id %}"
                             hx-vals='js:{"instance_id": document.querySelector(`#car-card-{{ car.id }} select`).value, "new_status": "available"}'
                             hx-trigger="click"
-                            hx-target="#htmx-messages"
-                            hx-swap="innerHTML">
+                            hx-swap="none">
                             <i class="fas fa-check-circle mr-2"></i> Mark as Available
                         </button>
                     {% else %}

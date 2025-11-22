@@ -172,6 +172,7 @@
                 {% if booking.status == 'penalty' %}
                     <button class="btn btn-success btn-sm gap-1 hover:scale-105 transition-transform"
                             hx-post="{% url 'mark_penalty_paid' booking.pk %}"
+                            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
                             hx-trigger="click"
                             hx-confirm="Mark this penalty as paid and complete the booking?"
                             hx-target="closest .booking-card"
@@ -202,7 +203,8 @@
                         <button 
                             class="btn btn-success btn-sm gap-1 hover:scale-105 transition-transform" 
                             hx-post="{% url 'approve_booking' booking.pk %}" 
-                            hx-trigger="click" 
+                            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                            hx-trigger="click"
                             hx-confirm="Approve this booking?" 
                             hx-target="closest .booking-card" 
                             hx-swap="outerHTML">
@@ -228,6 +230,7 @@
                         <button 
                             class="btn btn-info btn-sm gap-1 hover:scale-105 transition-transform"
                             hx-post="{% url 'start_rental' booking.pk %}" 
+                            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
                             hx-trigger="click" 
                             hx-confirm="Mark this booking as picked up?" 
                             hx-target="closest .booking-card" 
@@ -269,6 +272,7 @@
                         <button 
                             class="btn btn-success btn-sm gap-1 hover:scale-105 transition-transform"
                             hx-post="{% url 'complete_booking_and_maintenance' booking.pk %}"
+                            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
                             hx-trigger="click"
                             hx-confirm="Mark this booking as completed and set the car to maintenance?"
                             hx-target="closest .booking-card"
