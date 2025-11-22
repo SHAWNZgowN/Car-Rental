@@ -7,6 +7,7 @@
 
         <!-- Car Image - Optimized for responsiveness -->
         <div class="lg:w-2/6 w-full aspect-[8/4] relative overflow-hidden">
+            {% if booking.car.image %}
             <!-- The image itself - fills the container but maintains aspect ratio -->
             <img
                 src="{{ booking.car.image.url }}"
@@ -14,6 +15,14 @@
                 class="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 hover:scale-105"
                 loading="lazy"
             />
+            {% else %}
+            <div class="absolute inset-0 w-full h-full bg-gray-100 flex items-center justify-center">
+                <div class="text-center">
+                    <i class="fas fa-image fa-3x text-gray-300 mb-2"></i>
+                    <p class="text-xs text-gray-400">No image available</p>
+                </div>
+            </div>
+            {% endif %}
 
             <!-- Car Brand Badge -->
             <div

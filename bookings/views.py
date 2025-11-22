@@ -229,6 +229,26 @@ def booking_step_1(request, car_id):
 
         # --- Availability Check (New) ---
         if validation_passed and pickup_dt and return_dt:
+            # --- NEW: Global pickup-date conflict (fleet-wide) ---
+            # If any booking exists with the same pickup date (any car) and an
+            # active status, block this pickup date globally.
+            global_conflict = Booking.objects.filter(
+                pickup_date=pickup_dt.date(),
+                status__in=[
+                    Booking.Status.PENDING,
+                    Booking.Status.APPROVED,
+                    Booking.Status.PAID
+                ]
+            ).exists()
+
+            if global_conflict:
+                add_message(
+                    request,
+                    "Selected pickup date is no longer available. Another booking exists for this date across the fleet.",
+                    level='error'
+                )
+                validation_passed = False
+
             # Check if car has available instances for the selected dates
             available_count = car.get_available_count_for_dates(
                 pickup_date=pickup_dt.date(),
@@ -1553,30 +1573,30 @@ def extension_payment_success(request):
 
 def get_occupied_dates(request, car_id):
     """
-    API endpoint that returns occupied pickup dates for a specific car.
-    Used by the booking date picker to disable unavailable pickup dates.
-    Only blocks dates for PENDING, APPROVED, and PAID bookings (not COMPLETED).
+    API endpoint that returns occupied pickup dates.
+    NOTE: For compatibility the `car_id` argument is accepted but IGNORED — this
+    endpoint now returns pickup dates that are occupied anywhere in the fleet
+    (statuses: PENDING, APPROVED, PAID). This implements a global one-pickup-per-day
+    business rule.
     """
     try:
-        car = get_object_or_404(Car, id=car_id)
-        
-        # Get only active bookings (PENDING, APPROVED, PAID) - exclude COMPLETED
-        active_bookings = Booking.objects.filter(
-            car=car,
+        # Ignore car filter — query all bookings with active statuses and return
+        # distinct pickup dates. We return a list of single-day ranges where
+        # 'start' == 'end' so the frontend can disable that day.
+        active_pickups = Booking.objects.filter(
             status__in=[
                 Booking.Status.PENDING,
                 Booking.Status.APPROVED,
                 Booking.Status.PAID
             ]
-        ).values('pickup_date', 'return_date')
-        
-        # Format the dates as strings for JSON response
+        ).values('pickup_date').distinct()
+
         occupied_dates = [
             {
-                'start': booking['pickup_date'].strftime('%Y-%m-%d'),
-                'end': booking['return_date'].strftime('%Y-%m-%d')
+                'start': b['pickup_date'].strftime('%Y-%m-%d'),
+                'end': b['pickup_date'].strftime('%Y-%m-%d')
             }
-            for booking in active_bookings
+            for b in active_pickups if b.get('pickup_date')
         ]
         
         return JsonResponse({
@@ -1585,7 +1605,7 @@ def get_occupied_dates(request, car_id):
         })
         
     except Exception as e:
-        logger.error(f"Error fetching occupied dates for car {car_id}: {e}", exc_info=True)
+        logger.error(f"Error fetching occupied dates (car param {car_id} ignored): {e}", exc_info=True)
         return JsonResponse({
             'success': False,
             'error': 'Failed to fetch occupied dates',

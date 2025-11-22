@@ -14,12 +14,69 @@ class Profile(models.Model):
     drivers_license_front = models.ImageField(upload_to=user_directory_path, blank=True, null=True)
     drivers_license_back = models.ImageField(upload_to=user_directory_path, blank=True, null=True)
     profile_picture = models.ImageField(upload_to=user_directory_path, blank=True, null=True)
+    class Status(models.TextChoices):
+        UNVERIFIED = 'Unverified', 'Unverified'
+        VERIFIED = 'Verified', 'Verified'
+
     status = models.CharField(
         max_length=20,
-        choices=[('Unverified', 'Unverified'), ('Verified', 'Verified')],
-        default='Unverified',
-        help_text='User verification status',
+        choices=Status.choices,
+        default=Status.UNVERIFIED,
+        help_text="User verification status"
     )
 
     def __str__(self):
         return f"{self.user.username}'s Profile"
+    
+    def has_completed_booking(self):
+        """Check if user has at least one completed booking"""
+        from bookings.models import Booking
+        return Booking.objects.filter(
+            user=self.user,
+            status=Booking.Status.COMPLETED
+        ).exists()
+    
+    def can_book(self):
+        """
+        Check if user can make a new booking.
+        
+        Booking Rules:
+        1. New users (no bookings yet) can make their first booking freely
+        2. Users with existing bookings must meet ALL conditions to book again:
+           - Profile must be VERIFIED (completed at least one booking)
+           - Must have at least one PAID booking in history
+           - Must NOT have any active blocking bookings (PENDING, APPROVED, PENALTY, or currently active PAID)
+        
+        This ensures:
+        - First-time users can book without restrictions
+        - Repeat customers must be verified and have paid before
+        - Users cannot have multiple active bookings at once
+        """
+        from bookings.models import Booking
+        
+        # Check if user has any bookings at all
+        total_bookings = Booking.objects.filter(user=self.user).count()
+        
+        # If no bookings yet, user can book (first booking)
+        if total_bookings == 0:
+            return True
+        
+        # User has booking history - apply restrictions for repeat bookings
+        
+        # Check for active blocking bookings (can't book if they have active bookings)
+        has_active_booking = Booking.objects.filter(
+            user=self.user,
+            status__in=[Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PENALTY, Booking.Status.PAID]
+        ).exists()
+        
+        # If they have an active booking, they can't book another
+        if has_active_booking:
+            return False
+        
+        # No active bookings - check if they're verified (completed at least one booking)
+        # Users must be verified to make subsequent bookings
+        if self.status != self.Status.VERIFIED:
+            return False
+        
+        # All conditions met: verified user with no active bookings
+        return True

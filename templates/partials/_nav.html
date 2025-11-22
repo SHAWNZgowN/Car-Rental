@@ -68,7 +68,7 @@
       <!-- Profile Dropdown -->
       <div class="dropdown dropdown-end">
         <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar">
-          <div class="w-10 rounded-full ring ring-primary ring-offset-2 ring-offset-base-100">
+          <div class="w-10 rounded-full ring {% if user.is_authenticated and user.profile.status == 'Verified' %}ring-primary{% else %}ring-gray-400{% endif %} ring-offset-2 ring-offset-base-100">
             <img alt="Profile" src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp" />
           </div>
         </div>
@@ -108,7 +108,7 @@
       <!-- Profile Dropdown -->
       <div class="dropdown dropdown-end">
         <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar">
-          <div class="w-8 rounded-full">
+          <div class="w-8 rounded-full ring {% if user.is_authenticated and user.profile.status == 'Verified' %}ring-primary{% else %}ring-gray-400{% endif %} ring-offset-2 ring-offset-base-100">
             <img alt="Profile" src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp" />
           </div>
         </div>

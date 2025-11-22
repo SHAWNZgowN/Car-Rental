@@ -1,6 +1,7 @@
 <div class="card glass w-full max-w-sm shadow-xl hover:shadow-2xl transition-all duration-300" x-data="{ hover: false }">
   <!-- Car Image with Consistent Height -->
   <figure class="relative h-48 w-full overflow-hidden">
+    {% if car.image %}
     <img
       src="{{ car.image.url }}"
       alt="{{ car.name }}"
@@ -9,6 +10,14 @@
       @mouseenter="hover = true"
       @mouseleave="hover = false"
     />
+    {% else %}
+    <div class="w-full h-full bg-gray-100 flex items-center justify-center">
+      <div class="text-center">
+        <i class="fas fa-image text-4xl text-gray-300 mb-2"></i>
+        <p class="text-xs text-gray-400">No image available</p>
+      </div>
+    </div>
+    {% endif %}
     <div class="absolute top-0 right-0 bg-blue-700 text-white px-3 py-1 rounded-bl-lg font-medium">
       <i class="fas fa-tag mr-1"></i>  
     </div>
@@ -89,12 +98,25 @@
       </p>
       
       <!-- Book Now Button -->
+      <!-- Allow booking when profile.can_book is true (no blocking booking). -->
+      {% if request.user.is_authenticated and request.user.profile.can_book %}
       <a 
         href="{% url 'book_car' car.id %}" 
         class="btn btn-primary w-full mt-3 text-base normal-case flex items-center justify-center gap-2"
       >
         <i class="fas fa-calendar-check"></i> Book Now
       </a>
+      {% else %}
+      <button
+        type="button"
+        class="btn btn-primary w-full mt-3 text-base normal-case flex items-center justify-center gap-2 opacity-50 pointer-events-none cursor-not-allowed"
+        aria-disabled="true"
+        disabled
+        title="Booking unavailable — you already have an active booking. Verify your account and complete payment to book another car."
+      >
+        <i class="fas fa-calendar-check"></i> Book Now
+      </button>
+      {% endif %}
     </div>
   </div>
 </div>

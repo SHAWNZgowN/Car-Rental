@@ -8,6 +8,7 @@ from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.http import HttpRequest, HttpResponse 
 from django.shortcuts import render, get_object_or_404, redirect
 from bookings.models import Booking
+from users.models import Profile
 from django.contrib import messages
 from django.db.models import Q
 
@@ -172,20 +173,12 @@ def book_car(request, car_id):
     car = get_object_or_404(Car, id=car_id)
 
     # --- Check for existing in-progress bookings ---
-    in_progress_statuses = [Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PAID]
-
-    has_active_booking = Booking.objects.filter(
-        user=request.user,
-        status__in=in_progress_statuses
-    ).exists() # Efficiently check if any such booking exists
-
-    if has_active_booking:
+    if not request.user.profile.can_book():
         messages.error(
             request,
-            "You already have a booking in progress. "
-            "Please complete or cancel your existing booking before starting a new one."
+            "You cannot make a new booking at this time. "
+            "Please complete your existing booking or verify your account."
         )
-
         return redirect('booking_list')
     # --- End Check ---
 

@@ -8,7 +8,16 @@
     <div id="selected-car-details" class="card lg:card-side bg-base-100 shadow-xl mb-10 overflow-hidden border border-base-200 hover:shadow-2xl transition-all duration-300">
         <!-- Car Image with Overlay -->
         <figure class="lg:w-2/5 relative group">
-            <img src="{{ car.image.url }}" alt="{{ car.name }}" class="object-cover h-full w-full aspect-auto group-hover:scale-105 transition-transform duration-500" />
+            {% if car.image %}
+                <img src="{{ car.image.url }}" alt="{{ car.name }}" class="object-cover h-full w-full aspect-auto group-hover:scale-105 transition-transform duration-500" />
+            {% else %}
+                <div class="w-full h-full bg-gray-100 flex items-center justify-center">
+                    <div class="text-center">
+                        <i class="fas fa-image text-4xl text-gray-300 mb-2"></i>
+                        <p class="text-xs text-gray-400">No image available</p>
+                    </div>
+                </div>
+            {% endif %}
             <div class="absolute inset-0 bg-gradient-to-t from-base-300/70 to-transparent flex items-end p-4 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300">
                 <div class="badge badge-primary">{{ car.get_category_display }}</div>
             </div>

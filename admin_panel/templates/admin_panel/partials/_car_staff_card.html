@@ -5,11 +5,20 @@
     
     <!-- Car Image Section -->
     <div class="relative h-48 overflow-hidden rounded-t-2xl">
+        {% if car.image %}
         <img src="{{ car.image.url }}" 
              alt="{{ car.name }}" 
              class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
              @mouseenter="hover = true" 
              @mouseleave="hover = false">
+        {% else %}
+        <div class="w-full h-full bg-gray-100 flex items-center justify-center">
+            <div class="text-center">
+                <i class="fas fa-image text-4xl text-gray-300 mb-2"></i>
+                <p class="text-xs text-gray-400">No image available</p>
+            </div>
+        </div>
+        {% endif %}
         
         <!-- Clean Status Badge -->
         <div class="absolute top-3 left-3">
