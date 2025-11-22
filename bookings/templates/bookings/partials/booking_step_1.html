@@ -57,22 +57,35 @@
                         <label class="label"><span class="label-text font-medium text-gray-600">Pick-up Date</span></label>
                         <div class="relative">
                             <i class="fas fa-calendar-day absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input type="date" 
+                            <input type="text" 
+                                   id="pickup-date-input"
                                    name="pickup_date" 
-                                   class="input input-bordered pl-12 w-full focus:border-blue-500" 
+                                   class="input input-bordered pl-12 w-full focus:border-blue-500 cursor-pointer" 
+                                   placeholder="Select pickup date"
                                    required
+                                   readonly
                                    x-model="pickupDate"
                                    value="{{ data.pickup_date | default:'' }}" />
+                        </div>
+                        <!-- Error message container for occupied dates -->
+                        <div id="pickup-date-error"
+                             style="display: none;"
+                             class="mt-2 text-sm text-error flex items-center gap-2">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span id="pickup-date-error-text"></span>
                         </div>
                     </div>
                     <div class="form-control">
                         <label class="label"><span class="label-text font-medium text-gray-600">Return Date</span></label>
                         <div class="relative">
                             <i class="fas fa-calendar-check absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input type="date" 
+                            <input type="text" 
+                                   id="return-date-input"
                                    name="return_date" 
-                                   class="input input-bordered pl-12 w-full focus:border-blue-500" 
+                                   class="input input-bordered pl-12 w-full focus:border-blue-500 cursor-pointer" 
+                                   placeholder="Select return date"
                                    required
+                                   readonly
                                    x-model="returnDate"
                                    value="{{ data.return_date | default:'' }}" />
                         </div>
@@ -210,3 +223,102 @@
         :style="'height:' + cardHeight + 'px'"
     ></div>
 </div>
+
+<!-- Custom Flatpickr Styling -->
+<style>
+/* Flatpickr calendar customization */
+.flatpickr-calendar {
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    font-family: inherit;
+}
+
+.flatpickr-months {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    border-radius: 12px 12px 0 0;
+}
+
+.flatpickr-current-month {
+    color: white;
+    font-weight: 600;
+}
+
+.flatpickr-weekdays {
+    background: #f9fafb;
+}
+
+.flatpickr-weekday {
+    color: #6b7280;
+    font-weight: 600;
+}
+
+.flatpickr-day {
+    color: #374151;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.flatpickr-day:hover:not(.flatpickr-disabled):not(.selected) {
+    background: #dbeafe;
+    border-color: #3b82f6;
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange {
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+    color: white !important;
+}
+
+.flatpickr-day.disabled,
+.flatpickr-day.flatpickr-disabled {
+    color: #d1d5db !important;
+    background: #f3f4f6;
+    cursor: not-allowed;
+}
+
+.flatpickr-day.today {
+    border-color: #f59e0b;
+    font-weight: 700;
+}
+
+.flatpickr-day.today:not(.selected) {
+    color: #f59e0b;
+}
+
+/* Month navigation arrows */
+.flatpickr-months .flatpickr-prev-month,
+.flatpickr-months .flatpickr-next-month {
+    fill: white !important;
+}
+
+.flatpickr-months .flatpickr-prev-month:hover svg,
+.flatpickr-months .flatpickr-next-month:hover svg {
+    fill: #dbeafe !important;
+}
+</style>
+
+<!-- Load Date Picker JavaScript -->
+{% load static %}
+<script src="{% static 'bookings/js/booking_date_picker.js' %}"></script>
+<script>
+// Initialize date picker when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(() => {
+            if (window.BookingDatePicker) {
+                window.BookingDatePicker.init({{ car.id }});
+            }
+        }, 100);
+    });
+} else {
+    // DOM already loaded (for HTMX swaps)
+    setTimeout(() => {
+        if (window.BookingDatePicker) {
+            window.BookingDatePicker.init({{ car.id }});
+        }
+    }, 100);
+}
+</script>

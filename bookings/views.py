@@ -9,7 +9,7 @@ from rentals.models import Car, CarInstance
 from users.models import Profile
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.contrib import messages
+from config.utils.messages import add_message
 from django.utils.dateparse import parse_date
 from django.db import transaction
 from django.views.decorators.csrf import csrf_exempt
@@ -56,7 +56,19 @@ def format_time_12_hour(time_str_24hr):
 # Create your views here.
 @login_required
 def booking(request):
-    return render(request, 'bookings/bookings.html')
+    # Get the selected car from session
+    selected_car = request.session.get("selected_car", {})
+    car_id = selected_car.get("id")
+    
+    # If no car is selected, redirect to rentals page
+    if not car_id:
+        add_message(request, "warning", "Please select a car first before proceeding to booking.")
+        return redirect('rentals')
+    
+    # Get the car object
+    car = get_object_or_404(Car, id=car_id)
+    
+    return render(request, 'bookings/bookings.html', {'car': car})
 
 @login_required
 def booking_list(request):
@@ -188,19 +200,19 @@ def booking_step_1(request, car_id):
             # --- Refined Validation Flow ---
             if not pickup_dt or not return_dt:
                  # Fail if either date/time couldn't be parsed or wasn't provided
-                 messages.error(request, "Please select valid pickup and return dates and times.")
+                 add_message(request, "Please select valid pickup and return dates and times.", level='error')
                  validation_passed = False
             # Only proceed with comparisons if both dates are valid datetime objects
             elif pickup_dt.date() < today: # Check if pickup date is in the past
-                 messages.error(request, "Pickup date cannot be in the past.")
+                 add_message(request, "Pickup date cannot be in the past.", level='error')
                  validation_passed = False
             elif return_dt <= pickup_dt: # Check if return is not after pickup
-                messages.error(request, "Return date and time must be after the pickup date and time.")
+                add_message(request, "Return date and time must be after the pickup date and time.", level='error')
                 validation_passed = False
             # Removed the duplicate check here
 
         except ValueError:
-            messages.error(request, "Invalid date or time format entered.")
+            add_message(request, "Invalid date or time format entered.", level='error')
             validation_passed = False
             # Ensure pickup_dt is None if parsing failed mid-way, although it should be already
             pickup_dt = None
@@ -209,10 +221,10 @@ def booking_step_1(request, car_id):
 
         # --- Validate other fields (outside the try/except for parsing) ---
         if not pickup_location:
-             messages.error(request, "Please enter a pickup location.")
+             add_message(request, "Please enter a pickup location.", level='error')
              validation_passed = False
         if not payment_method:
-             messages.error(request, "Please select a payment method.")
+             add_message(request, "Please select a payment method.", level='error')
              validation_passed = False
 
         # --- Availability Check (New) ---
@@ -224,10 +236,11 @@ def booking_step_1(request, car_id):
             )
             
             if available_count <= 0:
-                messages.error(
+                add_message(
                     request, 
                     f"Sorry, {car.name} is not available for the selected dates. "
-                    "Please choose different dates or select another car."
+                    "Please choose different dates or select another car.",
+                    level='error'
                 )
                 validation_passed = False
         
@@ -291,10 +304,10 @@ def booking_step_2(request):
         # --- Server-side validation (basic example) ---
         validation_passed = True
         if not first_name or not last_name:
-            messages.error(request, "First and Last name are required.")
+            add_message(request, "First and Last name are required.", level='error')
             validation_passed = False
         if not phone:
-            messages.error(request, "Phone number is required.")
+            add_message(request, "Phone number is required.", level='error')
             validation_passed = False
         # Add more validation? (phone format, etc.)
 
@@ -415,12 +428,12 @@ def submit_booking(request, car_id):
 
     # Basic check if session data exists
     if not booking_details or not personal_info:
-        messages.error(request, "Your session expired or booking details are missing. Please start again.")
+        add_message(request, "Your session expired or booking details are missing. Please start again.", level='error')
         # Redirect to home or car list
         return redirect('home') # Make sure 'rentals:home' is correct
 
     if car.status == Car.Status.BOOKED:
-        messages.error(request, "Sorry, this car was just booked by someone else.")
+        add_message(request, "Sorry, this car was just booked by someone else.", level='error')
         # Redirect to home or car list
         return redirect('home')
 
@@ -441,26 +454,27 @@ def submit_booking(request, car_id):
         try:
             pickup_location_obj = PickupLocation.objects.get(name=pickup_location)
         except PickupLocation.DoesNotExist:
-            messages.error(request, "Invalid pickup location selected.")
+            add_message(request, "Invalid pickup location selected.", level='error')
             return redirect('home')
 
         # --- Validation (Robust Check) ---
         if not all([pickup_date, return_date, pickup_time, return_time, pickup_location, payment_method]):
-             messages.error(request, "Incomplete booking details found in session. Please restart the booking.")
+             add_message(request, "Incomplete booking details found in session. Please restart the booking.", level='error')
              return redirect('home')
 
         if pickup_date >= return_date: # Simple date check is usually sufficient
-             messages.error(request, "Return date must be after pickup date.")
+             add_message(request, "Return date must be after pickup date.", level='error')
              # Ideally redirect back to step 1? Or just fail here.
              return redirect('home') # Or redirect('bookings:booking_step_1') if possible
 
         # --- NEW: Double-check availability before creating booking ---
         available_count = car.get_available_count_for_dates(pickup_date, return_date)
         if available_count <= 0:
-            messages.error(
+            add_message(
                 request, 
                 f"Sorry, {car.name} is no longer available for the selected dates. "
-                "Please choose different dates."
+                "Please choose different dates.",
+                level='error'
             )
             return redirect('home')
 
@@ -474,13 +488,13 @@ def submit_booking(request, car_id):
         ).exists()
 
         if existing_user_booking:
-             messages.error(request, "You already have an active booking overlapping this period.")
+             add_message(request, "You already have an active booking overlapping this period.", level='error')
              # Redirect to booking list might be better here
              return redirect('booking_list')
 
     except (ValueError, TypeError) as e:
          logger.error(f"Error parsing session data during submit: {e}")
-         messages.error(request, "There was an error processing your booking details. Please restart.")
+         add_message(request, "There was an error processing your booking details. Please restart.", level='error')
          return redirect('home')
 
     # --- Server-Side Calculation (Security Fix) ---
@@ -491,7 +505,7 @@ def submit_booking(request, car_id):
     with_driver = booking_details.get('with_driver', False)
     if with_driver:
         if not car.driver_available:
-            messages.error(request, "Sorry, driver service is not available for this car.")
+            add_message(request, "Sorry, driver service is not available for this car.", level='error')
             return redirect('home')
             
         # Check for overlapping bookings with driver
@@ -504,7 +518,7 @@ def submit_booking(request, car_id):
         ).count()
         
         if overlapping_bookings >= car.max_driver_bookings:
-            messages.error(request, "Sorry, no driver is available for the selected dates.")
+            add_message(request, "Sorry, no driver is available for the selected dates.", level='error')
             return redirect('home')
 
     # Let the model's save() handle total_price, convenience_fee, grand_total
@@ -599,7 +613,7 @@ def submit_booking(request, car_id):
                 request.session.pop('personal_info', None)
                 request.session.pop('selected_car', None)
 
-                messages.success(request, "Booking submitted successfully! Awaiting confirmation or payment.")
+                add_message(request, "Booking submitted successfully! Awaiting confirmation or payment.", level='error')
 
                 # Redirect based on payment method
                 if booking.payment_method == Booking.PaymentMethod.ONLINE_PAYMENT:
@@ -611,14 +625,14 @@ def submit_booking(request, car_id):
 
         except Exception as e:
             logger.error(f"Error during booking submission transaction: {e}", exc_info=True)
-            messages.error(request, f"An unexpected error occurred while saving your booking: {str(e)}. Please try again.")
+            add_message(request, f"An unexpected error occurred while saving your booking: {str(e)}. Please try again.", level='error')
             # Don't redirect to car_list, maybe back to summary or home?
             # Consider rendering the summary page again with an error message.
             # For now, redirect home
             return redirect('home')
 
     # Should not happen if form uses POST, but as a fallback
-    messages.error(request, "Invalid request method for submitting booking.")
+    add_message(request, "Invalid request method for submitting booking.", level='error')
     return redirect('home')
 
 @require_POST # Only allow POST requests for actions that change data
@@ -636,7 +650,7 @@ def cancel_booking(request, booking_id):
         # Example: Allow cancellation only for 'pending' or 'approved' bookings
         # You might add more rules, e.g., not allowed within 24 hours of pickup
         if booking.status not in [Booking.Status.PENDING, Booking.Status.APPROVED]:
-            messages.error(request, f"Booking #{booking.id} cannot be cancelled because its status is '{booking.get_status_display()}'.")
+            add_message(request, f"Booking #{booking.id} cannot be cancelled because its status is '{booking.get_status_display()}'.", level='error')
             return redirect('booking_list') # Use your booking list URL name
 
         # --- Perform cancellation within a database transaction ---
@@ -661,15 +675,15 @@ def cancel_booking(request, booking_id):
                 booking.car_instance.save(update_fields=['status'])
                 logger.info(f"Freed CarInstance {booking.car_instance.plate_number} from cancelled booking {booking.id}")
                 
-        messages.success(request, f"Booking has been successfully cancelled.")
+        add_message(request, f"Booking has been successfully cancelled.", level='error')
 
     except Booking.DoesNotExist:
         # This case is handled by get_object_or_404, but good practice
-        messages.error(request, "Booking not found.")
+        add_message(request, "Booking not found.", level='error')
     except Exception as e:
         # Catch unexpected errors during the process
         logger.error(f"Error cancelling booking {booking_id}: {e}", exc_info=True)
-        messages.error(request, "An unexpected error occurred while trying to cancel the booking. Please try again.")
+        add_message(request, "An unexpected error occurred while trying to cancel the booking. Please try again.", level='error')
 
     return redirect('booking_list') # Redirect back to the list
 
@@ -852,7 +866,7 @@ def payment_success(request):
 
     if not payment_intent_id:
         logger.warning("Payment confirmation page accessed without payment_intent_id.")
-        messages.error(request, "Payment information missing. Cannot confirm status.")
+        add_message(request, "Payment information missing. Cannot confirm status.", level='error')
         return render(request, "bookings/payment_failed.html", {
             "message": "Missing payment intent ID."
         })
@@ -902,7 +916,7 @@ def payment_success(request):
                          logger.info(f"Assigned car instance to booking {booking.id}: {message}")
                      else:
                          logger.error(f"Failed to assign car instance to booking {booking.id}: {message}")
-                         messages.error(request, f"Payment successful but instance assignment failed: {message}. Please contact support.")
+                         add_message(request, f"Payment successful but instance assignment failed: {message}. Please contact support.", level='error')
                          return render(request, "bookings/partials/payment_failed.html", {
                              "message": f"Payment succeeded but instance assignment failed: {message}",
                              "payment": payment,
@@ -929,7 +943,7 @@ def payment_success(request):
                  else:
                      logger.info(f"Booking {booking.id} was already PAID.")
 
-                 messages.success(request, "Payment successful! Your booking is confirmed.")
+                 add_message(request, "Payment successful! Your booking is confirmed.", level='error')
                  context = {
                     "payment": payment,
                     "booking": booking
@@ -957,7 +971,7 @@ def payment_success(request):
                  return render(request, "bookings/partials/payment_success.html", context)
             else:
                  logger.error(f"Payment record {payment.id} for PI {payment_intent_id} has no associated booking.")
-                 messages.error(request, "Payment succeeded but could not link to booking.")
+                 add_message(request, "Payment succeeded but could not link to booking.", level='error')
                  return render(request, "bookings/payment_failed.html", {
                     "message": "Payment verification error. Please contact support.",
                     "payment": payment # Pass payment even if booking link failed
@@ -978,7 +992,7 @@ def payment_success(request):
             }
 
             # Remove the messages.info if the template handles the display
-            # messages.info(request, f"Payment is still processing (status: {status}). Please wait or check back.")
+            add_message(request, f"Payment is still processing (status: {status}, level='error'). Please wait or check back.")
 
             # Render the specific template instead of redirecting
             # Ensure the template path is correct relative to your template directories
@@ -991,7 +1005,7 @@ def payment_success(request):
              # if booking and booking.status == Booking.Status.PENDING:
              #      booking.status = Booking.Status.CANCELED
              #      booking.save(update_fields=['status'])
-             messages.error(request, f"Payment was not successful (status: {status}).")
+             add_message(request, f"Payment was not successful (status: {status}, level='error').")
              return render(request, "bookings/partials/payment_failed.html", {
                  "message": f"Payment not successful. Status: {status}",
                  "payment": payment,
@@ -1001,27 +1015,27 @@ def payment_success(request):
     # --- Keep existing except blocks, but ensure context is passed ---
     except Payment.DoesNotExist:
          logger.error(f"Local Payment record not found for PI {payment_intent_id} upon confirmation.")
-         messages.error(request, "Could not find payment record to confirm status.")
+         add_message(request, "Could not find payment record to confirm status.", level='error')
          return render(request, "bookings/partials/payment_failed.html", {
             "message": "Payment record not found."
          })
     except paymongo.ResourceNotFoundException:
         logger.error(f"Payment Intent {payment_intent_id} not found on PayMongo.")
-        messages.error(request, "Invalid payment session.")
+        add_message(request, "Invalid payment session.", level='error')
         return render(request, "bookings/partials/payment_failed.html", {
             "message": "Invalid payment session details."
         })
     except paymongo.StandardException as e:
         error_detail = e.errors[0].detail if e.errors else "Unknown PayMongo error"
         logger.error(f"PayMongo Error retrieving PI {payment_intent_id}: Detail={error_detail}", exc_info=True)
-        messages.error(request, f"Error verifying payment: {error_detail}")
+        add_message(request, f"Error verifying payment: {error_detail}", level='error')
         return render(request, "bookings/partials/payment_failed.html", {
             "message": f"Error from Payment Gateway: {error_detail}",
             "payment": payment # Pass payment if available
         })
     except Exception as e:
         logger.error(f"Unexpected Error in payment_success for PI {payment_intent_id}: {e}", exc_info=True)
-        messages.error(request, "An unexpected error occurred while verifying your payment.")
+        add_message(request, "An unexpected error occurred while verifying your payment.", level='error')
         # Try to render failed page even on unexpected error
         return render(request, "bookings/partials/payment_failed.html", {
             "message": "An internal error occurred.",
@@ -1065,7 +1079,7 @@ def view_booking_receipt(request, booking_id):
 
         if not hasattr(booking, 'payment') or not booking.payment.receipt_number:
             logger.warning(f"Attempt to view receipt for booking {booking_id} without payment/receipt by user {request.user.id}")
-            messages.error(request, "Receipt details are not available for this booking.")
+            add_message(request, "Receipt details are not available for this booking.", level='error')
             return redirect('booking_list')
 
         payment = booking.payment
@@ -1102,11 +1116,11 @@ def view_booking_receipt(request, booking_id):
         return render(request, 'bookings/partials/payment_success.html', context)
 
     except Booking.DoesNotExist:
-        messages.error(request, "Booking not found.")
+        add_message(request, "Booking not found.", level='error')
         return redirect('booking_list')
     except Exception as e:
         logger.error(f"Error viewing receipt for booking {booking_id}: {e}", exc_info=True)
-        messages.error(request, "An unexpected error occurred while trying to view the receipt.")
+        add_message(request, "An unexpected error occurred while trying to view the receipt.", level='error')
         return redirect('booking_list')
 
 
@@ -1122,7 +1136,7 @@ def locate_return(request, booking_id):
     if office and office.google_maps_link:
         # Use absolute external link (Google Maps) - open in new tab by client
         return redirect(office.google_maps_link)
-    messages.error(request, "Rental office location is not configured. Please contact support.")
+    add_message(request, "Rental office location is not configured. Please contact support.", level='error')
     return redirect('booking_list')
 
 
@@ -1496,7 +1510,7 @@ def extension_payment_success(request):
     payment_intent_id = request.GET.get("payment_intent_id")
     
     if not payment_intent_id:
-        messages.error(request, "Missing payment information.")
+        add_message(request, "Missing payment information.", level='error')
         return redirect('booking_list')
     
     try:
@@ -1506,7 +1520,7 @@ def extension_payment_success(request):
         
         if extension.status == BookingExtension.Status.PAID:
             # Already processed (idempotent)
-            messages.success(request, "Extension payment already confirmed!")
+            add_message(request, "Extension payment already confirmed!", level='error')
             return redirect('booking_list')
         
         # Verify with PayMongo
@@ -1518,23 +1532,63 @@ def extension_payment_success(request):
         if status == 'succeeded':
             finalized_extension = finalize_extension(extension.id, payment_intent_id)
             
-            messages.success(
+            add_message(
                 request,
-                f"Booking extended successfully! New return date: {finalized_extension.new_return_date.strftime('%B %d, %Y')}"
+                f"Booking extended successfully! New return date: {finalized_extension.new_return_date.strftime('%B %d, %Y')}",
+                level='success'
             )
             return redirect('booking_list')
         else:
-            messages.warning(request, f"Payment status is '{status}'. Please wait for confirmation.")
+            add_message(request, f"Payment status is '{status}'. Please wait for confirmation.", level='error')
             return redirect('booking_list')
             
     except BookingExtension.DoesNotExist:
-        messages.error(request, "Extension record not found.")
+        add_message(request, "Extension record not found.", level='error')
         return redirect('booking_list')
     except Exception as e:
         logger.error(f"Extension payment confirmation error: {e}", exc_info=True)
-        messages.error(request, "An error occurred. Please contact support if payment was deducted.")
+        add_message(request, "An error occurred. Please contact support if payment was deducted.", level='error')
         return redirect('booking_list')
+
+
+def get_occupied_dates(request, car_id):
+    """
+    API endpoint that returns occupied pickup dates for a specific car.
+    Used by the booking date picker to disable unavailable pickup dates.
+    Only blocks dates for PENDING, APPROVED, and PAID bookings (not COMPLETED).
+    """
+    try:
+        car = get_object_or_404(Car, id=car_id)
+        
+        # Get only active bookings (PENDING, APPROVED, PAID) - exclude COMPLETED
+        active_bookings = Booking.objects.filter(
+            car=car,
+            status__in=[
+                Booking.Status.PENDING,
+                Booking.Status.APPROVED,
+                Booking.Status.PAID
+            ]
+        ).values('pickup_date', 'return_date')
+        
+        # Format the dates as strings for JSON response
+        occupied_dates = [
+            {
+                'start': booking['pickup_date'].strftime('%Y-%m-%d'),
+                'end': booking['return_date'].strftime('%Y-%m-%d')
+            }
+            for booking in active_bookings
+        ]
+        
+        return JsonResponse({
+            'success': True,
+            'occupied_dates': occupied_dates
+        })
+        
     except Exception as e:
-        logger.error(f"Extension payment confirmation error: {e}", exc_info=True)
-        messages.error(request, "An error occurred. Please contact support if payment was deducted.")
-        return redirect('booking_list')
+        logger.error(f"Error fetching occupied dates for car {car_id}: {e}", exc_info=True)
+        return JsonResponse({
+            'success': False,
+            'error': 'Failed to fetch occupied dates',
+            'occupied_dates': []
+        }, status=500)
+

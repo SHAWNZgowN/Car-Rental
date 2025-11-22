@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate, login
-from django.contrib import messages
+from config.utils.messages import add_message
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.http import HttpResponse
@@ -60,19 +60,19 @@ def register(request):
 
         # Check if passwords match
         if password != confirm_password:
-            messages.error(request, "Passwords do not match.")
+            add_message(request, "Passwords do not match.", level='error')
             return redirect("signup")
 
         # Check if user already exists
         if User.objects.filter(username=email).exists():
-            messages.error(request, "Email already registered.")
+            add_message(request, "Email already registered.", level='error')
             return redirect("signup")
 
         # Create user
         user = User.objects.create_user(username=email, email=email, password=password)
         user.save()
 
-        messages.success(request, "Account created successfully! You can now log in.")
+        add_message(request, "Account created successfully! You can now log in.", level='success')
         return redirect("login")
 
     return render(request, "users/register.html")
@@ -86,7 +86,7 @@ def signIn(request):
             user = User.objects.get(email=email)
             username = user.username  
         except User.DoesNotExist:
-            messages.error(request, "Invalid email or password.")
+            add_message(request, "Invalid email or password.", level='error')
             return redirect("login")
 
         user = authenticate(request, username=username, password=password)
@@ -95,7 +95,7 @@ def signIn(request):
             login(request, user)
             return redirect("home")  
         else:
-            messages.error(request, "Invalid email or password.")
+            add_message(request, "Invalid email or password.", level='error')
             return redirect("login")  
 
     return render(request, "users/login.html")

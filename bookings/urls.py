@@ -5,7 +5,8 @@ from .views import (
     attach_payment_method, payment_success, view_booking_receipt, 
     user_booking_detail_modal, request_extension, 
     create_extension_payment_intent, extension_payment_success,
-    extension_modal, user_booking_extensions, locate_return
+    extension_modal, user_booking_extensions, locate_return,
+    get_occupied_dates
 )
 
 urlpatterns = [
@@ -30,4 +31,7 @@ urlpatterns = [
     path('extension/create-intent/<int:extension_id>/', create_extension_payment_intent, name='create_extension_payment_intent'),
     path('extension/payment-success/', extension_payment_success, name='extension_payment_success'),
     path('locate-return/<int:booking_id>/', locate_return, name='locate_return'),
+    
+    # API endpoints
+    path('api/occupied-dates/<int:car_id>/', get_occupied_dates, name='get_occupied_dates'),
 ]

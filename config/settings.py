@@ -29,7 +29,7 @@ SECRET_KEY = 'django-insecure-f+k^7h0y!nf!^p_t^y5ky9e)1v!-y=(1-142guc&8lwv*-*j&3
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 SITE_ID = 1
 
@@ -194,12 +194,6 @@ LOGIN_REDIRECT_URL = '/rentals/home/'
 LOGOUT_REDIRECT_URL = '/users/login/'
 SOCIALACCOUNT_LOGIN_ON_GET = True
 ACCOUNT_LOGOUT_ON_GET = True
-
-
-# New: Define where collected static files will be stored
-STATIC_ROOT = os.path.join(BASE_DIR, 'static')
-
-# If you have additional static directories, add them here
 
 
 # Default primary key field type

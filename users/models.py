@@ -13,6 +13,13 @@ class Profile(models.Model):
     valid_id_back = models.ImageField(upload_to=user_directory_path, blank=True, null=True)
     drivers_license_front = models.ImageField(upload_to=user_directory_path, blank=True, null=True)
     drivers_license_back = models.ImageField(upload_to=user_directory_path, blank=True, null=True)
+    profile_picture = models.ImageField(upload_to=user_directory_path, blank=True, null=True)
+    status = models.CharField(
+        max_length=20,
+        choices=[('Unverified', 'Unverified'), ('Verified', 'Verified')],
+        default='Unverified',
+        help_text='User verification status',
+    )
 
     def __str__(self):
         return f"{self.user.username}'s Profile"

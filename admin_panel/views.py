@@ -3,7 +3,7 @@ from io import BytesIO
 from django.http import HttpResponse, JsonResponse
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
-from django.contrib import messages
+from config.utils.messages import add_message
 from django.db.models import Sum, Count
 from datetime import date, timedelta
 from decimal import Decimal
@@ -40,28 +40,28 @@ def staff_login(request):
         password = request.POST.get('password', '')
 
         if not email or not password:
-            messages.error(request, "Please enter both email and password.")
+            add_message(request, "Please enter both email and password.", level='error')
             return render(request, 'admin_panel/adminLogin.html')
 
         # Find user by email (case-insensitive)
         qs = User.objects.filter(email__iexact=email)
         if not qs.exists():
-            messages.error(request, "Invalid email or password.")
+            add_message(request, "Invalid email or password.", level='error')
             return render(request, 'admin_panel/adminLogin.html')
 
         # If multiple users share the same email, block and ask to fix
         if qs.count() > 1:
-            messages.error(request, "Multiple accounts use this email. Contact admin.")
+            add_message(request, "Multiple accounts use this email. Contact admin.", level='error')
             return render(request, 'admin_panel/adminLogin.html')
 
         user = qs.first()
         user_auth = authenticate(request, username=user.username, password=password)
         if user_auth is None:
-            messages.error(request, "Invalid email or password.")
+            add_message(request, "Invalid email or password.", level='error')
             return render(request, 'admin_panel/adminLogin.html')
 
         if not in_staff_group(user_auth):
-            messages.error(request, "You do not have Staff access.")
+            add_message(request, "You do not have Staff access.", level='error')
             return render(request, 'admin_panel/adminLogin.html')
 
         # All good
@@ -365,7 +365,7 @@ def change_instance_status(request, car_id):
     new_status = request.POST.get('new_status')
     
     if not instance_id or not new_status:
-        messages.error(request, "Missing required parameters.")
+        add_message(request, "Missing required parameters.", level='error')
         return render(request, 'admin_panel/partials/_htmx_messages.html')
     
     # Get the instance
@@ -378,12 +378,12 @@ def change_instance_status(request, car_id):
     }
     
     if new_status not in status_mapping:
-        messages.error(request, "Invalid status change requested.")
+        add_message(request, "Invalid status change requested.", level='error')
         return render(request, 'admin_panel/partials/_htmx_messages.html')
     
     # Prevent changing status if currently booked or in use
     if car_instance.status in [CarInstance.Status.BOOKED, CarInstance.Status.IN_USE]:
-        messages.error(request, f"Cannot change status for {car_instance.plate_number}: Currently {car_instance.get_status_display()}.")
+        add_message(request, f"Cannot change status for {car_instance.plate_number}: Currently {car_instance.get_status_display()}.", level='error')
         return render(request, 'admin_panel/partials/_htmx_messages.html')
     
     # Change the status
@@ -391,7 +391,7 @@ def change_instance_status(request, car_id):
     car_instance.status = status_mapping[new_status]
     car_instance.save(update_fields=['status', 'updated_at'])
     
-    messages.success(request, f"Successfully changed {car_instance.plate_number} from {old_status} to {car_instance.get_status_display()}.")
+    add_message(request, f"Successfully changed {car_instance.plate_number} from {old_status} to {car_instance.get_status_display()}.", level='success')
     
     # Return messages partial with HTMX trigger to refresh the list
     response = render(request, 'admin_panel/partials/_htmx_messages.html')
@@ -649,14 +649,14 @@ def approve_booking(request, pk):
         
         if not success:
             # Assignment failed - no available instances
-            messages.error(request, f"Cannot approve booking: {message}")
+            add_message(request, f"Cannot approve booking: {message}", level='error')
             return HttpResponse(f"Assignment failed: {message}", status=400)
         
         # Assignment successful - update booking status
         booking.status = Booking.Status.APPROVED
         booking.save(update_fields=['status'])
     
-    messages.success(request, f"Booking #{booking.pk} approved. {message}")
+    add_message(request, f"Booking #{booking.pk} approved. {message}", level='success')
     
     # --- Customer notification: booking approved ---
     try:
@@ -702,7 +702,7 @@ def decline_booking(request, pk):
     
     # Validate that a reason was provided
     if not decline_reason:
-        messages.error(request, "Decline reason is required.")
+        add_message(request, "Decline reason is required.", level='error')
         response = HttpResponse(status=400)
         return response
     
@@ -718,7 +718,7 @@ def decline_booking(request, pk):
     booking.declined_at = timezone.now()
     booking.save()
     
-    messages.success(request, f"Booking #{booking.pk} declined. Car instance freed if assigned.")
+    add_message(request, f"Booking #{booking.pk} declined. Car instance freed if assigned.", level='error')
     # --- Customer notification: booking declined ---
     try:
         base = reverse('booking_list')
@@ -801,7 +801,7 @@ def start_rental(request, pk):
     booking.status = Booking.Status.PAID
     booking.save(update_fields=['status', 'updated_at'])
 
-    messages.success(request, f"Booking #{booking.pk} marked as picked up. Car {booking.car_instance.plate_number} is now in use.")
+    add_message(request, f"Booking #{booking.pk} marked as picked up. Car {booking.car_instance.plate_number} is now in use.", level='error')
 
     # --- Customer notification: rental started / picked up ---
     try:
@@ -851,7 +851,7 @@ def complete_rental(request, pk):
     if action == 'ok':
         booking.car_instance.status = CarInstance.Status.AVAILABLE
         booking.car_instance.save(update_fields=['status'])
-        messages.success(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} is now available.")
+        add_message(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} is now available.", level='error')
         # --- Customer notification: booking completed (available) ---
         try:
             base = reverse('booking_list')
@@ -874,7 +874,7 @@ def complete_rental(request, pk):
     elif action == 'maintenance':
         booking.car_instance.status = CarInstance.Status.MAINTENANCE
         booking.car_instance.save(update_fields=['status'])
-        messages.warning(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.")
+        add_message(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.", level='error')
         # --- Customer notification: booking completed (maintenance) ---
         try:
             base = reverse('booking_list')
@@ -928,7 +928,7 @@ def complete_booking_and_maintenance(request, pk):
     booking.car_instance.status = CarInstance.Status.MAINTENANCE
     booking.car_instance.save(update_fields=['status'])
 
-    messages.success(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.")
+    add_message(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.", level='error')
     # --- Customer notification: booking completed and sent to maintenance ---
     try:
         base = reverse('booking_list')
@@ -1043,7 +1043,7 @@ def add_penalty(request, booking_pk):
                     total_penalty_amount += amount
             except (ValueError, TypeError):
                 # Handle cases where amount is not a valid decimal
-                messages.error(request, f"Invalid amount provided for penalty: {name}")
+                add_message(request, f"Invalid amount provided for penalty: {name}", level='error')
                 # Returning a 400 error will stop the process
                 return HttpResponse(status=400, content=f"Invalid amount for {name}")
 
@@ -1052,7 +1052,7 @@ def add_penalty(request, booking_pk):
         booking.penalty_status = 'unpaid'
         booking.status = Booking.Status.PENALTY
         booking.save(update_fields=['penalty_amount', 'penalty_status', 'status', 'updated_at'])
-        messages.success(request, f"Penalties totaling {total_penalty_amount} added to Booking #{booking.pk}.")
+        add_message(request, f"Penalties totaling {total_penalty_amount} added to Booking #{booking.pk}.", level='error')
         # --- Customer notification: penalty added ---
         try:
             base = reverse('booking_list')
@@ -1080,7 +1080,7 @@ def add_penalty(request, booking_pk):
         # For now, we assume if you open the modal, you intend to add a penalty.
         # Or we could fetch it from the log. For now, this is sufficient.
         booking.save(update_fields=['penalty_amount', 'penalty_status', 'updated_at'])
-        messages.info(request, "No penalties were added.")
+        add_message(request, "No penalties were added.", level='info')
 
     response = HttpResponse(status=204) # 204 No Content is a success signal to HTMX/JS
     response['HX-Trigger'] = 'bookingListChanged'
@@ -1109,7 +1109,7 @@ def mark_penalty_paid(request, booking_pk):
     booking.car_instance.status = CarInstance.Status.MAINTENANCE
     booking.car_instance.save(update_fields=['status'])
     
-    messages.success(request, f"Booking #{booking.pk} penalty paid and completed. Car {booking.car_instance.plate_number} is now in maintenance.")
+    add_message(request, f"Booking #{booking.pk} penalty paid and completed. Car {booking.car_instance.plate_number} is now in maintenance.", level='error')
     # --- Customer notification: penalty paid and booking completed ---
     try:
         base = reverse('booking_list')
@@ -1161,7 +1161,7 @@ def mark_delinquent(request, booking_pk):
     booking.car_instance.status = CarInstance.Status.AVAILABLE
     booking.car_instance.save(update_fields=['status'])
     
-    messages.error(request, f"User {user.username} has been marked as delinquent and their account deactivated. Booking #{booking.pk} closed. Car {booking.car_instance.plate_number} is now available.")
+    add_message(request, f"User {user.username} has been marked as delinquent and their account deactivated. Booking #{booking.pk} closed. Car {booking.car_instance.plate_number} is now available.", level='error')
     # --- Customer notification: account marked delinquent ---
     try:
         base = reverse('booking_list')
@@ -1238,7 +1238,7 @@ def admin_view_receipt(request, booking_id):
     
     # Check if payment exists
     if not hasattr(booking, 'payment') or not booking.payment:
-        messages.error(request, "Receipt details are not available for this booking.")
+        add_message(request, "Receipt details are not available for this booking.", level='error')
         return HttpResponse("No payment found for this booking.", status=404)
     
     payment = booking.payment
