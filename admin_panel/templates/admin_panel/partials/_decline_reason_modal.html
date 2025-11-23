@@ -1,28 +1,51 @@
 {% load static %}
 
-<!-- Decline Reason Modal Content -->
-<div class="max-w-2xl mx-auto" x-data="{ selectedReason: '', showCustom: false }">
-    <!-- Modal Header -->
-    <div class="bg-gradient-to-r from-red-600 to-red-700 text-white p-6 rounded-t-xl">
-        <div class="flex items-center justify-between">
-            <div class="flex items-center">
-                <i class="fas fa-times-circle text-3xl mr-3"></i>
-                <div>
-                    <h2 class="text-2xl font-bold">Decline Booking</h2>
-                    <p class="text-red-100 text-sm mt-1">Booking #{{ booking.id }} - {{ booking.user.get_full_name|default:booking.user.username }}</p>
+<!-- Decline Reason Modal Content (Enhanced Design matching _penalty_modal.html) -->
+<div id="decline-modal-container" 
+     data-booking-id="{{ booking.id }}" 
+     class="modal-content bg-white rounded-xl shadow-sm max-w-7xl mx-auto overflow-hidden">
+
+    <!-- Header with Gradient -->
+    <div class="bg-gradient-to-r from-red-600 to-red-700 p-6 relative overflow-hidden">
+        <!-- Decorative Background Pattern (minimal) -->
+        <div class="absolute inset-0 opacity-6 pointer-events-none"></div>
+
+        <div class="relative z-10">
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                        <i class="fas fa-times-circle text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-2xl text-white">Decline Booking</h3>
+                        <p class="text-red-100 text-sm">Booking #{{ booking.id }}</p>
+                    </div>
+                </div>
+                <button type="button" 
+                        id="close-modal-btn-header" 
+                        onclick="decline_modal.close()"
+                        class="btn btn-circle btn-ghost btn-sm text-white hover:bg-white/20 transition-all duration-200">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- Customer Info Card -->
+            <div class="mt-4 bg-white/6 rounded-lg p-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-red-100 uppercase tracking-wider font-semibold">Customer</p>
+                        <p class="text-white font-semibold text-lg">{{ booking.user.get_full_name|default:booking.user.username|title }}</p>
+                    </div>
+                    <div class="text-right text-sm text-red-100">{{ booking.car.brand }} {{ booking.car.model }}</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Modal Content -->
-    <div class="bg-white p-6">
-        <p class="text-gray-700 mb-4">
-            Please select a reason for declining this booking. This information will be recorded for audit purposes.
-        </p>
-
+    <!-- Main Content: stacked single-column cards (Standard, Custom, Summary) -->
+    <div class="p-8 bg-gray-50">
         <!-- Warning Box -->
-        <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
+        <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6 rounded-r-lg">
             <div class="flex items-start">
                 <i class="fas fa-exclamation-triangle text-yellow-600 mt-1 mr-3"></i>
                 <div>
@@ -30,107 +53,534 @@
                     <ul class="text-sm text-yellow-700 mt-1 space-y-1 list-disc list-inside">
                         <li>Set booking status to <strong>Declined</strong></li>
                         <li>Set car status to <strong>Available</strong></li>
-                        <li>Record your decline reason and timestamp</li>
+                        <li>Record your decline reasons and timestamp</li>
+                        <li>Send notification to customer</li>
                     </ul>
                 </div>
             </div>
         </div>
 
-        <!-- Decline Reasons Form -->
-        <form id="decline-form" 
-              hx-post="{% url 'decline_booking' booking.pk %}"
-              hx-trigger="submit"
-              hx-swap="none"
-              hx-on::after-request="decline_modal.close()">
-            
-            {% csrf_token %}
-            
-            <div class="space-y-3 mb-6">
-                <p class="text-sm font-semibold text-gray-700 mb-3">Select Decline Reason:</p>
-                
-                <!-- Predefined Reasons -->
-                {% for reason in decline_reasons %}
-                <label class="flex items-start p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-all">
-                    <input type="radio" 
-                           name="reason_selection" 
-                           value="{{ reason }}"
-                           class="radio radio-primary mt-0.5 flex-shrink-0"
-                           x-model="selectedReason"
-                           @change="showCustom = false">
-                    <span class="ml-3 text-sm text-gray-700 font-medium">{{ reason }}</span>
-                </label>
-                {% endfor %}
-                
-                <!-- Custom Reason Option -->
-                <label class="flex items-start p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-all">
-                    <input type="radio" 
-                           name="reason_selection" 
-                           value="custom"
-                           class="radio radio-primary mt-0.5 flex-shrink-0"
-                           x-model="selectedReason"
-                           @change="showCustom = true">
-                    <span class="ml-3 text-sm text-gray-700 font-medium">Other (Specify Custom Reason)</span>
-                </label>
-                
-                <!-- Custom Reason Textarea (shows when "Other" is selected) -->
-                <div x-show="showCustom" 
-                     x-transition:enter="transition ease-out duration-200"
-                     x-transition:enter-start="opacity-0 transform scale-95"
-                     x-transition:enter-end="opacity-100 transform scale-100"
-                     class="mt-3">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        Custom Decline Reason <span class="text-red-500">*</span>
-                    </label>
-                    <textarea name="custom_reason"
-                              x-model="selectedReason"
-                              rows="4"
-                              maxlength="500"
-                              placeholder="Please provide a detailed reason for declining this booking..."
-                              class="textarea textarea-bordered w-full text-sm"
-                              :required="showCustom"></textarea>
-                    <p class="text-xs text-gray-500 mt-1">Maximum 500 characters</p>
+        <div class="space-y-6">
+            <!-- Standard Reasons Card -->
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 w-full">
+                <div class="flex items-center gap-3 mb-4 pb-4 border-b border-gray-100">
+                    <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-list-check text-red-600"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-lg text-gray-800">Standard Reasons</h4>
+                        <p class="text-xs text-gray-500">Select all applicable reasons</p>
+                    </div>
+                </div>
+
+                <div id="standard-reasons-list" class="space-y-3">
+                    <!-- JS will render standard reasons here -->
                 </div>
             </div>
 
-            <!-- Hidden input to store the final decline reason -->
-            <input type="hidden" 
-                   name="decline_reason" 
-                   :value="showCustom ? selectedReason : (selectedReason === 'custom' ? '' : selectedReason)">
-        </form>
+            <!-- Custom Reason Card -->
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 w-full">
+                <div class="flex items-center gap-3 mb-4 pb-4 border-b border-gray-100">
+                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-pen-to-square text-purple-600"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-lg text-gray-800">Custom Reason</h4>
+                        <p class="text-xs text-gray-500">Add a specific reason</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Custom Reason Input -->
+                    <div class="relative">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-align-left text-gray-400 mr-2"></i>Description
+                        </label>
+                        <div class="flex gap-3">
+                            <input type="text" 
+                                   id="custom-reason-input" 
+                                   placeholder="e.g., Customer requested cancellation, etc."
+                                   maxlength="500"
+                                   class="input input-bordered flex-1 h-12 bg-gray-50 border-gray-200 focus:bg-white focus:border-red-500 focus:ring-2 focus:ring-red-100 transition-all duration-200">
+                            <button type="button" 
+                                    id="add-custom-reason-btn" 
+                                    class="btn bg-red-600 hover:bg-red-700 text-white h-12 px-6 gap-2 shadow-md hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5">
+                                <i class="fas fa-plus"></i>
+                                <span class="hidden sm:inline">Add</span>
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2 flex items-center gap-1">
+                            <i class="fas fa-info-circle"></i>
+                            Press Enter or click Add to include this reason (max 500 characters)
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Card -->
+            <div class="bg-white rounded-xl shadow-md border border-gray-200 w-full overflow-hidden">
+                <!-- Summary Header -->
+                <div class="bg-gradient-to-r from-red-50 to-red-100 p-5 border-b border-red-200">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center shadow-md">
+                            <i class="fas fa-receipt text-white"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-lg text-gray-800">Decline Summary</h4>
+                            <p class="text-xs text-gray-600">Selected reasons</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Content with Scroll -->
+                <div class="p-5">
+                    <div id="summary-list-container" 
+                         class="space-y-3 max-h-[400px] overflow-y-auto custom-scrollbar">
+                        <!-- JS will render summary here -->
+                    </div>
+
+                    <!-- Divider -->
+                    <div class="divider my-4"></div>
+
+                    <!-- Total Count Card -->
+                    <div class="bg-gradient-to-r from-red-600 to-red-700 rounded-lg p-5">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="text-red-100 text-xs uppercase tracking-wider font-semibold mb-1">Total Reasons</p>
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-white text-3xl font-bold" id="total-reasons-display">0</span>
+                                    <span class="text-red-100 text-sm">selected</span>
+                                </div>
+                            </div>
+                            <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                                <i class="fas fa-list text-white text-xl"></i>
+                            </div>
+                        </div>
+                        
+                        <!-- Items Info -->
+                        <div class="mt-3 pt-3 border-t border-white/10">
+                            <p class="text-red-100 text-xs flex items-center gap-2">
+                                <i class="fas fa-check-circle"></i>
+                                <span id="reasons-breakdown">No reasons selected</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <!-- Modal Footer -->
-    <div class="bg-gray-50 p-4 rounded-b-xl border-t border-gray-200 flex justify-end gap-3">
-        <button type="button" 
-                class="btn btn-ghost gap-1"
-                onclick="decline_modal.close()">
-            <i class="fas fa-times"></i> Cancel
-        </button>
-        
-        <button type="submit"
-                form="decline-form"
-                class="btn btn-error gap-1 hover:scale-105 transition-transform"
-                :disabled="!selectedReason || (showCustom && selectedReason.length < 10)">
-            <i class="fas fa-ban"></i> Confirm Decline
-        </button>
+    <!-- Modal Actions -->
+    <div class="bg-gray-100 border-t border-gray-200 p-6">
+        <div class="flex items-center justify-between gap-3">
+            <button type="button" 
+                    id="close-modal-btn" 
+                    onclick="decline_modal.close()"
+                    class="btn btn-ghost gap-2 px-6 py-2 rounded-md transition-all duration-200">
+                <i class="fas fa-times"></i>
+                Cancel
+            </button>
+
+            <button type="button" 
+                    id="confirm-decline-btn" 
+                    disabled
+                    class="btn btn-error gap-2 px-8 shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed">
+                <i class="fas fa-ban"></i>
+                Confirm Decline
+            </button>
+        </div>
+
+        <!-- Info Footer -->
+        <div class="mt-4 pt-4 border-t border-gray-300">
+            <div class="flex items-start gap-2 text-xs text-gray-600">
+                <i class="fas fa-info-circle text-red-600 mt-0.5"></i>
+                <p>Selected reasons will be recorded and sent to the customer via notification.</p>
+            </div>
+        </div>
     </div>
 </div>
 
+<!-- Custom Styles -->
+<style>
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+    transition: background 0.2s;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Smooth animations for items */
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.reason-item-enter {
+    animation: slideIn 0.3s ease-out;
+}
+
+/* Pulse animation for total */
+@keyframes pulse-gentle {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+}
+
+.total-updated {
+    animation: pulse-gentle 0.3s ease-in-out;
+}
+
+/* Enhanced checkbox styles */
+.checkbox-wrapper input:checked ~ .checkmark {
+    transform: scale(1.1);
+}
+
+/* Hover effects for reason items */
+.reason-item {
+    transition: all 0.2s ease;
+}
+
+.reason-item:hover {
+    transform: translateX(4px);
+}
+</style>
+
 <script>
-    // Additional validation on form submit
-    document.getElementById('decline-form').addEventListener('submit', function(e) {
-        const reasonInput = this.querySelector('input[name="decline_reason"]');
-        if (!reasonInput.value || reasonInput.value.trim() === '') {
-            e.preventDefault();
-            alert('Please select or enter a decline reason.');
-            return false;
+    (function(){
+        // Vanilla JS implementation for the decline modal (Enhanced Version)
+        const container = document.getElementById('decline-modal-container');
+        if (!container) return;
+
+        // --- STATE ---
+        const state = {
+            bookingId: container.dataset.bookingId,
+            standardReasons: [
+                {% for reason in decline_reasons %}
+                { id: 'standard_{{ forloop.counter }}', text: '{{ reason }}', selected: false }{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ],
+            customReasons: [],
+        };
+
+        // --- ELEMENT REFERENCES ---
+        const standardReasonsList = container.querySelector('#standard-reasons-list');
+        const customReasonInput = container.querySelector('#custom-reason-input');
+        const addCustomReasonBtn = container.querySelector('#add-custom-reason-btn');
+        const summaryListContainer = container.querySelector('#summary-list-container');
+        const totalReasonsDisplay = container.querySelector('#total-reasons-display');
+        const reasonsBreakdown = container.querySelector('#reasons-breakdown');
+        const confirmBtn = container.querySelector('#confirm-decline-btn');
+        const closeBtn = container.querySelector('#close-modal-btn');
+        const closeBtnHeader = container.querySelector('#close-modal-btn-header');
+
+        // --- UTILITY FUNCTIONS ---
+        function getReasonCount() {
+            return state.standardReasons.filter(r => r.selected).length + state.customReasons.length;
         }
+
+        function animateTotal() {
+            totalReasonsDisplay.classList.add('total-updated');
+            setTimeout(() => totalReasonsDisplay.classList.remove('total-updated'), 300);
+        }
+
+        // --- RENDER FUNCTION ---
+        function render() {
+            // Render standard reasons list
+            standardReasonsList.innerHTML = '';
+            state.standardReasons.forEach((r, index) => {
+                const iconColors = ['text-red-500', 'text-orange-500', 'text-yellow-500', 'text-purple-500', 'text-pink-500'];
+                const iconColor = iconColors[index % iconColors.length];
+                
+                const label = document.createElement('label');
+                label.className = `reason-item flex items-center justify-between p-4 border-2 rounded-xl cursor-pointer transition-all duration-200 group ${
+                    r.selected 
+                        ? 'bg-red-50 border-red-400 shadow-sm' 
+                        : 'bg-gray-50 border-gray-200 hover:border-red-300 hover:bg-red-50/50'
+                }`;
+                
+                label.innerHTML = `
+                    <div class="flex items-center gap-3 flex-1">
+                        <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center shadow-sm group-hover:shadow transition-shadow">
+                            <i class="fas fa-exclamation-circle ${iconColor}"></i>
+                        </div>
+                        <div class="flex-1">
+                            <span class="font-semibold text-gray-800 block">${r.text}</span>
+                        </div>
+                    </div>
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" 
+                               class="checkbox checkbox-error checkbox-lg" 
+                               data-id="${r.id}" 
+                               ${r.selected ? 'checked' : ''}>
+                    </div>
+                `;
+                label.classList.add('reason-item-enter');
+                standardReasonsList.appendChild(label);
+            });
+
+            // Render summary list
+            summaryListContainer.innerHTML = '';
+            const selectedStandard = state.standardReasons.filter(r => r.selected);
+            const totalCount = getReasonCount();
+
+            if (totalCount === 0) {
+                summaryListContainer.innerHTML = `
+                    <div class="text-center py-12">
+                        <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-inbox text-gray-400 text-3xl"></i>
+                        </div>
+                        <p class="text-gray-500 font-medium">No reasons selected yet</p>
+                        <p class="text-gray-400 text-sm mt-1">Select from standard reasons or add custom ones</p>
+                    </div>
+                `;
+            } else {
+                // Group reasons by type
+                if (selectedStandard.length > 0) {
+                    summaryListContainer.innerHTML += `
+                        <div class="mb-4">
+                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                <i class="fas fa-list-check"></i>
+                                Standard Reasons
+                            </p>
+                            <div class="space-y-2">
+                                ${selectedStandard.map(r => `
+                                    <div class="reason-item flex justify-between items-center p-3 bg-red-50 rounded-lg border border-red-100 group hover:bg-red-100 transition-all">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-2 h-2 bg-red-600 rounded-full"></div>
+                                            <span class="text-sm font-medium text-gray-800">${r.text}</span>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                if (state.customReasons.length > 0) {
+                    summaryListContainer.innerHTML += `
+                        <div>
+                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                <i class="fas fa-pen-to-square"></i>
+                                Custom Reasons
+                            </p>
+                            <div class="space-y-2">
+                                ${state.customReasons.map((r, index) => `
+                                    <div class="reason-item flex justify-between items-center p-3 bg-purple-50 rounded-lg border border-purple-100 group hover:bg-purple-100 transition-all">
+                                        <div class="flex items-center gap-2 flex-1">
+                                            <div class="w-2 h-2 bg-purple-600 rounded-full"></div>
+                                            <span class="text-sm font-medium text-gray-800 italic">${r}</span>
+                                        </div>
+                                        <button class="btn btn-xs btn-circle btn-ghost text-error remove-custom-btn hover:bg-red-100 transition-all" 
+                                                data-index="${index}"
+                                                title="Remove reason">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            // Update total and breakdown
+            totalReasonsDisplay.textContent = totalCount;
+            reasonsBreakdown.textContent = totalCount === 0 
+                ? 'No reasons selected' 
+                : `${selectedStandard.length} standard, ${state.customReasons.length} custom`;
+            
+            // Update confirm button state
+            const wasDisabled = confirmBtn.disabled;
+            confirmBtn.disabled = totalCount === 0;
+            
+            if (wasDisabled && !confirmBtn.disabled) {
+                confirmBtn.classList.add('animate-pulse');
+                setTimeout(() => confirmBtn.classList.remove('animate-pulse'), 1000);
+            }
+
+            // Animate total
+            if (totalCount > 0) {
+                animateTotal();
+            }
+        }
+
+        // --- EVENT LISTENERS ---
         
-        // Minimum length check for custom reasons
-        if (reasonInput.value.length < 10) {
-            e.preventDefault();
-            alert('Custom reason must be at least 10 characters long.');
-            return false;
+        // Standard reason selection
+        standardReasonsList.addEventListener('click', (e) => {
+            if (e.target && e.target.type === 'checkbox') {
+                const reason = state.standardReasons.find(r => r.id === e.target.dataset.id);
+                if (reason) {
+                    reason.selected = e.target.checked;
+                    render();
+                }
+            }
+        });
+
+        // Add custom reason button
+        addCustomReasonBtn.addEventListener('click', addCustomReason);
+
+        // Add custom reason on Enter key
+        customReasonInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addCustomReason();
+            }
+        });
+
+        function addCustomReason() {
+            const text = customReasonInput.value.trim();
+            
+            if (!text) {
+                customReasonInput.classList.add('input-error', 'border-error');
+                setTimeout(() => {
+                    customReasonInput.classList.remove('input-error', 'border-error');
+                }, 1000);
+                customReasonInput.focus();
+                return;
+            }
+            
+            if (text.length < 5) {
+                customReasonInput.classList.add('input-error', 'border-error');
+                alert('Custom reason must be at least 5 characters long.');
+                setTimeout(() => {
+                    customReasonInput.classList.remove('input-error', 'border-error');
+                }, 1000);
+                customReasonInput.focus();
+                return;
+            }
+            
+            state.customReasons.push(text);
+            customReasonInput.value = '';
+            customReasonInput.focus();
+            
+            // Success feedback
+            addCustomReasonBtn.classList.add('btn-success');
+            addCustomReasonBtn.innerHTML = '<i class="fas fa-check"></i> Added!';
+            setTimeout(() => {
+                addCustomReasonBtn.classList.remove('btn-success');
+                addCustomReasonBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+                addCustomReasonBtn.innerHTML = '<i class="fas fa-plus"></i> <span class="hidden sm:inline">Add</span>';
+            }, 1000);
+            
+            render();
         }
-    });
+
+        // Remove custom reason
+        summaryListContainer.addEventListener('click', (e) => {
+            const removeBtn = e.target.closest('.remove-custom-btn');
+            if (removeBtn) {
+                const index = parseInt(removeBtn.dataset.index, 10);
+                state.customReasons.splice(index, 1);
+                render();
+            }
+        });
+
+        // Close modal buttons
+        const closeModal = () => {
+            document.getElementById('decline_modal').close();
+        };
+        
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        if (closeBtnHeader) closeBtnHeader.addEventListener('click', closeModal);
+
+        // Confirm decline
+        confirmBtn.addEventListener('click', async () => {
+            // Disable button and show loading state
+            confirmBtn.disabled = true;
+            const originalContent = confirmBtn.innerHTML;
+            confirmBtn.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Processing...';
+
+            const formData = new FormData();
+            const csrfTokenElem = document.querySelector('[name=csrfmiddlewaretoken]');
+            const csrfToken = csrfTokenElem ? csrfTokenElem.value : '';
+            formData.append('csrfmiddlewaretoken', csrfToken);
+
+            // Add all selected standard reasons
+            state.standardReasons.filter(r => r.selected).forEach(r => {
+                formData.append('reason_selection[]', r.text);
+            });
+            
+            // Add custom reasons
+            state.customReasons.forEach(r => {
+                formData.append('custom_reason', r);
+            });
+
+            try {
+                const response = await fetch(`/admin_panel/adminBookings/${state.bookingId}/decline/`, {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-CSRFToken': csrfToken }
+                });
+
+                if (response.status === 204) {
+                    // Success feedback
+                    confirmBtn.classList.remove('btn-error');
+                    confirmBtn.classList.add('btn-success');
+                    confirmBtn.innerHTML = '<i class="fas fa-check-circle"></i> Success!';
+                    
+                    setTimeout(() => {
+                        closeModal();
+                        document.body.dispatchEvent(new Event('bookingListChanged', { bubbles: true }));
+                    }, 800);
+                } else {
+                    throw new Error(`Server returned ${response.status}`);
+                }
+            } catch (error) {
+                console.error('Error declining booking:', error);
+                
+                // Error feedback
+                confirmBtn.classList.remove('btn-error');
+                confirmBtn.classList.add('btn-error');
+                confirmBtn.innerHTML = '<i class="fas fa-times-circle"></i> Failed';
+                
+                // Show error toast
+                const errorToast = document.createElement('div');
+                errorToast.className = 'toast toast-top toast-center z-50';
+                errorToast.innerHTML = `
+                    <div class="alert alert-error shadow-lg">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>Failed to decline booking. Please try again.</span>
+                    </div>
+                `;
+                document.body.appendChild(errorToast);
+                setTimeout(() => errorToast.remove(), 3000);
+                
+                // Reset button after 2 seconds
+                setTimeout(() => {
+                    confirmBtn.classList.add('btn-error');
+                    confirmBtn.innerHTML = originalContent;
+                    confirmBtn.disabled = false;
+                }, 2000);
+            }
+        });
+
+        // --- INITIAL RENDER ---
+        render();
+        
+        // Focus on first checkbox
+        setTimeout(() => standardReasonsList.querySelector('input[type="checkbox"]')?.focus(), 100);
+    })();
 </script>

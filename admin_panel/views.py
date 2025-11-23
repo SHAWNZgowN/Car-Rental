@@ -692,19 +692,32 @@ def approve_booking(request, pk):
 @transaction.atomic
 def decline_booking(request, pk):
     """
-    MODIFIED: Now accepts decline_reason from POST data.
+    MODIFIED: Now accepts multiple decline reasons (checkboxes) from POST data.
     Declines the booking, frees assigned car instance, and saves decline metadata.
     """
     from rentals.models import CarInstance
     
     booking = get_object_or_404(Booking.objects.select_related('car'), pk=pk)
     
-    # Get decline reason from POST data
-    decline_reason = request.POST.get('decline_reason', '').strip()
+    # Get multiple reasons from checkboxes
+    reason_selections = request.POST.getlist('reason_selection[]')
+    custom_reason = request.POST.get('custom_reason', '').strip()
     
-    # Validate that a reason was provided
-    if not decline_reason:
-        add_message(request, "Decline reason is required.", level='error')
+    # Collect all reasons
+    decline_reasons_list = []
+    
+    # Add selected standard reasons
+    for reason in reason_selections:
+        if reason:
+            decline_reasons_list.append(reason)
+    
+    # Add custom reason if provided
+    if custom_reason:
+        decline_reasons_list.append(custom_reason)
+    
+    # Validate that at least one reason was provided
+    if not decline_reasons_list:
+        add_message(request, "At least one decline reason is required.", level='error')
         response = HttpResponse(status=400)
         return response
     
@@ -715,23 +728,28 @@ def decline_booking(request, pk):
     
     # Update booking status and decline metadata
     booking.status = Booking.Status.DECLINED
-    booking.decline_reason = decline_reason
+    booking.decline_reasons = decline_reasons_list  # Save as JSON list
+    booking.decline_reason = ", ".join(decline_reasons_list)  # Legacy field (comma-separated)
     booking.declined_by = request.user
     booking.declined_at = timezone.now()
     booking.save()
     
     add_message(request, f"Booking #{booking.pk} declined. Car instance freed if assigned.", level='error')
+    
     # --- Customer notification: booking declined ---
     try:
         base = reverse('booking_list')
         link = f"{base}?tab=recent"
+        
+        # Format reasons for notification message
+        reasons_message = "; ".join(decline_reasons_list)
 
         Notification.objects.create(
             user=booking.user,
             audience=Notification.Audience.CUSTOMER,
             notification_type=Notification.NotificationType.BOOKING_DECLINED,
             title=f"Booking #{booking.pk} declined",
-            message=f"Your booking #{booking.pk} was declined. Reason: {decline_reason}",
+            message=f"Your booking #{booking.pk} was declined. Reason(s): {reasons_message}",
             link=link,
             related_booking_id=booking.pk,
             icon='fa-times-circle',

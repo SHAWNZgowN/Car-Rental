@@ -301,17 +301,13 @@
 
                         <button
                             class="btn btn-primary btn-outline btn-sm gap-1 hover:scale-105 transition-transform"
-                            hx-get="{% url 'user_booking_detail_modal' booking.pk %}"
+                            hx-get="{% url 'user_declined_booking_modal' booking.pk %}"
                             hx-target="#modal-content"
                             hx-swap="innerHTML"
                             onclick="event.stopPropagation(); booking_modal.showModal()"
                         >
                             <i class="fas fa-eye"></i> View Details
                         </button>
-
-                        <a href="{% url 'home' %}" class="btn btn-outline btn-primary btn-sm">
-                            <i class="fa-solid fa-car mr-1"></i> Rent Again
-                        </a>
 
                     {% elif booking.status == booking.Status.COMPLETED %}
 

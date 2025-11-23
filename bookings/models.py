@@ -53,7 +53,14 @@ class Booking(models.Model):
     decline_reason = models.TextField(
         blank=True,
         null=True,
-        help_text="Reason for declining the booking"
+        help_text="Legacy field: comma-separated summary of decline reasons for backward compatibility"
+    )
+    
+    decline_reasons = models.JSONField(
+        default=list,
+        blank=True,
+        null=True,
+        help_text="List of decline reasons (standard and custom)"
     )
     
     declined_by = models.ForeignKey(

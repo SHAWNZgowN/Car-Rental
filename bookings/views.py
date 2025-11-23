@@ -1124,6 +1124,58 @@ def user_booking_detail_modal(request, booking_id):
     return render(request, 'admin_panel/partials/_booking_detail_modal.html', context)
 
 @login_required
+def user_declined_booking_modal(request, pk):
+    """
+    Displays declined booking details modal with car availability check.
+    Shows "Book This Car Again" button based on car availability and user's active bookings.
+    """
+    booking = get_object_or_404(
+        Booking.objects.select_related(
+            'user',
+            'car',
+            'declined_by'
+        ),
+        id=pk,
+        user=request.user,
+        status=Booking.Status.DECLINED
+    )
+    
+    # Check if car has available instances
+    car_available = booking.car.instances.filter(status='available').exists()
+    
+    # Check if user has any active bookings (PENDING, APPROVED, or PAID)
+    has_active_booking = Booking.objects.filter(
+        user=request.user,
+        status__in=[Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PAID]
+    ).exists()
+    
+    # Determine if button should be disabled
+    button_disabled = not car_available or has_active_booking
+    
+    # Prepare disable reason message
+    disable_reason = ""
+    if not car_available:
+        disable_reason = "Car is currently unavailable"
+    elif has_active_booking:
+        disable_reason = "You have an active booking"
+    
+    # Prepare decline reasons for display
+    decline_reasons = []
+    if booking.decline_reasons:
+        decline_reasons = booking.decline_reasons
+    
+    context = {
+        'booking': booking,
+        'car_available': car_available,
+        'has_active_booking': has_active_booking,
+        'button_disabled': button_disabled,
+        'disable_reason': disable_reason,
+        'decline_reasons': decline_reasons,
+    }
+    
+    return render(request, 'bookings/partials/_user_declined_booking_modal.html', context)
+
+@login_required
 def view_booking_receipt(request, booking_id):
     """
     Displays the receipt details for a specific booking.

@@ -1,0 +1,131 @@
+<!-- Declined Booking Modal -->
+<div id="declined-booking-modal-container"
+     data-booking-id="{{ booking.id }}"
+     class="modal-content bg-white rounded-xl shadow-sm max-w-3xl mx-auto overflow-hidden">
+
+    <!-- Header with Gradient & Animation -->
+    <div class="bg-gradient-to-r from-red-600 via-red-700 to-rose-700 p-6 relative overflow-hidden">
+        <!-- Animated Background Pattern -->
+        <div class="absolute inset-0 opacity-10 pointer-events-none">
+            <div class="absolute top-0 left-0 w-64 h-64 bg-white rounded-full mix-blend-overlay filter blur-xl opacity-70 animate-blob"></div>
+            <div class="absolute top-0 right-0 w-64 h-64 bg-white rounded-full mix-blend-overlay filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
+            <div class="absolute -bottom-8 left-20 w-64 h-64 bg-white rounded-full mix-blend-overlay filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
+        </div>
+
+        <div class="relative z-10">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                        <i class="fas fa-times-circle text-2xl text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Booking Declined</h2>
+                        <p class="text-red-100 text-sm mt-1">Booking #{{ booking.id }} - {{ booking.car.name }}</p>
+                    </div>
+                </div>
+                <button type="button"
+                        onclick="booking_modal.close()"
+                        class="btn btn-circle btn-ghost text-white hover:bg-white/20 transition-all">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="p-8 bg-gradient-to-b from-gray-50 to-white">
+        
+        <!-- Decline Reasons Section -->
+        <div class="bg-red-50 border border-red-200 rounded-xl p-6 mb-6">
+            <h3 class="text-lg font-semibold text-red-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-info-circle text-red-600"></i>
+                Reason{{ decline_reasons|length|pluralize }} for Decline
+            </h3>
+            
+            {% if decline_reasons %}
+                <!-- New JSON-based decline reasons -->
+                <ul class="space-y-2">
+                    {% for reason in decline_reasons %}
+                        <li class="flex items-start gap-3">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1"></i>
+                            <span class="text-gray-700">{{ reason }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% elif booking.decline_reason %}
+                <!-- Legacy decline_reason field -->
+                <div class="flex items-start gap-3">
+                    <i class="fas fa-exclamation-triangle text-red-500 mt-1"></i>
+                    <p class="text-gray-700 whitespace-pre-line">{{ booking.decline_reason }}</p>
+                </div>
+            {% else %}
+                <p class="text-gray-600 italic">No specific reason provided.</p>
+            {% endif %}
+
+            {% if booking.declined_by or booking.declined_at %}
+                <div class="mt-4 pt-4 border-t border-red-200">
+                    <p class="text-sm text-gray-600">
+                        {% if booking.declined_by %}
+                            <span class="font-medium">Declined by:</span> {{ booking.declined_by.get_full_name|default:booking.declined_by.username }}
+                        {% endif %}
+                        {% if booking.declined_at %}
+                            {% if booking.declined_by %} • {% endif %}
+                            <span class="font-medium">Date:</span> {{ booking.declined_at|date:"M d, Y g:i A" }}
+                        {% endif %}
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
+            <button type="button"
+                    onclick="booking_modal.close()"
+                    class="btn btn-outline gap-2 hover:scale-105 transition-transform">
+                <i class="fas fa-times"></i> Close
+            </button>
+
+            {% if not button_disabled %}
+                <a href="{% url 'book_car' booking.car.id %}"
+                   class="btn btn-primary gap-2 hover:scale-105 transition-transform">
+                    <i class="fas fa-car"></i> Book This Car Again
+                </a>
+            {% else %}
+                <div class="tooltip tooltip-left" data-tip="{{ disable_reason }}">
+                    <button type="button"
+                            disabled
+                            class="btn btn-disabled gap-2 cursor-not-allowed">
+                        <i class="fas fa-car"></i> Book This Car Again
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Add blob animation styles if not already present in base CSS -->
+<style>
+    @keyframes blob {
+        0% {
+            transform: translate(0px, 0px) scale(1);
+        }
+        33% {
+            transform: translate(30px, -50px) scale(1.1);
+        }
+        66% {
+            transform: translate(-20px, 20px) scale(0.9);
+        }
+        100% {
+            transform: translate(0px, 0px) scale(1);
+        }
+    }
+    .animate-blob {
+        animation: blob 7s infinite;
+    }
+    .animation-delay-2000 {
+        animation-delay: 2s;
+    }
+    .animation-delay-4000 {
+        animation-delay: 4s;
+    }
+</style>

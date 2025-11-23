@@ -3,7 +3,7 @@ from .views import (
     booking, booking_list, checkout, booking_step_1, booking_step_2, 
     submit_booking, cancel_booking, create_payment_intent, 
     attach_payment_method, payment_success, view_booking_receipt, 
-    user_booking_detail_modal, request_extension, 
+    user_booking_detail_modal, user_declined_booking_modal, request_extension, 
     create_extension_payment_intent, extension_payment_success,
     extension_modal, user_booking_extensions, locate_return,
     get_occupied_dates
@@ -23,6 +23,7 @@ urlpatterns = [
     path('payment/confirmation/', payment_success, name='payment_confirmation'),
     path('receipt/<int:booking_id>/', view_booking_receipt, name='view_receipt'),
     path('booking-detail-modal/<int:booking_id>/', user_booking_detail_modal, name='user_booking_detail_modal'),
+    path('declined-booking-modal/<int:pk>/', user_declined_booking_modal, name='user_declined_booking_modal'),
     
     # Booking Extension endpoints
     path('extension/modal/<int:booking_id>/', extension_modal, name='extension_modal'),
