@@ -158,20 +158,27 @@
         <div class="card bg-base-100 shadow-xl w-full mt-6 border border-base-200 hover:shadow-2xl transition-shadow duration-300">
             <div class="card-body">
                 <h2 class="card-title text-2xl mb-4 flex items-center text-primary">
-                    <i class="fa-solid fa-id-badge mr-2"></i> Upload Valid ID
+                    <i class="fa-solid fa-id-badge mr-2"></i> 
+                    {% if is_verified %}Update Valid ID (Optional){% else %}Upload Valid ID{% endif %}
                 </h2>
+                {% if is_verified %}
+                <div class="alert alert-info mb-4">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>Your stored ID will be used. Upload new files only if you need to update them.</span>
+                </div>
+                {% endif %}
                 <div class="divider my-2"></div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- Front Side -->
                     <div class="form-control">
                         <label class="label font-medium flex items-center">
                             <i class="fa-solid fa-id-card text-secondary mr-2"></i>
-                            <span>Front Side</span>
+                            <span>Front Side{% if is_verified %} (Optional){% endif %}</span>
                         </label>
                         <div class="file-input-wrapper relative">
                             <input type="file" name="valid_id_front" accept="image/*" 
                                 class="file-input file-input-bordered file-input-primary w-full" 
-                                required onChange="previewImage(event, 'front-preview')" />
+                                {% if not is_verified %}required{% endif %} onChange="previewImage(event, 'front-preview')" />
                             <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-0">
                                 <i class="fa-solid fa-upload text-2xl"></i>
                             </div>
@@ -179,9 +186,15 @@
                         
                         <!-- Image Preview -->
                         <div class="relative mt-3 w-full border rounded-lg bg-base-200 overflow-hidden min-h-32 flex items-center justify-center">
-                            <i id="front-placeholder" class="fa-solid fa-image text-3xl text-base-content/30"></i>
-                            <img id="front-preview" 
-                                class="w-full h-auto max-h-60 object-contain hidden" />
+                            {% if is_verified and profile.valid_id_front %}
+                                <img id="front-preview" 
+                                    src="{{ profile.valid_id_front.url }}"
+                                    class="w-full h-auto max-h-60 object-contain" />
+                            {% else %}
+                                <i id="front-placeholder" class="fa-solid fa-image text-3xl text-base-content/30"></i>
+                                <img id="front-preview" 
+                                    class="w-full h-auto max-h-60 object-contain hidden" />
+                            {% endif %}
                         </div>
                     </div>
 
@@ -189,12 +202,12 @@
                     <div class="form-control">
                         <label class="label font-medium flex items-center">
                             <i class="fa-solid fa-id-card-clip text-secondary mr-2"></i>
-                            <span>Back Side</span>
+                            <span>Back Side{% if is_verified %} (Optional){% endif %}</span>
                         </label>
                         <div class="file-input-wrapper relative">
                             <input type="file" name="valid_id_back" accept="image/*" 
                                 class="file-input file-input-bordered file-input-primary w-full" 
-                                required onChange="previewImage(event, 'back-preview')" />
+                                {% if not is_verified %}required{% endif %} onChange="previewImage(event, 'back-preview')" />
                             <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-0">
                                 <i class="fa-solid fa-upload text-2xl"></i>
                             </div>
@@ -202,34 +215,47 @@
                         
                         <!-- Image Preview -->
                         <div class="relative mt-3 w-full border rounded-lg bg-base-200 overflow-hidden min-h-32 flex items-center justify-center">
-                            <i id="back-placeholder" class="fa-solid fa-image text-3xl text-base-content/30"></i>
-                            <img id="back-preview" 
-                                class="w-full h-auto max-h-60 object-contain hidden" />
+                            {% if is_verified and profile.valid_id_back %}
+                                <img id="back-preview" 
+                                    src="{{ profile.valid_id_back.url }}"
+                                    class="w-full h-auto max-h-60 object-contain" />
+                            {% else %}
+                                <i id="back-placeholder" class="fa-solid fa-image text-3xl text-base-content/30"></i>
+                                <img id="back-preview" 
+                                    class="w-full h-auto max-h-60 object-contain hidden" />
+                            {% endif %}
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Upload Driver ID -->
+        <!-- Upload Driver's License (Only if without driver) -->
         {% if not booking_details.with_driver %}
         <div class="card bg-base-100 shadow-xl w-full mt-6 border border-base-200 hover:shadow-2xl transition-shadow duration-300">
             <div class="card-body">
                 <h2 class="card-title text-2xl mb-4 flex items-center text-primary">
-                    <i class="fa-solid fa-id-badge mr-2"></i> Upload Driving License ID
+                    <i class="fa-solid fa-id-badge mr-2"></i> 
+                    {% if is_verified %}Update Driving License (Optional){% else %}Upload Driving License{% endif %}
                 </h2>
+                {% if is_verified %}
+                <div class="alert alert-info mb-4">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>Your stored license will be used. Upload new files only if you need to update them.</span>
+                </div>
+                {% endif %}
                 <div class="divider my-2"></div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- Front Side -->
                     <div class="form-control">
                         <label class="label font-medium flex items-center">
                             <i class="fa-solid fa-id-card text-secondary mr-2"></i>
-                            <span>Front Side</span>
+                            <span>Front Side{% if is_verified %} (Optional){% endif %}</span>
                         </label>
                         <div class="file-input-wrapper relative">
                             <input type="file" name="drivers_license_front" accept="image/*" 
                                 class="file-input file-input-bordered file-input-primary w-full" 
-                                required onChange="previewImage(event, 'license-front-preview')" />
+                                {% if not is_verified %}required{% endif %} onChange="previewImage(event, 'license-front-preview')" />
                             <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-0">
                                 <i class="fa-solid fa-upload text-2xl"></i>
                             </div>
@@ -237,9 +263,15 @@
                         
                         <!-- Image Preview -->
                         <div class="relative mt-3 w-full border rounded-lg bg-base-200 overflow-hidden min-h-32 flex items-center justify-center">
-                            <i id="license-front-placeholder" class="fa-solid fa-image text-3xl text-base-content/30"></i>
-                            <img id="license-front-preview" 
-                                class="w-full h-auto max-h-60 object-contain hidden" />
+                            {% if is_verified and profile.drivers_license_front %}
+                                <img id="license-front-preview" 
+                                    src="{{ profile.drivers_license_front.url }}"
+                                    class="w-full h-auto max-h-60 object-contain" />
+                            {% else %}
+                                <i id="license-front-placeholder" class="fa-solid fa-image text-3xl text-base-content/30"></i>
+                                <img id="license-front-preview" 
+                                    class="w-full h-auto max-h-60 object-contain hidden" />
+                            {% endif %}
                         </div>
                     </div>
 
@@ -247,12 +279,12 @@
                     <div class="form-control">
                         <label class="label font-medium flex items-center">
                             <i class="fa-solid fa-id-card-clip text-secondary mr-2"></i>
-                            <span>Back Side</span>
+                            <span>Back Side{% if is_verified %} (Optional){% endif %}</span>
                         </label>
                         <div class="file-input-wrapper relative">
                             <input type="file" name="drivers_license_back" accept="image/*" 
                                 class="file-input file-input-bordered file-input-primary w-full" 
-                                required onChange="previewImage(event, 'license-back-preview')" />
+                                {% if not is_verified %}required{% endif %} onChange="previewImage(event, 'license-back-preview')" />
                             <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-0">
                                 <i class="fa-solid fa-upload text-2xl"></i>
                             </div>
@@ -260,9 +292,15 @@
                         
                         <!-- Image Preview -->
                         <div class="relative mt-3 w-full border rounded-lg bg-base-200 overflow-hidden min-h-32 flex items-center justify-center">
-                            <i id="license-back-placeholder" class="fa-solid fa-image text-3xl text-base-content/30"></i>
-                            <img id="license-back-preview" 
-                                class="w-full h-auto max-h-60 object-contain hidden" />
+                            {% if is_verified and profile.drivers_license_back %}
+                                <img id="license-back-preview" 
+                                    src="{{ profile.drivers_license_back.url }}"
+                                    class="w-full h-auto max-h-60 object-contain" />
+                            {% else %}
+                                <i id="license-back-placeholder" class="fa-solid fa-image text-3xl text-base-content/30"></i>
+                                <img id="license-back-preview" 
+                                    class="w-full h-auto max-h-60 object-contain hidden" />
+                            {% endif %}
                         </div>
                     </div>
                 </div>
@@ -276,7 +314,11 @@
         <!-- Back and Submit Buttons -->
         <div class="card-actions flex justify-between mt-8 gap-4">
             <button type="button"
+                {% if is_verified %}
+                hx-get="{% url 'booking_step_1' car_id=car.id %}"
+                {% else %}
                 hx-get="{% url 'booking_step_2' %}"
+                {% endif %}
                 hx-target="#booking-form"
                 hx-swap="innerHTML"
                 class="btn btn-outline btn-secondary"
@@ -317,9 +359,12 @@ function previewImage(event, previewId) {
         preview.src = reader.result;
         preview.classList.remove("hidden");
         
-        // Hide placeholder icon
+        // Hide placeholder icon (if it exists)
         const placeholderId = previewId.replace('-preview', '-placeholder');
-        document.getElementById(placeholderId).classList.add('hidden');
+        const placeholder = document.getElementById(placeholderId);
+        if (placeholder) {
+            placeholder.classList.add('hidden');
+        }
     };
     reader.readAsDataURL(input.files[0]);
 }

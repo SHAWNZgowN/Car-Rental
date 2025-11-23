@@ -7,6 +7,11 @@ for assigning CarInstance records to bookings during approval/payment.
 
 from django.db import transaction
 from django.utils import timezone
+from decimal import Decimal
+from datetime import datetime
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def find_available_instance(car, for_update=False):
@@ -147,6 +152,111 @@ def check_driver_availability(car, pickup_date, return_date, exclude_booking_pk=
     if exclude_booking_pk:
         overlapping_driver_bookings = overlapping_driver_bookings.exclude(pk=exclude_booking_pk)
     
+    current_driver_bookings = overlapping_driver_bookings.count()
+    max_drivers = car.max_driver_bookings
+    available_slots = max(0, max_drivers - current_driver_bookings)
+    
+    return available_slots
+
+
+def calculate_booking_costs(car, booking_details):
+    """
+    Calculate all costs associated with a booking.
+    
+    This helper centralizes the price calculation logic to ensure consistency
+    across booking steps and prevent code duplication.
+    
+    Args:
+        car: Car object with pricing information
+        booking_details: Dictionary containing:
+            - pickup_date: Date string in format YYYY-MM-DD
+            - return_date: Date string in format YYYY-MM-DD
+            - with_driver: Boolean indicating if driver is requested
+            - payment_method: Payment method string
+    
+    Returns:
+        dict: Dictionary containing:
+            - number_of_days: Total rental days
+            - weekday_days: Number of weekdays
+            - weekend_days: Number of weekend days
+            - total_price: Base car rental cost
+            - driver_fee: Driver service cost (if applicable)
+            - driver_weekday_rate: Rate for driver on weekdays
+            - driver_weekend_rate: Rate for driver on weekends
+            - convenience_fee: Online payment processing fee
+            - grand_total: Final total cost
+    """
+    pickup_date_str = booking_details.get("pickup_date", "")
+    return_date_str = booking_details.get("return_date", "")
+    with_driver = booking_details.get("with_driver", False)
+    payment_method = booking_details.get("payment_method", "")
+    
+    number_of_days = 0
+    weekday_days = 0
+    weekend_days = 0
+
+    # Calculate days and weekday/weekend split
+    if pickup_date_str and return_date_str:
+        try:
+            pickup_date = datetime.strptime(pickup_date_str, "%Y-%m-%d").date()
+            return_date = datetime.strptime(return_date_str, "%Y-%m-%d").date()
+            
+            if return_date >= pickup_date:
+                number_of_days = (return_date - pickup_date).days
+                for i in range(number_of_days):
+                    current_date = pickup_date + timezone.timedelta(days=i)
+                    if current_date.weekday() >= 5:  # Saturday or Sunday
+                        weekend_days += 1
+                    else:
+                        weekday_days += 1
+            else:
+                number_of_days = 0
+        except ValueError:
+            logger.error("Invalid date format in calculate_booking_costs.")
+            number_of_days = 0
+    
+    # Default to 1 day minimum
+    if number_of_days <= 0:
+        number_of_days = 1
+        try:
+            temp_date = datetime.strptime(pickup_date_str, "%Y-%m-%d").date() if pickup_date_str else timezone.localdate()
+            if temp_date.weekday() >= 5:
+                weekend_days = 1
+            else:
+                weekday_days = 1
+        except ValueError:
+            weekday_days = 1
+
+    # Calculate base rental price
+    price_per_day = car.price
+    total_price = price_per_day * Decimal(number_of_days)
+
+    # Calculate driver fee with weekend/weekday rates
+    driver_fee = Decimal('0.00')
+    driver_weekday_rate = car.driver_price_per_day if car.driver_price_per_day else Decimal('1500.00')
+    driver_weekend_rate = car.driver_weekend_rate if car.driver_weekend_rate else Decimal('2000.00')
+
+    if with_driver:
+        driver_fee = (Decimal(weekday_days) * driver_weekday_rate) + (Decimal(weekend_days) * driver_weekend_rate)
+
+    # Calculate convenience fee (2.6% for online payment)
+    base_for_fee = total_price + driver_fee
+    convenience_fee = (base_for_fee * Decimal('0.026')).quantize(Decimal('0.01')) if payment_method == "online payment" else Decimal('0.00')
+    
+    # Calculate grand total
+    grand_total = total_price + driver_fee + convenience_fee
+
+    return {
+        "number_of_days": number_of_days,
+        "weekday_days": weekday_days,
+        "weekend_days": weekend_days,
+        "total_price": total_price,
+        "driver_fee": driver_fee,
+        "driver_weekday_rate": driver_weekday_rate,
+        "driver_weekend_rate": driver_weekend_rate,
+        "convenience_fee": convenience_fee,
+        "grand_total": grand_total,
+    }
     booked_drivers = overlapping_driver_bookings.count()
     available_drivers = car.max_driver_bookings - booked_drivers
     

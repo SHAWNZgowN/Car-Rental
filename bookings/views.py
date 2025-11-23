@@ -27,7 +27,7 @@ from admin_panel.models import Notification
 from django.urls import reverse
 
 logger = logging.getLogger(__name__) # Optional
-from .helpers import find_available_instance
+from .helpers import find_available_instance, calculate_booking_costs
 
 def format_time_24_hour(time_str_12hr):
     if not time_str_12hr:
@@ -283,11 +283,64 @@ def booking_step_1(request, car_id):
             }
             request.session.modified = True
 
-            # Load step 2 partial via HTMX response
-            return render(request, "bookings/partials/booking_step_2.html", {
-                 'session_info': request.session.get('personal_info', {}),
-                 'car': car
-            })
+            # --- Check if user is verified ---
+            user_profile = request.user.profile
+            is_verified = user_profile.status == Profile.Status.VERIFIED
+
+            if is_verified:
+                # --- VERIFIED USER: Skip Step 2, go directly to Summary ---
+                # Populate personal info from profile
+                request.session["personal_info"] = {
+                    "first_name": request.user.first_name or "",
+                    "last_name": request.user.last_name or "",
+                    "fb_username": user_profile.fb_username or "",
+                    "phone": user_profile.phone or "",
+                }
+                request.session.modified = True
+
+                # Calculate costs using helper
+                costs = calculate_booking_costs(car, request.session["booking_details"])
+                
+                # Update session with calculated costs
+                booking_details = request.session["booking_details"]
+                booking_details.update({
+                    "number_of_days": costs["number_of_days"],
+                    "convenience_fee": float(costs["convenience_fee"]),
+                    "grand_total": float(costs["grand_total"]),
+                    "driver_fee": float(costs["driver_fee"]),
+                    "weekday_days": costs["weekday_days"],
+                    "weekend_days": costs["weekend_days"],
+                    "driver_weekday_rate": float(costs["driver_weekday_rate"]),
+                    "driver_weekend_rate": float(costs["driver_weekend_rate"]),
+                })
+                request.session["booking_details"] = booking_details
+                request.session.modified = True
+
+                # Render summary directly with verified flag
+                summary_context = {
+                    "car": car,
+                    "booking_details": booking_details,
+                    "personal_info": request.session["personal_info"],
+                    "number_of_days": costs["number_of_days"],
+                    "total_price": costs["total_price"],
+                    "driver_fee": costs["driver_fee"],
+                    "convenience_fee": costs["convenience_fee"],
+                    "grand_total": costs["grand_total"],
+                    "with_driver": with_driver,
+                    "weekday_days": costs["weekday_days"],
+                    "weekend_days": costs["weekend_days"],
+                    "driver_weekday_rate": costs["driver_weekday_rate"],
+                    "driver_weekend_rate": costs["driver_weekend_rate"],
+                    "is_verified": True,
+                    "profile": user_profile,
+                }
+                return render(request, "bookings/partials/booking_summary.html", summary_context)
+            else:
+                # --- UNVERIFIED USER: Load Step 2 ---
+                return render(request, "bookings/partials/booking_step_2.html", {
+                    'session_info': request.session.get('personal_info', {}),
+                    'car': car
+                })
 
     # --- GET Request Logic (Remains the same) ---
     if 'session_details' in context and context['session_details']:
@@ -345,75 +398,23 @@ def booking_step_2(request):
         request.session.modified = True
 
         # Trigger the booking_summary logic via HTMX response
-        # We call the booking_summary view logic directly here to get context
-        # Or alternatively, redirect to a dedicated summary URL if not using HTMX fully
-        # For HTMX swap, we render the summary partial
         booking_details = request.session.get("booking_details", {})
         personal_info = request.session.get("personal_info", {})
 
-        # --- Recalculate summary details with accurate logic ---
-        pickup_date_str = booking_details.get("pickup_date", "")
-        return_date_str = booking_details.get("return_date", "")
+        # --- Calculate costs using helper function ---
+        costs = calculate_booking_costs(car, booking_details)
         
-        number_of_days = 0
-        weekday_days = 0
-        weekend_days = 0
-
-        if pickup_date_str and return_date_str:
-            try:
-                pickup_date = datetime.strptime(pickup_date_str, "%Y-%m-%d").date()
-                return_date = datetime.strptime(return_date_str, "%Y-%m-%d").date()
-                
-                if return_date >= pickup_date:
-                    number_of_days = (return_date - pickup_date).days
-                    for i in range(number_of_days):
-                        current_date = pickup_date + timezone.timedelta(days=i)
-                        if current_date.weekday() >= 5:  # Saturday or Sunday
-                            weekend_days += 1
-                        else:
-                            weekday_days += 1
-                else:
-                    number_of_days = 0
-            except ValueError:
-                logger.error("Invalid date format in session during step 2 -> summary.")
-                number_of_days = 0
-        
-        if number_of_days <= 0:
-            number_of_days = 1
-            temp_date = datetime.strptime(pickup_date_str, "%Y-%m-%d").date() if pickup_date_str else timezone.localdate()
-            if temp_date.weekday() >= 5:
-                weekend_days = 1
-            else:
-                weekday_days = 1
-
-        # Use reliable car object from DB, not session dict
-        price_per_day = car.price
-        total_price = price_per_day * Decimal(number_of_days)
-
-        # Calculate driver fee with weekend/weekday rates
-        with_driver = booking_details.get("with_driver", False)
-        driver_fee = Decimal('0.00')
-        driver_weekday_rate = car.driver_price_per_day if car.driver_price_per_day else Decimal('1500.00')
-        driver_weekend_rate = car.driver_weekend_rate if car.driver_weekend_rate else Decimal('2000.00')
-
-        if with_driver:
-            driver_fee = (Decimal(weekday_days) * driver_weekday_rate) + (Decimal(weekend_days) * driver_weekend_rate)
-
-        # Calculate convenience fee and grand total
-        base_for_fee = total_price + driver_fee
-        convenience_fee = (base_for_fee * Decimal('0.026')).quantize(Decimal('0.01')) if booking_details.get("payment_method") == "online payment" else Decimal('0.00')
-        grand_total = total_price + driver_fee + convenience_fee
-
         # Store detailed breakdown in session
-        booking_details["number_of_days"] = number_of_days
-        booking_details["convenience_fee"] = float(convenience_fee)
-        booking_details["grand_total"] = float(grand_total)
-        booking_details["driver_fee"] = float(driver_fee)
-        booking_details["weekday_days"] = weekday_days
-        booking_details["weekend_days"] = weekend_days
-        booking_details["driver_weekday_rate"] = float(driver_weekday_rate)
-        booking_details["driver_weekend_rate"] = float(driver_weekend_rate)
-        
+        booking_details.update({
+            "number_of_days": costs["number_of_days"],
+            "convenience_fee": float(costs["convenience_fee"]),
+            "grand_total": float(costs["grand_total"]),
+            "driver_fee": float(costs["driver_fee"]),
+            "weekday_days": costs["weekday_days"],
+            "weekend_days": costs["weekend_days"],
+            "driver_weekday_rate": float(costs["driver_weekday_rate"]),
+            "driver_weekend_rate": float(costs["driver_weekend_rate"]),
+        })
         request.session["booking_details"] = booking_details
         request.session.modified = True
 
@@ -421,16 +422,17 @@ def booking_step_2(request):
             "car": car,
             "booking_details": booking_details,
             "personal_info": personal_info,
-            "number_of_days": number_of_days,
-            "total_price": total_price,
-            "driver_fee": driver_fee,
-            "convenience_fee": convenience_fee,
-            "grand_total": grand_total,
-            "with_driver": with_driver,
-            "weekday_days": weekday_days,
-            "weekend_days": weekend_days,
-            "driver_weekday_rate": driver_weekday_rate,
-            "driver_weekend_rate": driver_weekend_rate,
+            "number_of_days": costs["number_of_days"],
+            "total_price": costs["total_price"],
+            "driver_fee": costs["driver_fee"],
+            "convenience_fee": costs["convenience_fee"],
+            "grand_total": costs["grand_total"],
+            "with_driver": booking_details.get("with_driver", False),
+            "weekday_days": costs["weekday_days"],
+            "weekend_days": costs["weekend_days"],
+            "driver_weekday_rate": costs["driver_weekday_rate"],
+            "driver_weekend_rate": costs["driver_weekend_rate"],
+            "is_verified": False,
         }
         return render(request, "bookings/partials/booking_summary.html", summary_context)
 
@@ -568,13 +570,18 @@ def submit_booking(request, car_id):
                 # --- End User Update ---
 
                 # --- Update Profile (from session & FILES) ---
+                # For verified users: Update if new file uploaded, keep existing if not
+                # For unverified users: Same behavior (update if present)
                 profile.fb_username = personal_info.get('fb_username')
                 profile.phone = personal_info.get('phone')
+                
+                # Valid ID - Update only if new file provided
                 if 'valid_id_front' in request.FILES:
                     profile.valid_id_front = request.FILES['valid_id_front']
                 if 'valid_id_back' in request.FILES:
                     profile.valid_id_back = request.FILES['valid_id_back']
                 
+                # Driver's License - Update only if new file provided (and not with_driver)
                 if not with_driver:
                     if 'drivers_license_front' in request.FILES:
                         profile.drivers_license_front = request.FILES['drivers_license_front']
