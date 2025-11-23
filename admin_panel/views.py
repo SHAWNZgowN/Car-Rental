@@ -90,7 +90,7 @@ def adminReport(request):
         status__in=['paid', 'completed']
     ).aggregate(total=Sum('grand_total'))['total'] or 0
 
-    total_bookings = Booking.objects.filter(status="Pending").count()
+    total_bookings = Booking.objects.filter(status=Booking.Status.PENDING).count()
 
     # Report table bookings - optimized with select_related
     bookings = Booking.objects.select_related("user", "car", "car_instance").order_by("-created_at")
@@ -108,68 +108,175 @@ def _payment_status_safe(b):
     p = getattr(b, "payment", None)
     return getattr(p, "status", "")
 
-@login_required  # (Optional) add your StaffRole guard here if needed
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
 def export_bookings_xlsx(request):
     """
-    Export bookings to Excel with comprehensive information including assigned vehicle.
-    Optimized with select_related to reduce database queries.
+    Export bookings to Excel with professional formatting.
+    Matches the Reports Table structure and respects active filters.
     """
-    qs = (
-        Booking.objects
-        .select_related("user", "car", "car_instance")
-        .order_by("-created_at")
-    )
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from django.db.models import Sum
+    
+    # Apply same filters as reports_panel
+    status_filter = request.GET.get('status', 'all')
+    date_range = request.GET.get('date_range', 'all')
+    service_type = request.GET.get('service_type', 'all')
+    car_category = request.GET.get('car_category', 'all')
+    has_penalty = request.GET.get('has_penalty', 'all')
+    search_query = request.GET.get('search', '').strip()
+    
+    # Build queryset with same filters
+    qs = Booking.objects.select_related(
+        "user", "user__profile", "car", "car_instance", "payment"
+    ).prefetch_related('penalties').annotate(
+        penalty_total=Sum('penalties__amount')
+    ).order_by("-created_at")
+    
+    # Apply status filter
+    # When 'all' is selected for export, include only Paid, Completed, and Penalty
+    if status_filter == 'all':
+        qs = qs.filter(status__in=[
+            Booking.Status.PAID,
+            Booking.Status.COMPLETED,
+            Booking.Status.PENALTY,
+        ])
+    else:
+        if status_filter == 'completed':
+            qs = qs.filter(status=Booking.Status.COMPLETED)
+        elif status_filter == 'paid':
+            qs = qs.filter(status=Booking.Status.PAID)
+        elif status_filter == 'penalty':
+            qs = qs.filter(status=Booking.Status.PENALTY)
+    
+    # Apply date range filter
+    now = timezone.now()
+    if date_range == 'today':
+        qs = qs.filter(created_at__date=now.date())
+    elif date_range == 'week':
+        from datetime import timedelta
+        week_start = now - timedelta(days=now.weekday())
+        qs = qs.filter(created_at__gte=week_start)
+    elif date_range == 'month':
+        qs = qs.filter(created_at__year=now.year, created_at__month=now.month)
+    elif date_range == 'year':
+        qs = qs.filter(created_at__year=now.year)
+    
+    # Apply service type filter
+    if service_type == 'self_drive':
+        qs = qs.filter(with_driver=False)
+    elif service_type == 'with_driver':
+        qs = qs.filter(with_driver=True)
+    
+    # Apply car category filter
+    if car_category != 'all':
+        qs = qs.filter(car__category=car_category)
+    
+    # Apply penalty filter
+    if has_penalty == 'yes':
+        qs = qs.filter(penalties__isnull=False).distinct()
+    elif has_penalty == 'no':
+        qs = qs.filter(penalties__isnull=True)
+    
+    # Apply search filter
+    if search_query:
+        qs = qs.filter(
+            Q(id__icontains=search_query) |
+            Q(user__first_name__icontains=search_query) |
+            Q(user__last_name__icontains=search_query) |
+            Q(user__username__icontains=search_query) |
+            Q(car__name__icontains=search_query)
+        )
 
     wb = Workbook()
     ws = wb.active
-    ws.title = "Bookings"
+    ws.title = "Booking Reports"
 
+    # Updated headers matching the new table structure
     headers = [
-        "Booking ID", "Customer", "Car Type", "Assigned Vehicle",
-        "Pickup", "Return", "Days",
-        "Payment Method", "Daily Rate",
-        "Total Price", "Convenience Fee", "Grand Total",
-        "Booking Status", "Payment Status", "Created At"
+        "Customer", "Car", "Grand Total", "Penalty", 
+        "Status", "Created At"
     ]
     ws.append(headers)
 
-    for b in qs:
-        # Get assigned vehicle plate or "Not Assigned"
-        assigned_vehicle = b.car_instance.plate_number if b.car_instance else "Not Assigned"
+    # Professional header styling
+    header_fill = PatternFill(start_color="1E40AF", end_color="1E40AF", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True, size=11)
+    border = Border(
+        left=Side(style='thin', color='D1D5DB'),
+        right=Side(style='thin', color='D1D5DB'),
+        top=Side(style='thin', color='D1D5DB'),
+        bottom=Side(style='thin', color='D1D5DB')
+    )
+    
+    for cell in ws[1]:
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal='center', vertical='center')
+        cell.border = border
+    
+    # Freeze header row
+    ws.freeze_panes = 'A2'
+    
+    # Add data rows
+    for idx, b in enumerate(qs, start=2):
+        # Get customer full name
+        customer_name = b.user.get_full_name() or b.user.username
+        
+        # Get penalty amount
+        penalty_amt = float(b.penalty_total) if b.penalty_total else 0.00
         
         ws.append([
-            b.id,
-            b.user.username,
+            customer_name,
             b.car.name,
-            assigned_vehicle,
-            f"{b.pickup_date} {b.pickup_time}",
-            f"{b.return_date} {b.return_time}",
-            b.number_of_days,
-            b.payment_method,
-            float(b.daily_rate),
-            float(b.total_price),
-            float(b.convenience_fee),
             float(b.grand_total),
-            b.status,
-            _payment_status_safe(b),
+            penalty_amt,
+            b.get_status_display(),
             b.created_at.strftime("%Y-%m-%d %H:%M"),
         ])
+        
+        # Alternating row colors for readability
+        if idx % 2 == 0:
+            row_fill = PatternFill(start_color="F9FAFB", end_color="F9FAFB", fill_type="solid")
+        else:
+            row_fill = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
+        
+        for cell in ws[idx]:
+            cell.fill = row_fill
+            cell.border = border
+            cell.alignment = Alignment(vertical='center')
 
-    # Format currency columns (9..12 = Daily Rate..Grand Total)
-    for row in ws.iter_rows(min_row=2, min_col=9, max_col=12):
+    # Format currency columns (Grand Total = column 3, Penalty = column 4)
+    for row in ws.iter_rows(min_row=2, min_col=3, max_col=4):
         for cell in row:
-            cell.number_format = '#,##0.00'  # or '[$-en-PH]₱ #,##0.00'
+            cell.number_format = '₱#,##0.00'
+            cell.alignment = Alignment(horizontal='right', vertical='center')
+    
+    # Format date column
+    for row in ws.iter_rows(min_row=2, min_col=6, max_col=6):
+        for cell in row:
+            cell.alignment = Alignment(horizontal='center', vertical='center')
 
-    # Auto column widths
-    for column_cells in ws.columns:
-        length = max(len(str(c.value)) if c.value is not None else 0 for c in column_cells)
-        ws.column_dimensions[get_column_letter(column_cells[0].column)].width = min(length + 2, 40)
+    # Auto-adjust column widths
+    column_widths = {
+        'A': 25,  # Customer
+        'B': 30,  # Car
+        'C': 15,  # Grand Total
+        'D': 15,  # Penalty
+        'E': 12,  # Status
+        'F': 20,  # Created At
+    }
+    for col, width in column_widths.items():
+        ws.column_dimensions[col].width = width
+    
+    # Enable auto-filter
+    ws.auto_filter.ref = ws.dimensions
 
     # Stream to response
     bio = BytesIO()
     wb.save(bio)
     bio.seek(0)
-    filename = f"admin_reports_{date.today().isoformat()}.xlsx"
+    filename = f"booking_reports_{date.today().isoformat()}.xlsx"
     resp = HttpResponse(
         bio.getvalue(),
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -211,8 +318,153 @@ def revenue_panel(request):
     return render(request, "admin_panel/partials/_revenue_panel.html")
 
 def reports_panel(request):
-    bookings = Booking.objects.all()
-    return render(request, "admin_panel/partials/_reports_panel.html", {"bookings": bookings})
+    """
+    Enhanced reports panel with filtering, search, and pagination.
+    """
+    from datetime import datetime, timedelta
+    from django.db.models import Q, Sum
+    
+    # Get filter parameters
+    status_filter = request.GET.get('status', 'all')
+    date_range = request.GET.get('date_range', 'all')
+    service_type = request.GET.get('service_type', 'all')
+    car_category = request.GET.get('car_category', 'all')
+    has_penalty = request.GET.get('has_penalty', 'all')
+    search_query = request.GET.get('search', '').strip()
+    
+    # Start with base queryset - optimize with select_related and prefetch_related
+    bookings = Booking.objects.select_related(
+        'user', 'user__profile', 'car', 'payment'
+    ).prefetch_related('penalties').annotate(
+        penalty_total=Sum('penalties__amount')
+    ).order_by('-created_at')
+    
+    # Apply status filter
+    # When 'all' is selected, show only Paid, Completed, and Penalty statuses
+    if status_filter == 'all':
+        bookings = bookings.filter(status__in=[
+            Booking.Status.PAID,
+            Booking.Status.COMPLETED,
+            Booking.Status.PENALTY,
+        ])
+    else:
+        if status_filter == 'completed':
+            bookings = bookings.filter(status=Booking.Status.COMPLETED)
+        elif status_filter == 'paid':
+            bookings = bookings.filter(status=Booking.Status.PAID)
+        elif status_filter == 'penalty':
+            bookings = bookings.filter(status=Booking.Status.PENALTY)
+    
+    # Apply date range filter
+    now = timezone.now()
+    if date_range == 'today':
+        bookings = bookings.filter(created_at__date=now.date())
+    elif date_range == 'week':
+        week_start = now - timedelta(days=now.weekday())
+        bookings = bookings.filter(created_at__gte=week_start)
+    elif date_range == 'month':
+        bookings = bookings.filter(created_at__year=now.year, created_at__month=now.month)
+    elif date_range == 'year':
+        bookings = bookings.filter(created_at__year=now.year)
+    
+    # Apply service type filter
+    if service_type == 'self_drive':
+        bookings = bookings.filter(with_driver=False)
+    elif service_type == 'with_driver':
+        bookings = bookings.filter(with_driver=True)
+    
+    # Apply car category filter
+    if car_category != 'all':
+        bookings = bookings.filter(car__category=car_category)
+    
+    # Apply penalty filter
+    if has_penalty == 'yes':
+        bookings = bookings.filter(penalties__isnull=False).distinct()
+    elif has_penalty == 'no':
+        bookings = bookings.filter(penalties__isnull=True)
+    
+    # Apply search filter
+    if search_query:
+        bookings = bookings.filter(
+            Q(id__icontains=search_query) |
+            Q(user__first_name__icontains=search_query) |
+            Q(user__last_name__icontains=search_query) |
+            Q(user__username__icontains=search_query) |
+            Q(car__name__icontains=search_query)
+        )
+    
+    # Pagination
+    paginator = Paginator(bookings, 20)  # 20 items per page
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+    
+    # Get car categories for filter dropdown
+    from rentals.models import Car
+    car_categories = Car.Category.choices
+    
+    context = {
+        'bookings': page_obj,
+        'page_obj': page_obj,
+        'car_categories': car_categories,
+        'filters': {
+            'status': status_filter,
+            'date_range': date_range,
+            'service_type': service_type,
+            'car_category': car_category,
+            'has_penalty': has_penalty,
+            'search': search_query,
+        }
+    }
+    return render(request, "admin_panel/partials/_reports_panel.html", context)
+
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def booking_receipt_modal(request, pk):
+    """
+    Display booking receipt in modal for the Reports Table.
+    """
+    booking = get_object_or_404(
+        Booking.objects.select_related(
+            'user', 
+            'user__profile',
+            'car',
+            'car_instance',
+            'pickup_location',
+            'payment'
+        ).prefetch_related('penalties', 'extensions'), 
+        pk=pk
+    )
+    
+    # Calculate extension costs
+    total_extension_cost = Decimal('0.00')
+    if booking.extensions.exists():
+        for extension in booking.extensions.filter(status='paid'):
+            total_extension_cost += extension.total
+    
+    # Calculate driver fee breakdown for display
+    weekday_days = 0
+    weekend_days = 0
+    if booking.with_driver and booking.pickup_date and booking.return_date:
+        for i in range(booking.number_of_days):
+            current_date = booking.pickup_date + timedelta(days=i)
+            if current_date.weekday() >= 5:  # Saturday or Sunday
+                weekend_days += 1
+            else:
+                weekday_days += 1
+    
+    driver_weekday_rate = booking.car.driver_price_per_day if booking.car.driver_price_per_day else Decimal('1500.00')
+    driver_weekend_rate = booking.car.driver_weekend_rate if booking.car.driver_weekend_rate else Decimal('2000.00')
+    
+    context = {
+        'booking': booking,
+        'payment': booking.payment if hasattr(booking, 'payment') else None,
+        'total_extension_cost': total_extension_cost,
+        'weekday_days': weekday_days,
+        'weekend_days': weekend_days,
+        'driver_weekday_rate': driver_weekday_rate,
+        'driver_weekend_rate': driver_weekend_rate,
+    }
+    return render(request, 'admin_panel/partials/_booking_receipt_modal.html', context)
 
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')
@@ -431,7 +683,8 @@ def booking_list_partial(request, tab):
     today = date.today()
 
     if tab == 'bookings':
-        # --- 1. Define Available Filters (No Change) ---
+        # --- 1. Define Available Filters ---
+        from users.models import Profile
         context['available_filters'] = {
             'status': [
                 (Booking.Status.PENDING, 'Pending'),
@@ -444,8 +697,14 @@ def booking_list_partial(request, tab):
                 ('week', 'Created This Week'),
                 ('month', 'Created This Month'),
             ],
-            'car_category': Car.Category.choices,
-            'payment_method': Booking.PaymentMethod.choices,
+            'profile_status': [
+                (Profile.Status.VERIFIED, 'Verified'),
+                (Profile.Status.UNVERIFIED, 'Unverified'),
+            ],
+            'service_type': [
+                ('with_driver', 'With Driver'),
+                ('self_drive', 'Self-Drive'),
+            ],
         }
         
         # --- 2. Get Selected Filters OR Set Defaults ---
@@ -455,12 +714,11 @@ def booking_list_partial(request, tab):
         # If it's the initial load, the default is your specified value.
         default_status = Booking.Status.PENDING if not is_filtering else None
         default_date_range = 'month' if not is_filtering else None
-        default_payment_method = Booking.PaymentMethod.ONLINE_PAYMENT if not is_filtering else None
 
         selected_status = request.GET.get('status', default_status)
         selected_date_range = request.GET.get('date_range', default_date_range)
-        selected_car_category = request.GET.get('car_category')
-        selected_payment_method = request.GET.get('payment_method', default_payment_method)
+        selected_profile_status = request.GET.get('profile_status')
+        selected_service_type = request.GET.get('service_type')
         search_query = request.GET.get('search', '')
 
         # --- 3. Apply Filters to the Queryset ---
@@ -476,15 +734,20 @@ def booking_list_partial(request, tab):
             elif selected_date_range == 'month':
                 queryset = queryset.filter(created_at__year=today.year, created_at__month=today.month)
         
-        if selected_car_category:
-            queryset = queryset.filter(car__category=selected_car_category)
+        if selected_profile_status:
+            queryset = queryset.filter(user__profile__status=selected_profile_status)
         
-        if selected_payment_method:
-            queryset = queryset.filter(payment_method=selected_payment_method)
+        if selected_service_type:
+            if selected_service_type == 'with_driver':
+                queryset = queryset.filter(with_driver=True)
+            elif selected_service_type == 'self_drive':
+                queryset = queryset.filter(with_driver=False)
         
         if search_query:
             queryset = queryset.filter(
                 Q(user__username__icontains=search_query) |
+                Q(user__first_name__icontains=search_query) |
+                Q(user__last_name__icontains=search_query) |
                 Q(car__name__icontains=search_query) |
                 Q(id__icontains=search_query)
             )
@@ -493,80 +756,270 @@ def booking_list_partial(request, tab):
         context['selected_filters'] = {
             'status': selected_status,
             'date_range': selected_date_range,
-            'car_category': selected_car_category,
-            'payment_method': selected_payment_method,
+            'profile_status': selected_profile_status,
+            'service_type': selected_service_type,
             'search': search_query,
         }
 
     elif tab == 'pickups':
+        from users.models import Profile
         # Show bookings that are paid and have an assigned instance with BOOKED status
         queryset = queryset.filter(
             status=Booking.Status.PAID,
             car_instance__isnull=False,  # Must have an assigned vehicle
             car_instance__status=CarInstance.Status.BOOKED  # Vehicle status is BOOKED
         )
-
-        paginator = Paginator(queryset.order_by('-pickup_date', '-pickup_time'), 10)
-        page_number = request.GET.get('page')
-        page_obj = paginator.get_page(page_number)
-
-        context = {
-            'bookings': page_obj,
-            'current_tab': 'pickups',
+        
+        # Define available filters for pickups tab
+        context['available_filters'] = {
+            'date_range': [
+                ('today', 'Today'),
+                ('week', 'This Week'),
+                ('month', 'This Month'),
+            ],
+            'profile_status': [
+                (Profile.Status.VERIFIED, 'Verified'),
+                (Profile.Status.UNVERIFIED, 'Unverified'),
+            ],
+            'service_type': [
+                ('with_driver', 'With Driver'),
+                ('self_drive', 'Self-Drive'),
+            ],
+        }
+        
+        # Apply filters
+        selected_date_range = request.GET.get('date_range')
+        selected_profile_status = request.GET.get('profile_status')
+        selected_service_type = request.GET.get('service_type')
+        search_query = request.GET.get('search', '')
+        
+        if selected_date_range:
+            if selected_date_range == 'today':
+                queryset = queryset.filter(pickup_date=today)
+            elif selected_date_range == 'week':
+                start_of_week = today - timedelta(days=today.weekday())
+                end_of_week = start_of_week + timedelta(days=6)
+                queryset = queryset.filter(pickup_date__gte=start_of_week, pickup_date__lte=end_of_week)
+            elif selected_date_range == 'month':
+                queryset = queryset.filter(pickup_date__year=today.year, pickup_date__month=today.month)
+        
+        if selected_profile_status:
+            queryset = queryset.filter(user__profile__status=selected_profile_status)
+        
+        if selected_service_type:
+            if selected_service_type == 'with_driver':
+                queryset = queryset.filter(with_driver=True)
+            elif selected_service_type == 'self_drive':
+                queryset = queryset.filter(with_driver=False)
+        
+        if search_query:
+            queryset = queryset.filter(
+                Q(user__username__icontains=search_query) |
+                Q(user__first_name__icontains=search_query) |
+                Q(user__last_name__icontains=search_query) |
+                Q(car__name__icontains=search_query) |
+                Q(id__icontains=search_query)
+            )
+        
+        context['selected_filters'] = {
+            'date_range': selected_date_range,
+            'profile_status': selected_profile_status,
+            'service_type': selected_service_type,
+            'search': search_query,
         }
 
-        return render(request, 'admin_panel/partials/_booking_card_list.html', context)
-
     elif tab == 'returns':
+        from users.models import Profile
         # Show bookings that are paid and have an assigned instance with IN_USE status
         queryset = queryset.filter(
             status=Booking.Status.PAID,
             car_instance__isnull=False,  # Must have an assigned vehicle
             car_instance__status=CarInstance.Status.IN_USE  # Vehicle is currently in use
         )
-
-        paginator = Paginator(queryset.order_by('-return_date', '-return_time'), 10)
-        page_number = request.GET.get('page')
-        page_obj = paginator.get_page(page_number)
-
-        context = {
-            'bookings': page_obj,
-            'current_tab': 'returns',
+        
+        # Define available filters for returns tab
+        context['available_filters'] = {
+            'date_range': [
+                ('today', 'Today'),
+                ('week', 'This Week'),
+                ('month', 'This Month'),
+            ],
+            'profile_status': [
+                (Profile.Status.VERIFIED, 'Verified'),
+                (Profile.Status.UNVERIFIED, 'Unverified'),
+            ],
+            'service_type': [
+                ('with_driver', 'With Driver'),
+                ('self_drive', 'Self-Drive'),
+            ],
+        }
+        
+        # Apply filters
+        selected_date_range = request.GET.get('date_range')
+        selected_profile_status = request.GET.get('profile_status')
+        selected_service_type = request.GET.get('service_type')
+        search_query = request.GET.get('search', '')
+        
+        if selected_date_range:
+            if selected_date_range == 'today':
+                queryset = queryset.filter(return_date=today)
+            elif selected_date_range == 'week':
+                start_of_week = today - timedelta(days=today.weekday())
+                end_of_week = start_of_week + timedelta(days=6)
+                queryset = queryset.filter(return_date__gte=start_of_week, return_date__lte=end_of_week)
+            elif selected_date_range == 'month':
+                queryset = queryset.filter(return_date__year=today.year, return_date__month=today.month)
+        
+        if selected_profile_status:
+            queryset = queryset.filter(user__profile__status=selected_profile_status)
+        
+        if selected_service_type:
+            if selected_service_type == 'with_driver':
+                queryset = queryset.filter(with_driver=True)
+            elif selected_service_type == 'self_drive':
+                queryset = queryset.filter(with_driver=False)
+        
+        if search_query:
+            queryset = queryset.filter(
+                Q(user__username__icontains=search_query) |
+                Q(user__first_name__icontains=search_query) |
+                Q(user__last_name__icontains=search_query) |
+                Q(car__name__icontains=search_query) |
+                Q(id__icontains=search_query)
+            )
+        
+        context['selected_filters'] = {
+            'date_range': selected_date_range,
+            'profile_status': selected_profile_status,
+            'service_type': selected_service_type,
+            'search': search_query,
         }
 
-        return render(request, 'admin_panel/partials/_booking_card_list.html', context)
-
     elif tab == 'completed':
+        from users.models import Profile
         queryset = queryset.filter(
             status=Booking.Status.COMPLETED
         )
         
-        paginator = Paginator(queryset.order_by('-created_at'), 10)
-        page_number = request.GET.get('page')
-        page_obj = paginator.get_page(page_number)
-        
-        context = {
-            'bookings': page_obj,
-            'current_tab': 'completed',
+        # Define available filters for completed tab
+        context['available_filters'] = {
+            'date_range': [
+                ('today', 'Today'),
+                ('week', 'This Week'),
+                ('month', 'This Month'),
+            ],
+            'profile_status': [
+                (Profile.Status.VERIFIED, 'Verified'),
+                (Profile.Status.UNVERIFIED, 'Unverified'),
+            ],
+            'service_type': [
+                ('with_driver', 'With Driver'),
+                ('self_drive', 'Self-Drive'),
+            ],
         }
-    
-        return render(request, 'admin_panel/partials/_booking_card_list.html', context)
+        
+        # Apply filters
+        selected_date_range = request.GET.get('date_range')
+        selected_profile_status = request.GET.get('profile_status')
+        selected_service_type = request.GET.get('service_type')
+        search_query = request.GET.get('search', '')
+        
+        if selected_date_range:
+            if selected_date_range == 'today':
+                queryset = queryset.filter(created_at__date=today)
+            elif selected_date_range == 'week':
+                start_of_week = today - timedelta(days=today.weekday())
+                queryset = queryset.filter(created_at__date__gte=start_of_week)
+            elif selected_date_range == 'month':
+                queryset = queryset.filter(created_at__year=today.year, created_at__month=today.month)
+        
+        if selected_profile_status:
+            queryset = queryset.filter(user__profile__status=selected_profile_status)
+        
+        if selected_service_type:
+            if selected_service_type == 'with_driver':
+                queryset = queryset.filter(with_driver=True)
+            elif selected_service_type == 'self_drive':
+                queryset = queryset.filter(with_driver=False)
+        
+        if search_query:
+            queryset = queryset.filter(
+                Q(user__username__icontains=search_query) |
+                Q(user__first_name__icontains=search_query) |
+                Q(user__last_name__icontains=search_query) |
+                Q(car__name__icontains=search_query) |
+                Q(id__icontains=search_query)
+            )
+        
+        context['selected_filters'] = {
+            'date_range': selected_date_range,
+            'profile_status': selected_profile_status,
+            'service_type': selected_service_type,
+            'search': search_query,
+        }
 
     elif tab == 'penalty':
+        from users.models import Profile
         queryset = queryset.filter(
             status=Booking.Status.PENALTY
         ).prefetch_related('penalties')
-
-        paginator = Paginator(queryset.order_by('-updated_at'), 10)
-        page_number = request.GET.get('page')
-        page_obj = paginator.get_page(page_number)
         
-        context = {
-            'bookings': page_obj,
-            'current_tab': 'penalty',
+        # Define available filters for penalty tab
+        context['available_filters'] = {
+            'date_range': [
+                ('today', 'Today'),
+                ('week', 'This Week'),
+                ('month', 'This Month'),
+            ],
+            'profile_status': [
+                (Profile.Status.VERIFIED, 'Verified'),
+                (Profile.Status.UNVERIFIED, 'Unverified'),
+            ],
+            'service_type': [
+                ('with_driver', 'With Driver'),
+                ('self_drive', 'Self-Drive'),
+            ],
         }
-    
-        return render(request, 'admin_panel/partials/_booking_card_list.html', context)
+        
+        # Apply filters
+        selected_date_range = request.GET.get('date_range')
+        selected_profile_status = request.GET.get('profile_status')
+        selected_service_type = request.GET.get('service_type')
+        search_query = request.GET.get('search', '')
+        
+        if selected_date_range:
+            if selected_date_range == 'today':
+                queryset = queryset.filter(updated_at__date=today)
+            elif selected_date_range == 'week':
+                start_of_week = today - timedelta(days=today.weekday())
+                queryset = queryset.filter(updated_at__date__gte=start_of_week)
+            elif selected_date_range == 'month':
+                queryset = queryset.filter(updated_at__year=today.year, updated_at__month=today.month)
+        
+        if selected_profile_status:
+            queryset = queryset.filter(user__profile__status=selected_profile_status)
+        
+        if selected_service_type:
+            if selected_service_type == 'with_driver':
+                queryset = queryset.filter(with_driver=True)
+            elif selected_service_type == 'self_drive':
+                queryset = queryset.filter(with_driver=False)
+        
+        if search_query:
+            queryset = queryset.filter(
+                Q(user__username__icontains=search_query) |
+                Q(user__first_name__icontains=search_query) |
+                Q(user__last_name__icontains=search_query) |
+                Q(car__name__icontains=search_query) |
+                Q(id__icontains=search_query)
+            )
+        
+        context['selected_filters'] = {
+            'date_range': selected_date_range,
+            'profile_status': selected_profile_status,
+            'service_type': selected_service_type,
+            'search': search_query,
+        }
 
     elif tab == 'accounts':
         # Accounts tab doesn't need pagination for now, so we handle it separately
@@ -574,29 +1027,34 @@ def booking_list_partial(request, tab):
         return render(request, 'admin_panel/partials/_booking_accounts_tab.html', {'users': users})
 
     # =======================================================
-    # === 5. ADD PAGINATION LOGIC (NEW SECTION) =============
+    # === 5. ADD PAGINATION LOGIC =============
     # =======================================================
-    paginator = Paginator(queryset.order_by('-created_at'), 10) # Paginate by 10 items
+    # Determine ordering based on tab
+    if tab == 'pickups':
+        order_by = ['-pickup_date', '-pickup_time']
+    elif tab == 'returns':
+        order_by = ['-return_date', '-return_time']
+    elif tab == 'penalty':
+        order_by = ['-updated_at']
+    else:  # bookings, completed
+        order_by = ['-created_at']
+    
+    paginator = Paginator(queryset.order_by(*order_by), 10)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     
     context['bookings'] = page_obj # Pass the page object to the context
 
     # =======================================================
-    # === 6. ADD HTMX OPTIMIZATION (NEW SECTION) ============
+    # === 6. ADD HTMX OPTIMIZATION ============
     # =======================================================
     # If the request is for a subsequent page (infinite scroll),
     # only send the list of cards, not the whole panel again.
     if page_number and int(page_number) > 1:
-        # You will need to create this new partial in the next step
         return render(request, 'admin_panel/partials/_booking_card_list.html', context)
 
-    # For the initial load or a filter submission, render the correct full panel.
-    if tab == 'bookings':
-        return render(request, 'admin_panel/partials/_booking_management_panel.html', context)
-    else: # pickups or returns
-        context['panel_title'] = "Today's " + tab.capitalize()
-        return render(request, 'admin_panel/partials/_booking_list_panel.html', context)
+    # For the initial load or a filter submission, render the full panel with filters
+    return render(request, 'admin_panel/partials/_booking_management_panel.html', context)
 
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')

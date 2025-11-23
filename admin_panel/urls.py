@@ -7,6 +7,7 @@ urlpatterns = [
     path('staff/login/', views.staff_login, name='staff_login'),
     path('adminReport/', views.adminReport, name='adminReport'), 
     path("adminReport/export/xlsx/", views.export_bookings_xlsx, name="export_bookings_xlsx"),
+    path('booking-receipt-modal/<int:pk>/', views.booking_receipt_modal, name='booking_receipt_modal'),
 
     # --- Car Management ---
     path('adminCars/', views.adminCars, name='adminCars'), 

@@ -2,8 +2,8 @@
 <div class="mb-8">
     <!-- Filter Toggle -->
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition-all duration-300 mb-6">
-        <button @click="filtersVisible = !filtersVisible"
-                class="w-full flex items-center justify-between p-4 rounded-2xl hover:bg-gray-50 transition-colors duration-200">
+        <button id="booking-filter-toggle"
+            class="w-full flex items-center justify-between p-4 rounded-2xl hover:bg-gray-50 transition-colors duration-200">
             <div class="flex items-center gap-3">
                 <div class="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
                     <i class="fas fa-filter text-primary text-sm"></i>
@@ -14,26 +14,18 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <span class="text-xs text-gray-500 hidden sm:block" x-text="filtersVisible ? 'Hide' : 'Show'"></span>
+                <span id="booking-filter-text" class="text-xs text-gray-500 hidden sm:block">Show</span>
                 <div class="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors duration-200">
-                    <i class="fas fa-chevron-down text-primary text-sm transition-transform duration-300"
-                       :class="filtersVisible ? 'rotate-180' : ''"></i>
+                    <i id="booking-filter-chevron" class="fas fa-chevron-down text-primary text-sm transition-transform duration-300"></i>
                 </div>
             </div>
         </button>
     </div>
 
     <!-- Enhanced Filter Form -->
-    <form id="booking-filters-form"
-          x-show="filtersVisible"
-          x-transition:enter="transition ease-out duration-400"
-          x-transition:enter-start="opacity-0 -translate-y-4 scale-95"
-          x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-          x-transition:leave="transition ease-in duration-200"
-          x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-          x-transition:leave-end="opacity-0 -translate-y-2 scale-95"
-          class="bg-white rounded-2xl border border-gray-200 shadow-lg p-6"
-          hx-get="{% url 'booking_list_partial' 'bookings' %}"
+        <form id="booking-filters-form"
+            class="hidden bg-white rounded-2xl border border-gray-200 shadow-lg p-6"
+          hx-get="{% url 'booking_list_partial' current_tab %}"
           hx-target="#booking-content-container"
           hx-swap="innerHTML"
           hx-indicator="#loading-spinner">
@@ -53,7 +45,12 @@
                            name="search"
                            class="input input-bordered w-full h-12 pl-12 pr-4 rounded-xl border-gray-300 bg-gray-50 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300"
                            placeholder="Customer name, car model, booking ID..."
-                           value="{{ selected_filters.search|default:'' }}">
+                           value="{{ selected_filters.search|default:'' }}"
+                           hx-get="{% url 'booking_list_partial' current_tab %}"
+                           hx-target="#booking-content-container"
+                           hx-trigger="keyup changed delay:500ms"
+                           hx-include="[name='filter_form_submitted'],[name='status'],[name='date_range'],[name='profile_status'],[name='service_type']"
+                           hx-indicator="#loading-spinner">
                     <div class="absolute left-4 top-1/2 transform -translate-y-1/2">
                         <i class="fas fa-search text-gray-400 group-focus-within:text-primary transition-colors duration-200"></i>
                     </div>
@@ -62,7 +59,8 @@
 
             <!-- Enhanced Filter Grid -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <!-- Booking Status -->
+                <!-- Booking Status (only for bookings tab) -->
+                {% if available_filters.status %}
                 <div class="space-y-2">
                     <label for="status-filter" class="text-sm font-semibold text-gray-800 flex items-center gap-2">
                         <i class="fas fa-info-circle text-primary"></i>
@@ -79,12 +77,13 @@
                         {% endfor %}
                     </select>
                 </div>
+                {% endif %}
 
                 <!-- Date Range -->
                 <div class="space-y-2">
                     <label for="date-range-filter" class="text-sm font-semibold text-gray-800 flex items-center gap-2">
                         <i class="fas fa-calendar text-primary"></i>
-                        Date Created
+                        Date Range
                     </label>
                     <select id="date-range-filter" 
                             name="date_range" 
@@ -98,36 +97,36 @@
                     </select>
                 </div>
 
-                <!-- Car Category -->
+                <!-- Profile Status -->
                 <div class="space-y-2">
-                    <label for="car-category-filter" class="text-sm font-semibold text-gray-800 flex items-center gap-2">
-                        <i class="fas fa-car text-primary"></i>
-                        Category
+                    <label for="profile-status-filter" class="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-user-check text-primary"></i>
+                        Profile Status
                     </label>
-                    <select id="car-category-filter" 
-                            name="car_category" 
+                    <select id="profile-status-filter" 
+                            name="profile_status" 
                             class="select select-bordered w-full h-12 rounded-xl border-gray-300 bg-gray-50 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300">
-                        <option value="">All Categories</option>
-                        {% for value, display in available_filters.car_category %}
-                        <option value="{{ value }}" {% if selected_filters.car_category == value %}selected{% endif %}>
+                        <option value="">All Profiles</option>
+                        {% for value, display in available_filters.profile_status %}
+                        <option value="{{ value }}" {% if selected_filters.profile_status == value %}selected{% endif %}>
                             {{ display }}
                         </option>
                         {% endfor %}
                     </select>
                 </div>
 
-                <!-- Payment Method -->
+                <!-- Service Type -->
                 <div class="space-y-2">
-                    <label for="payment-method-filter" class="text-sm font-semibold text-gray-800 flex items-center gap-2">
-                        <i class="fas fa-credit-card text-primary"></i>
-                        Payment
+                    <label for="service-type-filter" class="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-user-tie text-primary"></i>
+                        Service Type
                     </label>
-                    <select id="payment-method-filter" 
-                            name="payment_method" 
+                    <select id="service-type-filter" 
+                            name="service_type" 
                             class="select select-bordered w-full h-12 rounded-xl border-gray-300 bg-gray-50 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300">
-                        <option value="">All Methods</option>
-                        {% for value, display in available_filters.payment_method %}
-                        <option value="{{ value }}" {% if selected_filters.payment_method == value %}selected{% endif %}>
+                        <option value="">All Services</option>
+                        {% for value, display in available_filters.service_type %}
+                        <option value="{{ value }}" {% if selected_filters.service_type == value %}selected{% endif %}>
                             {{ display }}
                         </option>
                         {% endfor %}

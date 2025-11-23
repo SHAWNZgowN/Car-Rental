@@ -11,7 +11,6 @@
 <main class="container mx-auto pt-24 px-6" 
       x-data="{ 
           activeTab: 'bookings', 
-          filtersVisible: false,
           animateIn: false
       }"
       x-init="setTimeout(() => animateIn = true, 100)">
@@ -205,6 +204,26 @@ function handleBookingHighlight() {
             }
         }, 50);
     });
+</script>
+
+<script>
+// Booking filters toggle (delegated). Placed in main template so it's attached once.
+(function(){
+    function toggleBookingFilters(e){
+        var toggle = e.target.closest && e.target.closest('#booking-filter-toggle');
+        if(!toggle) return;
+        var form = document.getElementById('booking-filters-form');
+        var chevron = document.getElementById('booking-filter-chevron');
+        var text = document.getElementById('booking-filter-text');
+        if(!form) return;
+        form.classList.toggle('hidden');
+        if(chevron){ chevron.classList.toggle('rotate-180'); }
+        if(text){ text.textContent = form.classList.contains('hidden') ? 'Show' : 'Hide'; }
+    }
+
+    // Delegated click listener attached once to body so HTMX swaps don't duplicate it.
+    document.body.addEventListener('click', toggleBookingFilters);
+})();
 </script>
 
 <style>
