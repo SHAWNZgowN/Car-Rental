@@ -309,7 +309,7 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function() {
         setTimeout(() => {
             if (window.BookingDatePicker) {
-                window.BookingDatePicker.init({{ car.id }});
+                window.BookingDatePicker.init({{ car.id }}, {% if active_booking_return_date %}'{{ active_booking_return_date }}'{% else %}null{% endif %});
             }
         }, 100);
     });
@@ -317,7 +317,7 @@ if (document.readyState === 'loading') {
     // DOM already loaded (for HTMX swaps)
     setTimeout(() => {
         if (window.BookingDatePicker) {
-            window.BookingDatePicker.init({{ car.id }});
+            window.BookingDatePicker.init({{ car.id }}, {% if active_booking_return_date %}'{{ active_booking_return_date }}'{% else %}null{% endif %});
         }
     }, 100);
 }

@@ -240,6 +240,8 @@
 
                     {% elif booking.status == booking.Status.PAID %}
 
+                        <!-- Extend Booking -->
+                        {% if booking.can_extend %}
                         <!-- Extension History -->
                         {% if booking.extension_count > 0 %}
                         <button
@@ -254,8 +256,6 @@
                         </button>
                         {% endif %}
 
-                        <!-- Extend Booking -->
-                        {% if booking.car_instance and booking.car_instance.status == 'in_use' %}
                         <button
                             type="button"
                             class="btn btn-sm gap-2 bg-gradient-to-r from-blue-600 to-sky-500 text-black border-none hover:from-blue-700 hover:to-sky-600 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"

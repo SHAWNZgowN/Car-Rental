@@ -205,11 +205,24 @@ def book_car(request, car_id):
     # --- Get all pickup locations ---
     pickup_locations = PickupLocation.objects.all().order_by('name')
 
+    # --- Check for active rental to restrict date picker ---
+    from bookings.models import Booking
+    active_booking = Booking.objects.filter(
+        user=request.user,
+        status=Booking.Status.PAID,
+        car_instance__status='in_use'
+    ).first()
+    
+    active_booking_return_date = None
+    if active_booking:
+        active_booking_return_date = active_booking.return_date.strftime('%Y-%m-%d')
+
     # --- Prepare context for the main booking template ---
     context = {
         "car": car,
         "session_details": {}, # Provide the expected key for the partial
-        "pickup_locations": pickup_locations
+        "pickup_locations": pickup_locations,
+        "active_booking_return_date": active_booking_return_date
     }
 
     # --- Render the initial booking form ---

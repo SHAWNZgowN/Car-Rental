@@ -139,6 +139,31 @@ class Booking(models.Model):
 
         super().save(*args, **kwargs) # Call the original save method
 
+    def can_extend(self):
+        """
+        Check if this booking can be extended.
+        
+        Extension Rules:
+        1. Booking must have status='paid' AND car_instance__status='in_use'
+        2. User must NOT have any future bookings (pickup_date > current_booking.return_date)
+        
+        Returns:
+            bool: True if booking can be extended, False otherwise
+        """
+        # Check if this booking is currently active (PAID and IN_USE)
+        if self.status != self.Status.PAID or not self.car_instance or self.car_instance.status != 'in_use':
+            return False
+        
+        # Check if user has any future bookings after this booking's return date
+        future_bookings = Booking.objects.filter(
+            user=self.user,
+            pickup_date__gt=self.return_date,
+            status__in=[self.Status.PENDING, self.Status.APPROVED, self.Status.PAID]
+        ).exists()
+        
+        # If there are future bookings, user cannot extend
+        return not future_bookings
+
     def __str__(self):
         return f"Booking {self.id} - {self.user.username} - {self.car.name}"
 

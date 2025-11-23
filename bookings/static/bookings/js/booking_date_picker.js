@@ -7,10 +7,13 @@ if (typeof window.BookingDatePicker === 'undefined') {
         occupiedDates: [],
         pickupFlatpickr: null,
         returnFlatpickr: null,
+        activeBookingReturnDate: null,
         
-        init(carId) {
+        init(carId, activeBookingReturnDate = null) {
             console.log('Initializing Booking Date Picker for car:', carId);
+            console.log('Active booking return date:', activeBookingReturnDate);
             this.carId = carId;
+            this.activeBookingReturnDate = activeBookingReturnDate;
             
             // Fetch occupied dates first, then initialize Flatpickr
             this.fetchOccupiedDates().then(() => {
@@ -72,10 +75,20 @@ if (typeof window.BookingDatePicker === 'undefined') {
             // Extract only the pickup dates (start dates) from occupied bookings
             const disabledPickupDates = this.occupiedDates.map(range => range.start);
             
-            // Get tomorrow's date as minimum
-            const tomorrow = new Date();
-            tomorrow.setDate(tomorrow.getDate() + 1);
-            tomorrow.setHours(0, 0, 0, 0);
+            // Calculate minimum date based on active booking
+            let minDate;
+            if (this.activeBookingReturnDate) {
+                // If user has active rental, minimum is day after return date
+                minDate = new Date(this.activeBookingReturnDate);
+                minDate.setDate(minDate.getDate() + 1);
+                minDate.setHours(0, 0, 0, 0);
+                console.log('User has active rental. Minimum pickup date:', minDate.toISOString());
+            } else {
+                // Otherwise, minimum is tomorrow
+                minDate = new Date();
+                minDate.setDate(minDate.getDate() + 1);
+                minDate.setHours(0, 0, 0, 0);
+            }
             
             // Initialize Pickup Date Flatpickr
             console.log('Initializing Flatpickr on pickup input...');
@@ -83,7 +96,7 @@ if (typeof window.BookingDatePicker === 'undefined') {
             
             this.pickupFlatpickr = flatpickr(pickupInput, {
                 dateFormat: 'Y-m-d',
-                minDate: tomorrow,
+                minDate: minDate,
                 disable: disabledPickupDates,  // Only disable specific pickup dates, not ranges
                 allowInput: true,  // Allow manual input
                 onChange: (selectedDates, dateStr) => {
@@ -124,7 +137,7 @@ if (typeof window.BookingDatePicker === 'undefined') {
             
             this.returnFlatpickr = flatpickr(returnInput, {
                 dateFormat: 'Y-m-d',
-                minDate: tomorrow,
+                minDate: minDate,
                 allowInput: true,  // Allow manual input
                 // Return date only disables past dates and today, not occupied dates
                 onChange: (selectedDates, dateStr) => {

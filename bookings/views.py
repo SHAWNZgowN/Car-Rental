@@ -168,10 +168,22 @@ def booking_step_1(request, car_id):
     # Get all pickup locations
     pickup_locations = PickupLocation.objects.all().order_by('name')
     
+    # Check for active rental to restrict date picker
+    active_booking = Booking.objects.filter(
+        user=request.user,
+        status=Booking.Status.PAID,
+        car_instance__status='in_use'
+    ).first()
+    
+    active_booking_return_date = None
+    if active_booking:
+        active_booking_return_date = active_booking.return_date.strftime('%Y-%m-%d')
+    
     context = {
         'session_details': request.session.get('booking_details', {}),
         'car': car,
-        'pickup_locations': pickup_locations
+        'pickup_locations': pickup_locations,
+        'active_booking_return_date': active_booking_return_date
     }
 
     if request.method == "POST":
@@ -229,40 +241,60 @@ def booking_step_1(request, car_id):
 
         # --- Availability Check (New) ---
         if validation_passed and pickup_dt and return_dt:
+            # --- NEW: Check for active rental conflict (user has ongoing booking) ---
+            active_booking = Booking.objects.filter(
+                user=request.user,
+                status=Booking.Status.PAID,
+                car_instance__status='in_use'
+            ).first()
+            
+            if active_booking:
+                # User has an active rental, new booking must be after return date
+                if pickup_dt.date() <= active_booking.return_date:
+                    add_message(
+                        request,
+                        f"You have an ongoing rental until {active_booking.return_date.strftime('%b %d, %Y')}. "
+                        f"You can only book a new car starting from {(active_booking.return_date + timezone.timedelta(days=1)).strftime('%b %d, %Y')}.",
+                        level='error'
+                    )
+                    validation_passed = False
+            
             # --- NEW: Global pickup-date conflict (fleet-wide) ---
             # If any booking exists with the same pickup date (any car) and an
             # active status, block this pickup date globally.
-            global_conflict = Booking.objects.filter(
-                pickup_date=pickup_dt.date(),
-                status__in=[
-                    Booking.Status.PENDING,
-                    Booking.Status.APPROVED,
-                    Booking.Status.PAID
-                ]
-            ).exists()
+            if validation_passed:
+                global_conflict = Booking.objects.filter(
+                    pickup_date=pickup_dt.date(),
+                    status__in=[
+                        Booking.Status.PENDING,
+                        Booking.Status.APPROVED,
+                        Booking.Status.PAID
+                    ]
+                ).exists()
 
-            if global_conflict:
-                add_message(
-                    request,
-                    "Selected pickup date is no longer available. Another booking exists for this date across the fleet.",
-                    level='error'
-                )
-                validation_passed = False
+                if global_conflict:
+                    add_message(
+                        request,
+                        "Selected pickup date is no longer available. Another booking exists for this date across the fleet.",
+                        level='error'
+                    )
+                    validation_passed = False
 
             # Check if car has available instances for the selected dates
-            available_count = car.get_available_count_for_dates(
-                pickup_date=pickup_dt.date(),
-                return_date=return_dt.date()
-            )
-            
-            if available_count <= 0:
-                add_message(
-                    request, 
-                    f"Sorry, {car.name} is not available for the selected dates. "
-                    "Please choose different dates or select another car.",
-                    level='error'
+            if validation_passed:
+                available_count = car.get_available_count_for_dates(
+                    pickup_date=pickup_dt.date(),
+                    return_date=return_dt.date()
                 )
-                validation_passed = False
+                
+                if available_count <= 0:
+                    add_message(
+                        request, 
+                        f"Sorry, {car.name} is not available for the selected dates. "
+                        "Please choose different dates or select another car.",
+                        level='error'
+                    )
+                    validation_passed = False
         
         # --- Final Check and Action ---
         if not validation_passed:

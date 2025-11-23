@@ -51,13 +51,21 @@ class Profile(models.Model):
         - First-time users can book without restrictions
         - Repeat customers must be verified and have paid before
         - Users cannot have multiple active bookings at once
+        
+        Note: Cancelled and Declined bookings do not count as "history" that triggers verification requirements.
+        Users with only cancelled/declined bookings are treated as first-time users.
         """
         from bookings.models import Booking
         
-        # Check if user has any bookings at all
-        total_bookings = Booking.objects.filter(user=self.user).count()
+        # Check if user has any RELEVANT bookings (exclude cancelled/declined)
+        # Cancelled and Declined bookings should not count as "history" that triggers verification requirements
+        total_bookings = Booking.objects.filter(
+            user=self.user
+        ).exclude(
+            status__in=[Booking.Status.CANCELED, Booking.Status.DECLINED]
+        ).count()
         
-        # If no bookings yet, user can book (first booking)
+        # If no relevant bookings yet, user can book (first booking)
         if total_bookings == 0:
             return True
         
