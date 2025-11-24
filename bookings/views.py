@@ -672,7 +672,7 @@ def submit_booking(request, car_id):
                 request.session.pop('personal_info', None)
                 request.session.pop('selected_car', None)
 
-                add_message(request, "Booking submitted successfully! Awaiting confirmation or payment.", level='error')
+                add_message(request, "Booking submitted successfully! Awaiting confirmation or payment.", level='success')
 
                 # Redirect based on payment method
                 if booking.payment_method == Booking.PaymentMethod.ONLINE_PAYMENT:
@@ -734,7 +734,7 @@ def cancel_booking(request, booking_id):
                 booking.car_instance.save(update_fields=['status'])
                 logger.info(f"Freed CarInstance {booking.car_instance.plate_number} from cancelled booking {booking.id}")
                 
-        add_message(request, f"Booking has been successfully cancelled.", level='error')
+        add_message(request, f"Booking has been successfully cancelled.", level='success')
 
     except Booking.DoesNotExist:
         # This case is handled by get_object_or_404, but good practice
@@ -1002,7 +1002,7 @@ def payment_success(request):
                  else:
                      logger.info(f"Booking {booking.id} was already PAID.")
 
-                 add_message(request, "Payment successful! Your booking is confirmed.", level='error')
+                 add_message(request, "Payment successful! Your booking is confirmed.", level='success')
                  context = {
                     "payment": payment,
                     "booking": booking
@@ -1051,7 +1051,7 @@ def payment_success(request):
             }
 
             # Remove the messages.info if the template handles the display
-            add_message(request, f"Payment is still processing (status: {status}, level='error'). Please wait or check back.")
+            add_message(request, f"Payment is still processing (status: {status}). Please wait or check back.", level='error')
 
             # Render the specific template instead of redirecting
             # Ensure the template path is correct relative to your template directories
@@ -1064,7 +1064,7 @@ def payment_success(request):
              # if booking and booking.status == Booking.Status.PENDING:
              #      booking.status = Booking.Status.CANCELED
              #      booking.save(update_fields=['status'])
-             add_message(request, f"Payment was not successful (status: {status}, level='error').")
+             add_message(request, f"Payment was not successful (status: {status}).", level='error')
              return render(request, "bookings/partials/payment_failed.html", {
                  "message": f"Payment not successful. Status: {status}",
                  "payment": payment,

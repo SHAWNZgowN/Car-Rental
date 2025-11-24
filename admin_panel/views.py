@@ -1279,7 +1279,7 @@ def start_rental(request, pk):
     booking.status = Booking.Status.PAID
     booking.save(update_fields=['status', 'updated_at'])
 
-    add_message(request, f"Booking #{booking.pk} marked as picked up. Car {booking.car_instance.plate_number} is now in use.", level='error')
+    add_message(request, f"Booking #{booking.pk} marked as picked up. Car {booking.car_instance.plate_number} is now in use.", level='success')
 
     # --- Customer notification: rental started / picked up ---
     try:
@@ -1329,7 +1329,7 @@ def complete_rental(request, pk):
     if action == 'ok':
         booking.car_instance.status = CarInstance.Status.AVAILABLE
         booking.car_instance.save(update_fields=['status'])
-        add_message(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} is now available.", level='error')
+        add_message(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} is now available.", level='success')
         # --- Customer notification: booking completed (available) ---
         try:
             base = reverse('booking_list')
@@ -1352,7 +1352,7 @@ def complete_rental(request, pk):
     elif action == 'maintenance':
         booking.car_instance.status = CarInstance.Status.MAINTENANCE
         booking.car_instance.save(update_fields=['status'])
-        add_message(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.", level='error')
+        add_message(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.", level='success')
         # --- Customer notification: booking completed (maintenance) ---
         try:
             base = reverse('booking_list')
@@ -1406,7 +1406,7 @@ def complete_booking_and_maintenance(request, pk):
     booking.car_instance.status = CarInstance.Status.MAINTENANCE
     booking.car_instance.save(update_fields=['status'])
 
-    add_message(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.", level='error')
+    add_message(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.", level='success')
     # --- Customer notification: booking completed and sent to maintenance ---
     try:
         base = reverse('booking_list')
@@ -1532,7 +1532,7 @@ def add_penalty(request, booking_pk):
         booking.penalty_status = 'unpaid'
         booking.status = Booking.Status.PENALTY
         booking.save(update_fields=['penalty_amount', 'penalty_status', 'status', 'updated_at'])
-        add_message(request, f"Penalties totaling {total_penalty_amount} added to Booking #{booking.pk}.", level='error')
+        add_message(request, f"Penalties totaling {total_penalty_amount} added to Booking #{booking.pk}.", level='success')
         # --- Customer notification: penalty added ---
         try:
             base = reverse('booking_list')
@@ -1589,7 +1589,7 @@ def mark_penalty_paid(request, booking_pk):
     booking.car_instance.status = CarInstance.Status.MAINTENANCE
     booking.car_instance.save(update_fields=['status'])
     
-    add_message(request, f"Booking #{booking.pk} penalty paid and completed. Car {booking.car_instance.plate_number} is now in maintenance.", level='error')
+    add_message(request, f"Booking #{booking.pk} penalty paid and completed. Car {booking.car_instance.plate_number} is now in maintenance.", level='success')
     # --- Customer notification: penalty paid and booking completed ---
     try:
         base = reverse('booking_list')

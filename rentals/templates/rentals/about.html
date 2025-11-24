@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}About Us | Premium Car Rental{% endblock %}
+
+{% block content %}
+<!-- 🌟 Hero Section -->
+<div class="relative h-[80vh] w-full overflow-hidden">
+    <!-- Background Image with Parallax Effect -->
+    <div class="absolute inset-0 bg-cover bg-center bg-no-repeat transform scale-110 transition-transform duration-[10s] hover:scale-100"
+         style="background-image: url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2000&q=80');">
+    </div>
+    
+    <!-- Overlay (Blue Tint) -->
+    <div class="absolute inset-0 bg-gradient-to-b from-blue-900/60 via-blue-800/40 to-blue-900/70"></div>
+
+    <!-- Content -->
+    <div class="relative h-full flex flex-col items-center justify-center text-center px-4 sm:px-6 lg:px-8">
+        <h1 class="text-5xl md:text-7xl font-extrabold text-white mb-6 opacity-0 translate-y-10 animate-fade-in-up" style="animation-delay: 0.2s;">
+            Driven by <span class="text-blue-200">Excellence</span>
+        </h1>
+        <p class="text-xl md:text-2xl text-blue-50 max-w-3xl mx-auto mb-10 opacity-0 translate-y-10 animate-fade-in-up" style="animation-delay: 0.4s;">
+            Redefining the luxury car rental experience since 2010. We don't just rent cars; we curate journeys.
+        </p>
+        <div class="opacity-0 translate-y-10 animate-fade-in-up" style="animation-delay: 0.6s;">
+            <a href="#our-story" class="btn btn-primary btn-lg gap-2 rounded-full px-8 shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transition-all duration-300 border-none bg-blue-600 hover:bg-blue-700 text-white">
+                Discover Our Story <i class="fas fa-arrow-down animate-bounce"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Scroll Indicator -->
+    <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 text-white opacity-70 animate-pulse">
+        <span class="text-sm uppercase tracking-widest mb-2 block text-center">Scroll</span>
+        <div class="w-[1px] h-12 bg-gradient-to-b from-white to-transparent mx-auto"></div>
+    </div>
+</div>
+
+<!-- 📜 Our Story (Timeline) -->
+<section id="our-story" class="py-24 bg-white relative overflow-hidden">
+    <!-- Decorative Background Elements -->
+    <div class="absolute top-0 left-0 w-64 h-64 bg-blue-100 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
+    <div class="absolute bottom-0 right-0 w-96 h-96 bg-blue-50 rounded-full blur-3xl translate-x-1/2 translate-y-1/2"></div>
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="text-center mb-20 scroll-reveal">
+            <h2 class="text-4xl font-bold mb-4 text-gray-800">Our Journey</h2>
+            <div class="w-24 h-1 bg-blue-600 mx-auto rounded-full"></div>
+            <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">From a single garage to a nationwide fleet, our passion for cars has driven every mile.</p>
+        </div>
+
+        <div class="relative wrap overflow-hidden p-4 h-full">
+            <!-- Vertical Line -->
+            <div class="absolute border-opacity-20 border-blue-500 h-full border left-1/2 transform -translate-x-1/2 hidden md:block"></div>
+
+            <!-- Timeline Item 1 (Left) -->
+            <div class="mb-8 flex justify-between items-center w-full right-timeline scroll-reveal">
+                <div class="order-1 w-5/12 hidden md:block"></div>
+                <div class="z-20 flex items-center order-1 bg-blue-600 shadow-xl w-8 h-8 rounded-full md:mx-auto absolute left-4 md:relative md:left-0">
+                    <h1 class="mx-auto font-semibold text-lg text-white">1</h1>
+                </div>
+                <div class="order-1 bg-blue-50 rounded-xl shadow-lg w-full md:w-5/12 px-6 py-6 ml-12 md:ml-0 hover:shadow-xl transition-shadow duration-300 border-l-4 border-blue-600">
+                    <h3 class="mb-3 font-bold text-gray-800 text-xl">2010 - The Beginning</h3>
+                    <p class="text-sm leading-snug tracking-wide text-gray-600 text-opacity-100">
+                        Founded with just 3 premium sedans and a vision to make luxury accessible. Our first office was a small corner in a shared garage.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Timeline Item 2 (Right) -->
+            <div class="mb-8 flex justify-between flex-row-reverse items-center w-full left-timeline scroll-reveal delay-100">
+                <div class="order-1 w-5/12 hidden md:block"></div>
+                <div class="z-20 flex items-center order-1 bg-blue-400 shadow-xl w-8 h-8 rounded-full md:mx-auto absolute left-4 md:relative md:left-0">
+                    <h1 class="mx-auto text-white font-semibold text-lg">2</h1>
+                </div>
+                <div class="order-1 bg-white rounded-xl shadow-lg w-full md:w-5/12 px-6 py-6 ml-12 md:ml-0 hover:shadow-xl transition-shadow duration-300 border-r-4 md:border-r-0 md:border-l-4 border-blue-400">
+                    <h3 class="mb-3 font-bold text-gray-800 text-xl">2015 - Expansion</h3>
+                    <p class="text-sm leading-snug tracking-wide text-gray-600 text-opacity-100">
+                        Expanded to 5 major cities. Introduced our signature "Concierge Delivery" service, setting a new standard for convenience.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Timeline Item 3 (Left) -->
+            <div class="mb-8 flex justify-between items-center w-full right-timeline scroll-reveal delay-200">
+                <div class="order-1 w-5/12 hidden md:block"></div>
+                <div class="z-20 flex items-center order-1 bg-blue-800 shadow-xl w-8 h-8 rounded-full md:mx-auto absolute left-4 md:relative md:left-0">
+                    <h1 class="mx-auto font-semibold text-lg text-white">3</h1>
+                </div>
+                <div class="order-1 bg-blue-50 rounded-xl shadow-lg w-full md:w-5/12 px-6 py-6 ml-12 md:ml-0 hover:shadow-xl transition-shadow duration-300 border-l-4 border-blue-800">
+                    <h3 class="mb-3 font-bold text-gray-800 text-xl">2020 - Going Green</h3>
+                    <p class="text-sm leading-snug tracking-wide text-gray-600 text-opacity-100">
+                        Committed to sustainability by adding electric and hybrid vehicles to 40% of our fleet.
+                    </p>
+                </div>
+            </div>
+            
+             <!-- Timeline Item 4 (Right) -->
+            <div class="mb-8 flex justify-between flex-row-reverse items-center w-full left-timeline scroll-reveal delay-300">
+                <div class="order-1 w-5/12 hidden md:block"></div>
+                <div class="z-20 flex items-center order-1 bg-blue-600 shadow-xl w-8 h-8 rounded-full md:mx-auto absolute left-4 md:relative md:left-0">
+                    <h1 class="mx-auto text-white font-semibold text-lg">4</h1>
+                </div>
+                <div class="order-1 bg-white rounded-xl shadow-lg w-full md:w-5/12 px-6 py-6 ml-12 md:ml-0 hover:shadow-xl transition-shadow duration-300 border-r-4 md:border-r-0 md:border-l-4 border-blue-600">
+                    <h3 class="mb-3 font-bold text-gray-800 text-xl">Today - The Leader</h3>
+                    <p class="text-sm leading-snug tracking-wide text-gray-600 text-opacity-100">
+                        Recognized as the #1 Premium Car Rental service in the region. A fleet of over 500 vehicles and thousands of happy customers.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 📊 Stats Section (Light & Blue) -->
+<section class="py-20 bg-blue-50 relative overflow-hidden">
+    <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-5"></div>
+    <div class="container mx-auto px-4 relative z-10">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+            <!-- Stat 1 -->
+            <div class="p-6 rounded-2xl bg-white shadow-lg border border-blue-100 hover:border-blue-300 transition-colors duration-300 scroll-reveal">
+                <div class="text-5xl font-bold text-blue-600 mb-2 counter" data-target="13">0</div>
+                <div class="text-xl text-gray-600">Years of Excellence</div>
+            </div>
+            <!-- Stat 2 -->
+            <div class="p-6 rounded-2xl bg-white shadow-lg border border-blue-100 hover:border-blue-300 transition-colors duration-300 scroll-reveal delay-100">
+                <div class="text-5xl font-bold text-blue-500 mb-2 counter" data-target="500">0</div>
+                <div class="text-xl text-gray-600">Premium Vehicles</div>
+                <span class="text-xs text-gray-400">+ and growing</span>
+            </div>
+            <!-- Stat 3 -->
+            <div class="p-6 rounded-2xl bg-white shadow-lg border border-blue-100 hover:border-blue-300 transition-colors duration-300 scroll-reveal delay-200">
+                <div class="text-5xl font-bold text-blue-800 mb-2 counter" data-target="15000">0</div>
+                <div class="text-xl text-gray-600">Happy Customers</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 💎 Our Values -->
+<section class="py-24 bg-white">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-16 scroll-reveal">
+            <h2 class="text-4xl font-bold mb-4 text-gray-800">Why Choose Us</h2>
+            <p class="text-gray-600">We don't just offer cars; we offer a promise.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- Value 1 -->
+            <div class="card bg-white shadow-xl hover:shadow-2xl transition-all duration-300 group border border-blue-50 scroll-reveal">
+                <div class="card-body items-center text-center">
+                    <div class="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
+                        <i class="fas fa-gem text-2xl text-blue-600 group-hover:text-white transition-colors duration-300"></i>
+                    </div>
+                    <h3 class="card-title text-xl mb-2 text-gray-800">Unmatched Quality</h3>
+                    <p class="text-gray-600">Every vehicle in our fleet is meticulously maintained and inspected to ensure a flawless drive.</p>
+                </div>
+            </div>
+
+            <!-- Value 2 -->
+            <div class="card bg-white shadow-xl hover:shadow-2xl transition-all duration-300 group border border-blue-50 scroll-reveal delay-100">
+                <div class="card-body items-center text-center">
+                    <div class="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mb-4 group-hover:bg-blue-500 group-hover:text-white transition-colors duration-300">
+                        <i class="fas fa-headset text-2xl text-blue-500 group-hover:text-white transition-colors duration-300"></i>
+                    </div>
+                    <h3 class="card-title text-xl mb-2 text-gray-800">24/7 Concierge</h3>
+                    <p class="text-gray-600">Our support team is always on standby. From booking to breakdown, we've got your back.</p>
+                </div>
+            </div>
+
+            <!-- Value 3 -->
+            <div class="card bg-white shadow-xl hover:shadow-2xl transition-all duration-300 group border border-blue-50 scroll-reveal delay-200">
+                <div class="card-body items-center text-center">
+                    <div class="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mb-4 group-hover:bg-blue-800 group-hover:text-white transition-colors duration-300">
+                        <i class="fas fa-tags text-2xl text-blue-800 group-hover:text-white transition-colors duration-300"></i>
+                    </div>
+                    <h3 class="card-title text-xl mb-2 text-gray-800">Transparent Pricing</h3>
+                    <p class="text-gray-600">No hidden fees. No surprises. Just honest, competitive rates for premium vehicles.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 👥 Meet the Team -->
+<section class="py-24 bg-blue-50">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-16 scroll-reveal">
+            <h2 class="text-4xl font-bold mb-4 text-gray-800">Meet The Team</h2>
+            <p class="text-gray-600">The people behind the wheel of our success.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            <!-- Team Member 1 -->
+            <div class="group relative overflow-hidden rounded-xl shadow-lg scroll-reveal">
+                <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="CEO" class="w-full h-80 object-cover transition-transform duration-500 group-hover:scale-110">
+                <div class="absolute inset-0 bg-gradient-to-t from-blue-900/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
+                    <h3 class="text-white text-xl font-bold">James Sterling</h3>
+                    <p class="text-blue-200 font-medium">Founder & CEO</p>
+                    <div class="flex gap-4 mt-4">
+                        <a href="#" class="text-white hover:text-blue-200"><i class="fab fa-linkedin text-xl"></i></a>
+                        <a href="#" class="text-white hover:text-blue-200"><i class="fab fa-twitter text-xl"></i></a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Member 2 -->
+            <div class="group relative overflow-hidden rounded-xl shadow-lg scroll-reveal delay-100">
+                <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="COO" class="w-full h-80 object-cover transition-transform duration-500 group-hover:scale-110">
+                <div class="absolute inset-0 bg-gradient-to-t from-blue-900/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
+                    <h3 class="text-white text-xl font-bold">Sarah Jenkins</h3>
+                    <p class="text-blue-200 font-medium">Head of Operations</p>
+                    <div class="flex gap-4 mt-4">
+                        <a href="#" class="text-white hover:text-blue-200"><i class="fab fa-linkedin text-xl"></i></a>
+                        <a href="#" class="text-white hover:text-blue-200"><i class="fab fa-instagram text-xl"></i></a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Member 3 -->
+            <div class="group relative overflow-hidden rounded-xl shadow-lg scroll-reveal delay-200">
+                <img src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="CTO" class="w-full h-80 object-cover transition-transform duration-500 group-hover:scale-110">
+                <div class="absolute inset-0 bg-gradient-to-t from-blue-900/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
+                    <h3 class="text-white text-xl font-bold">Michael Chen</h3>
+                    <p class="text-blue-200 font-medium">Fleet Manager</p>
+                    <div class="flex gap-4 mt-4">
+                        <a href="#" class="text-white hover:text-blue-200"><i class="fab fa-linkedin text-xl"></i></a>
+                    </div>
+                </div>
+            </div>
+
+             <!-- Team Member 4 -->
+            <div class="group relative overflow-hidden rounded-xl shadow-lg scroll-reveal delay-300">
+                <img src="https://images.unsplash.com/photo-1580489944761-15a19d654956?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Marketing" class="w-full h-80 object-cover transition-transform duration-500 group-hover:scale-110">
+                <div class="absolute inset-0 bg-gradient-to-t from-blue-900/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
+                    <h3 class="text-white text-xl font-bold">Emily Ross</h3>
+                    <p class="text-blue-200 font-medium">Marketing Director</p>
+                    <div class="flex gap-4 mt-4">
+                        <a href="#" class="text-white hover:text-blue-200"><i class="fab fa-linkedin text-xl"></i></a>
+                        <a href="#" class="text-white hover:text-blue-200"><i class="fab fa-twitter text-xl"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 🚀 CTA Section -->
+<section class="py-20 relative overflow-hidden">
+    <div class="absolute inset-0 bg-blue-600"></div>
+    <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-20"></div>
+    
+    <div class="container mx-auto px-4 text-center relative z-10 text-white">
+        <h2 class="text-4xl md:text-5xl font-bold mb-6 scroll-reveal">Ready to Experience the Best?</h2>
+        <p class="text-xl mb-10 max-w-2xl mx-auto scroll-reveal delay-100">Join thousands of satisfied customers and book your dream car today.</p>
+        <a href="{% url 'home' %}" class="btn btn-white text-blue-600 btn-lg rounded-full px-10 border-none bg-white hover:bg-gray-100 hover:scale-105 transition-all duration-300 shadow-2xl scroll-reveal delay-200">
+            Browse Fleet <i class="fas fa-arrow-right ml-2"></i>
+        </a>
+    </div>
+</section>
+
+<style>
+    /* Custom Animations */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .animate-fade-in-up {
+        animation: fadeInUp 0.8s ease-out forwards;
+    }
+
+    /* Scroll Reveal Class */
+    .scroll-reveal {
+        opacity: 0;
+        transform: translateY(30px);
+        transition: all 0.8s ease-out;
+    }
+
+    .scroll-reveal.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    /* Delay utilities */
+    .delay-100 { transition-delay: 0.1s; }
+    .delay-200 { transition-delay: 0.2s; }
+    .delay-300 { transition-delay: 0.3s; }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Scroll Reveal Animation ---
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    observer.unobserve(entry.target); // Only animate once
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.scroll-reveal').forEach(el => {
+            observer.observe(el);
+        });
+
+        // --- Number Counter Animation ---
+        const counterObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const counter = entry.target;
+                    const target = +counter.getAttribute('data-target');
+                    const duration = 2000; // 2 seconds
+                    const increment = target / (duration / 16); // 60fps
+
+                    let current = 0;
+                    const updateCounter = () => {
+                        current += increment;
+                        if (current < target) {
+                            counter.innerText = Math.ceil(current).toLocaleString();
+                            requestAnimationFrame(updateCounter);
+                        } else {
+                            counter.innerText = target.toLocaleString() + (target === 13 ? '+' : ''); // Add + for years
+                        }
+                    };
+                    updateCounter();
+                    observer.unobserve(counter);
+                }
+            });
+        }, { threshold: 0.5 });
+
+        document.querySelectorAll('.counter').forEach(el => {
+            counterObserver.observe(el);
+        });
+    });
+</script>
+{% endblock %}

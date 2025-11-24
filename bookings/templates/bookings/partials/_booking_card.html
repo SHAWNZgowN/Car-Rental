@@ -175,6 +175,12 @@
                         {% if booking.payment_method == booking.PaymentMethod.ONLINE_PAYMENT %}
                             {% with payment=booking.payment %}
                                 {% if not payment or payment.status != 'succeeded' %}
+                                    <!-- Auto-Cancellation Timer -->
+                                    <div id="timer-{{ booking.id }}" class="text-sm font-semibold text-orange-600 flex items-center gap-2 bg-orange-50 px-3 py-2 rounded-lg">
+                                        <i class="fas fa-clock"></i>
+                                        <span>Auto-cancel in: <span id="timer-text-{{ booking.id }}">00:30</span></span>
+                                    </div>
+
                                     <!-- Proceed to Payment -->
                                     <a
                                         href="{% url 'checkout' booking.id %}"
@@ -199,6 +205,7 @@
 
                         <!-- Cancel button for approved bookings -->
                         <form
+                            id="cancel-form-{{ booking.id }}"
                             method="POST"
                             action="{% url 'cancel_booking' booking.id %}"
                             onsubmit="return confirm('Are you sure you want to cancel this booking?');"
@@ -349,3 +356,65 @@
     </div>
 
 </div>
+
+{% if booking.status == booking.Status.APPROVED and booking.payment_method == booking.PaymentMethod.ONLINE_PAYMENT %}
+    {% with payment=booking.payment %}
+        {% if not payment or payment.status != 'succeeded' %}
+        <script>
+            (function() {
+                const bookingId = {{ booking.id }};
+                const timerElement = document.getElementById('timer-text-' + bookingId);
+                const timerContainer = document.getElementById('timer-' + bookingId);
+                const cancelForm = document.getElementById('cancel-form-' + bookingId);
+                
+                if (!timerElement || !cancelForm) return;
+                
+                // Calculate deadline: updated_at + 60 seconds (1 minute for demo)
+                const deadline = new Date("{{ booking.updated_at|date:'c' }}").getTime() + (60 * 1000);
+                
+                function updateTimer() {
+                    const now = new Date().getTime();
+                    const remaining = deadline - now;
+                    
+                    // If time has expired, submit the cancel form immediately
+                    if (remaining <= 0) {
+                        if (timerInterval) clearInterval(timerInterval);
+                        cancelForm.onsubmit = null; // Remove confirmation
+                        cancelForm.submit();
+                        return;
+                    }
+                    
+                    // Calculate minutes and seconds from remaining milliseconds
+                    const totalSeconds = Math.floor(remaining / 1000);
+                    const minutes = Math.floor(totalSeconds / 60);
+                    const seconds = totalSeconds % 60;
+                    const formattedTime = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+                    
+                    timerElement.textContent = formattedTime;
+                    
+                    // Visual warning when time is running out (10 seconds or less)
+                    if (totalSeconds <= 10) {
+                        timerContainer.classList.remove('bg-orange-50', 'text-orange-600');
+                        timerContainer.classList.add('bg-red-100', 'text-red-700', 'animate-pulse');
+                    }
+                }
+                
+                // Check immediately on load if already expired
+                const initialRemaining = deadline - new Date().getTime();
+                if (initialRemaining <= 0) {
+                    cancelForm.onsubmit = null;
+                    cancelForm.submit();
+                    return;
+                }
+                
+                // Initial update
+                updateTimer();
+                
+                // Update every second
+                const timerInterval = setInterval(updateTimer, 1000);
+            })();
+        </script>
+        {% endif %}
+    {% endwith %}
+{% endif %}
+

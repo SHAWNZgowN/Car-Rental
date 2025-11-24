@@ -12,6 +12,13 @@ from users.models import Profile
 from django.contrib import messages
 from django.db.models import Q
 
+def about(request: HttpRequest) -> HttpResponse:
+    """
+    Renders the About Us page.
+    """
+    return render(request, "rentals/about.html")
+
+
 @login_required
 def home(request: HttpRequest) -> HttpResponse:
     """
