@@ -11,37 +11,37 @@
     style="cursor: pointer;">
     
     <!-- Notification Container -->
-    <div class="flex items-start gap-3 p-4 transition-all duration-200 cursor-pointer
-                {% if not notification.is_read %} hover:bg-blue-50 border-l-4 border-transparent hover:border-blue-500{% else %} bg-white/60 opacity-80{% endif %}">
+    <div class="flex items-start gap-3 p-3 sm:p-4 transition-all duration-300 cursor-pointer
+                {% if not notification.is_read %}bg-gradient-to-r from-blue-50/80 to-white hover:from-blue-100/80 hover:to-blue-50/50 border-l-4 border-blue-500{% else %}bg-white hover:bg-gray-50/80{% endif %}">
         
         <!-- Icon Circle with Dynamic Color -->
-        <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200
-                    {% if notification.notification_type == 'booking_approved' %}bg-green-100 group-hover:bg-green-200
-                    {% elif notification.notification_type == 'booking_declined' %}bg-red-100 group-hover:bg-red-200
-                    {% elif notification.notification_type == 'booking_paid' %}bg-emerald-100 group-hover:bg-emerald-200
-                    {% elif notification.notification_type == 'penalty_added' %}bg-orange-100 group-hover:bg-orange-200
-                    {% elif notification.notification_type == 'booking_completed' %}bg-purple-100 group-hover:bg-purple-200
-                    {% elif notification.notification_type == 'payment_failed' %}bg-red-100 group-hover:bg-red-200
-                    {% else %}bg-blue-100 group-hover:bg-blue-200{% endif %}">
+        <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition-all duration-300 shadow-sm group-hover:shadow-md group-hover:scale-105
+                    {% if notification.notification_type == 'booking_approved' %}bg-gradient-to-br from-green-400 to-emerald-500
+                    {% elif notification.notification_type == 'booking_declined' %}bg-gradient-to-br from-red-400 to-rose-500
+                    {% elif notification.notification_type == 'booking_paid' %}bg-gradient-to-br from-emerald-400 to-teal-500
+                    {% elif notification.notification_type == 'penalty_added' %}bg-gradient-to-br from-orange-400 to-amber-500
+                    {% elif notification.notification_type == 'booking_completed' %}bg-gradient-to-br from-purple-400 to-violet-500
+                    {% elif notification.notification_type == 'payment_failed' %}bg-gradient-to-br from-red-400 to-pink-500
+                    {% else %}bg-gradient-to-br from-blue-400 to-indigo-500{% endif %}">
             
             {% if notification.notification_type == 'booking_approved' %}
-                <i class="fas fa-check-circle text-green-600"></i>
+                <i class="fas fa-check-circle text-white text-sm sm:text-base"></i>
             {% elif notification.notification_type == 'booking_declined' %}
-                <i class="fas fa-times-circle text-red-600"></i>
+                <i class="fas fa-times-circle text-white text-sm sm:text-base"></i>
             {% elif notification.notification_type == 'booking_paid' %}
-                <i class="fas fa-credit-card text-emerald-600"></i>
+                <i class="fas fa-credit-card text-white text-sm sm:text-base"></i>
             {% elif notification.notification_type == 'penalty_added' %}
-                <i class="fas fa-exclamation-triangle text-orange-600"></i>
+                <i class="fas fa-exclamation-triangle text-white text-sm sm:text-base"></i>
             {% elif notification.notification_type == 'booking_completed' %}
-                <i class="fas fa-flag-checkered text-purple-600"></i>
+                <i class="fas fa-flag-checkered text-white text-sm sm:text-base"></i>
             {% elif notification.notification_type == 'payment_failed' %}
-                <i class="fas fa-exclamation-circle text-red-600"></i>
+                <i class="fas fa-exclamation-circle text-white text-sm sm:text-base"></i>
             {% elif notification.notification_type == 'pickup_today' %}
-                <i class="fas fa-car-side text-blue-600"></i>
+                <i class="fas fa-car-side text-white text-sm sm:text-base"></i>
             {% elif notification.notification_type == 'return_today' %}
-                <i class="fas fa-undo-alt text-blue-600"></i>
+                <i class="fas fa-undo-alt text-white text-sm sm:text-base"></i>
             {% else %}
-                <i class="fas fa-bell text-blue-600"></i>
+                <i class="fas fa-bell text-white text-sm sm:text-base"></i>
             {% endif %}
         </div>
         
@@ -49,27 +49,27 @@
         <div class="flex-1 min-w-0">
             <!-- Title (if exists) -->
             {% if notification.title %}
-            <p class="text-sm font-bold text-gray-900 mb-1">
+            <p class="text-xs sm:text-sm font-bold text-gray-900 mb-1 line-clamp-1">
                 {{ notification.title }}
             </p>
             {% endif %}
             
             <!-- Message -->
-            <p class="text-sm font-medium text-gray-800 group-hover:text-blue-700 transition-colors duration-200 line-clamp-2">
+            <p class="text-xs sm:text-sm font-medium text-gray-700 group-hover:text-gray-900 transition-colors duration-200 line-clamp-2 leading-relaxed">
                 {{ notification.message }}
             </p>
             
             <!-- Timestamp -->
-            <p class="text-xs text-gray-500 mt-1 flex items-center gap-1">
-                <i class="fas fa-clock"></i>
+            <p class="text-xs text-gray-400 mt-1.5 flex items-center gap-1">
+                <i class="fas fa-clock text-[10px]"></i>
                 {{ notification.created_at|naturaltime }}
             </p>
             
             <!-- Related Booking Badge (if exists) -->
             {% if notification.related_booking_id %}
             <div class="mt-2">
-                <span class="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded-md">
-                    <i class="fas fa-hashtag"></i>
+                <span class="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 text-xs font-semibold rounded-lg shadow-sm">
+                    <i class="fas fa-hashtag text-[10px]"></i>
                     Booking {{ notification.related_booking_id }}
                 </span>
             </div>
@@ -78,14 +78,14 @@
         
         <!-- Unread Indicator (only for unread) -->
         {% if not notification.is_read %}
-        <div class="flex-shrink-0 mt-2">
-            <div class="w-2 h-2 bg-blue-600 rounded-full group-hover:scale-125 transition-transform duration-200"></div>
+        <div class="flex-shrink-0 mt-1">
+            <div class="w-2.5 h-2.5 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full group-hover:scale-125 transition-transform duration-300 shadow-sm shadow-blue-300/50"></div>
         </div>
         {% endif %}
         
         <!-- Hover Arrow -->
-        <div class="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transform translate-x-2 group-hover:translate-x-0 transition-all duration-200">
-            <i class="fas fa-arrow-right text-blue-600"></i>
+        <div class="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transform translate-x-2 group-hover:translate-x-0 transition-all duration-300">
+            <i class="fas fa-chevron-right text-blue-500 text-xs"></i>
         </div>
     </div>
 </div>

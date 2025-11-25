@@ -36,6 +36,18 @@ class Profile(models.Model):
             status=Booking.Status.COMPLETED
         ).exists()
     
+    def has_active_rental(self):
+        """Return True if user currently has an active rental.
+
+        An active rental is defined as a Booking with status 'paid'
+        whose assigned car instance has status 'in_use'.
+        """
+        from bookings.models import Booking
+        return Booking.objects.filter(
+            user=self.user,
+            status=Booking.Status.PAID,
+            car_instance__status='in_use'
+        ).exists()
     def can_book(self):
         """
         Check if user can make a new booking.
@@ -81,6 +93,15 @@ class Profile(models.Model):
         if has_active_booking:
             return False
         
+        # Special handling for PAID bookings:
+        # - If the user has a PAID booking whose assigned car instance is still in 'booked'
+        #   status (reserved but not yet picked up), block new bookings.
+        # - If the PAID booking's car instance is 'in_use' (customer already driving), allow booking.
+        paid_bookings = Booking.objects.filter(user=self.user, status=Booking.Status.PAID)
+        for pb in paid_bookings:
+            if pb.car_instance and getattr(pb.car_instance, 'status', None) == 'booked':
+                return False
+
         # No active bookings - check if they're verified (completed at least one booking)
         # Users must be verified to make subsequent bookings
         if self.status != self.Status.VERIFIED:

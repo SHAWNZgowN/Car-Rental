@@ -29,6 +29,12 @@ SECRET_KEY = 'django-insecure-f+k^7h0y!nf!^p_t^y5ky9e)1v!-y=(1-142guc&8lwv*-*j&3
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
+# Trust proxy headers (ngrok) so Django knows the original request is HTTPS.
+# This makes generated URLs and the OAuth `redirect_uri` use https:// when
+# ngrok terminates SSL and forwards requests to the local server.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
+
 ALLOWED_HOSTS = ['*']
 
 SITE_ID = 1
@@ -176,6 +182,7 @@ AUTH_PASSWORD_VALIDATORS = [
 CSRF_TRUSTED_ORIGINS = [
     'https://*.ngrok-free.app', # Allow all ngrok free subdomains
     'https://*.ngrok.io',       # Older ngrok domains
+    'https://*.ngrok-free.dev',
 ]
 
 

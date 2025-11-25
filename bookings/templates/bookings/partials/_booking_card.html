@@ -1,22 +1,24 @@
 {% load static %}
 
 <div
-    class="booking-card mb-6 last:mb-0 bg-white border rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all duration-300"
+    class="booking-card mb-6 last:mb-0 bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-1"
 >
-    <div class="flex flex-col lg:flex-row">
+    <div class="flex flex-col md:flex-row">
 
         <!-- Car Image - Optimized for responsiveness -->
-        <div class="lg:w-2/6 w-full aspect-[8/4] relative overflow-hidden">
+        <div class="md:w-2/5 lg:w-1/3 w-full aspect-[16/10] sm:aspect-[16/9] md:aspect-[4/3] relative overflow-hidden bg-gradient-to-br from-white to-gray-100">
             {% if booking.car.image %}
             <!-- The image itself - fills the container but maintains aspect ratio -->
             <img
                 src="{{ booking.car.image.url }}"
                 alt="{{ booking.car.name }}"
-                class="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 hover:scale-105"
+                class="absolute inset-0 w-full h-full object-cover object-center transition-all duration-700 ease-out hover:scale-110"
                 loading="lazy"
             />
+            <!-- Subtle gradient overlay for better text contrast -->
+            <div class="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none"></div>
             {% else %}
-            <div class="absolute inset-0 w-full h-full bg-gray-100 flex items-center justify-center">
+            <div class="absolute inset-0 w-full h-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
                 <div class="text-center">
                     <i class="fas fa-image fa-3x text-gray-300 mb-2"></i>
                     <p class="text-xs text-gray-400">No image available</p>
@@ -26,26 +28,26 @@
 
             <!-- Car Brand Badge -->
             <div
-                class="absolute top-3 left-3 bg-white bg-opacity-90 rounded-full px-3 py-1 text-xs font-semibold shadow-sm"
+                class="absolute top-3 left-3 bg-white/95 backdrop-blur-sm rounded-full px-3 py-1.5 text-xs font-semibold shadow-md border border-white/50 transition-transform duration-300 hover:scale-105"
             >
-                <i class="fas fa-car-side mr-1 text-primary"></i>
+                <i class="fas fa-car-side mr-1.5 text-primary"></i>
                 {{ booking.car.get_brand_display }} {# Ensure get_brand_display exists on Car model #}
             </div>
         </div>
 
         <!-- Booking Details -->
-        <div class="flex-1 p-4 md:p-6">
+        <div class="flex-1 p-4 sm:p-5 md:p-6">
 
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
 
                 <!-- Car Info -->
                 <div>
-                    <div class="flex items-center gap-3">
-                        <h3 class="text-xl font-bold text-gray-800">{{ booking.car.name }}</h3>
+                    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <h3 class="text-lg sm:text-xl font-bold text-gray-800 leading-tight">{{ booking.car.name }}</h3>
 
                         {% if booking.extension_count > 0 %}
                         <span
-                            class="badge badge-info badge-sm gap-1"
+                            class="badge badge-info badge-sm gap-1 shadow-sm"
                             title="This booking has been extended {{ booking.extension_count }} time{{ booking.extension_count|pluralize }}"
                         >
                             <i class="fas fa-calendar-plus text-xs"></i>
@@ -54,9 +56,9 @@
                         {% endif %}
                     </div>
 
-                    <div class="flex items-center text-sm text-gray-600 mt-1">
-                        <span class="flex items-center">
-                            <i class="fas fa-tag mr-1 text-blue-500"></i>
+                    <div class="flex items-center text-sm text-gray-600 mt-1.5">
+                        <span class="flex items-center bg-blue-50 px-2 py-0.5 rounded-full">
+                            <i class="fas fa-tag mr-1.5 text-blue-500"></i>
                             {{ booking.car.get_category_display }} {# Ensure get_category_display exists #}
                         </span>
                     </div>
@@ -64,43 +66,49 @@
 
                 <!-- Booking Status with improved badges -->
                 {% if booking.status == booking.Status.PENDING %}
-                <span class="badge badge-warning badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0">
-                    <i class="fas fa-hourglass-half"></i>
+                <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold bg-gradient-to-r from-amber-400 to-yellow-500 text-white shadow-md shadow-amber-200/50 transition-all duration-300 hover:shadow-lg hover:shadow-amber-300/50">
+                    <i class="fas fa-hourglass-half animate-pulse"></i>
                     {{ booking.get_status_display }}
                 </span>
 
                 {% elif booking.status == booking.Status.APPROVED %}
-                <span class="badge badge-success badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0">
+                <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-md shadow-green-200/50 transition-all duration-300 hover:shadow-lg hover:shadow-green-300/50">
                     <i class="fas fa-check-circle"></i>
                     {{ booking.get_status_display }}
                 </span>
 
                 {% elif booking.status == booking.Status.DECLINED %}
-                <span class="badge badge-error badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0">
+                <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold bg-gradient-to-r from-red-500 to-rose-600 text-white shadow-md shadow-red-200/50 transition-all duration-300 hover:shadow-lg hover:shadow-red-300/50">
                     <i class="fas fa-times-circle"></i>
                     {{ booking.get_status_display }}
                 </span>
 
+                {% elif booking.status == booking.Status.PAID and booking.car_instance and booking.car_instance.status == 'in_use' %}
+                <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-200/50 transition-all duration-300 hover:shadow-lg hover:shadow-blue-300/50">
+                    <i class="fas fa-circle-notch animate-spin"></i>
+                    In Use
+                </span>
+
                 {% elif booking.status == booking.Status.PAID %}
-                <span class="badge badge-info badge-lg gap-1 px-3 py-3 mt-2 sm:mt-0">
+                <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold bg-gradient-to-r from-sky-500 to-cyan-600 text-white shadow-md shadow-sky-200/50 transition-all duration-300 hover:shadow-lg hover:shadow-sky-300/50">
                     <i class="fas fa-check"></i>
                     {{ booking.get_status_display }}
                 </span>
 
                 {% elif booking.status == booking.Status.COMPLETED %}
-                <span class="badge badge-success badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0">
+                <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-200/50 transition-all duration-300 hover:shadow-lg hover:shadow-emerald-300/50">
                     <i class="fas fa-flag-checkered"></i>
                     {{ booking.get_status_display }}
                 </span>
 
                 {% elif booking.status == booking.Status.PENALTY %}
-                <span class="badge badge-error badge-lg gap-1 text-white px-3 py-3 mt-2 sm:mt-0">
+                <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold bg-gradient-to-r from-red-600 to-orange-600 text-white shadow-md shadow-red-200/50 transition-all duration-300 hover:shadow-lg hover:shadow-red-300/50 animate-pulse">
                     <i class="fas fa-exclamation-triangle"></i>
                     {{ booking.get_status_display }}
                 </span>
 
                 {% else %}
-                <span class="badge badge-lg gap-1 px-3 py-3 mt-2 sm:mt-0">
+                <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold bg-gradient-to-r from-gray-400 to-gray-500 text-white shadow-md">
                     {{ booking.get_status_display }}
                 </span>
                 {% endif %}
@@ -108,67 +116,69 @@
             </div>
 
             <!-- Booking Schedule -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mt-4">
 
-                <div class="booking-detail bg-blue-50 p-3 rounded-lg">
-                    <p class="text-xs text-gray-500 flex items-center">
-                        <i class="fas fa-calendar-day mr-1 text-blue-500"></i>Pick-up Date
+                <div class="booking-detail bg-gradient-to-br from-blue-50 to-indigo-50 p-3 sm:p-4 rounded-xl border border-blue-100 transition-all duration-300 hover:shadow-md hover:border-blue-200 group">
+                    <p class="text-xs text-gray-500 flex items-center mb-1">
+                        <i class="fas fa-calendar-day mr-1.5 text-blue-500 group-hover:text-blue-600 transition-colors"></i>Pick-up Date
                     </p>
-                    <p class="font-medium text-gray-800">{{ booking.pickup_date|date:"M d, Y" }}</p>
+                    <p class="font-semibold text-gray-800 text-sm sm:text-base">{{ booking.pickup_date|date:"M d, Y" }}</p>
                 </div>
 
-                <div class="booking-detail bg-blue-50 p-3 rounded-lg">
-                    <p class="text-xs text-gray-500 flex items-center">
-                        <i class="fas fa-clock mr-1 text-blue-500"></i>Pick-up Time
+                <div class="booking-detail bg-gradient-to-br from-blue-50 to-indigo-50 p-3 sm:p-4 rounded-xl border border-blue-100 transition-all duration-300 hover:shadow-md hover:border-blue-200 group">
+                    <p class="text-xs text-gray-500 flex items-center mb-1">
+                        <i class="fas fa-clock mr-1.5 text-blue-500 group-hover:text-blue-600 transition-colors"></i>Pick-up Time
                     </p>
-                    <p class="font-medium text-gray-800">{{ booking.pickup_time|time:"H:i" }}</p>
+                    <p class="font-semibold text-gray-800 text-sm sm:text-base">{{ booking.pickup_time|time:"H:i" }}</p>
                 </div>
 
-                <div class="booking-detail bg-blue-50 p-3 rounded-lg">
-                    <p class="text-xs text-gray-500 flex items-center">
-                        <i class="fas fa-calendar-check mr-1 text-blue-500"></i>Return Date
+                <div class="booking-detail bg-gradient-to-br from-green-50 to-emerald-50 p-3 sm:p-4 rounded-xl border border-green-100 transition-all duration-300 hover:shadow-md hover:border-green-200 group">
+                    <p class="text-xs text-gray-500 flex items-center mb-1">
+                        <i class="fas fa-calendar-check mr-1.5 text-green-500 group-hover:text-green-600 transition-colors"></i>Return Date
                     </p>
-                    <p class="font-medium text-gray-800">{{ booking.return_date|date:"M d, Y" }}</p>
+                    <p class="font-semibold text-gray-800 text-sm sm:text-base">{{ booking.return_date|date:"M d, Y" }}</p>
                 </div>
 
-                <div class="booking-detail bg-blue-50 p-3 rounded-lg">
-                    <p class="text-xs text-gray-500 flex items-center">
-                        <i class="fas fa-hourglass-end mr-1 text-blue-500"></i>Return Time
+                <div class="booking-detail bg-gradient-to-br from-green-50 to-emerald-50 p-3 sm:p-4 rounded-xl border border-green-100 transition-all duration-300 hover:shadow-md hover:border-green-200 group">
+                    <p class="text-xs text-gray-500 flex items-center mb-1">
+                        <i class="fas fa-hourglass-end mr-1.5 text-green-500 group-hover:text-green-600 transition-colors"></i>Return Time
                     </p>
-                    <p class="font-medium text-gray-800">{{ booking.return_time|time:"H:i" }}</p>
+                    <p class="font-semibold text-gray-800 text-sm sm:text-base">{{ booking.return_time|time:"H:i" }}</p>
                 </div>
 
             </div>
 
             <!-- Footer with Price and Actions -->
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mt-6 pt-4 border-t border-gray-200">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mt-5 sm:mt-6 pt-4 border-t border-gray-100">
 
-                <div class="price-section">
+                <div class="price-section mb-3 sm:mb-0">
                     {% if booking.penalty_amount > 0 %}
-                    <div class="flex gap-4 flex-wrap">
+                    <div class="flex gap-4 sm:gap-6 flex-wrap">
 
                         <!-- Rental Total Column -->
-                        <div>
-                            <p class="text-xs text-gray-500">Rental Total</p>
+                        <div class="bg-gray-50 px-3 py-2 rounded-lg">
+                            <p class="text-xs text-gray-500 mb-0.5">Rental Total</p>
                             <p class="text-lg font-bold text-gray-700">₱{{ booking.grand_total|floatformat:2 }}</p>
                         </div>
 
                         <!-- Penalty Column -->
-                        <div>
-                            <p class="text-xs text-red-600">Penalty</p>
+                        <div class="bg-red-50 px-3 py-2 rounded-lg border border-red-100">
+                            <p class="text-xs text-red-600 mb-0.5">Penalty</p>
                             <p class="text-lg font-bold text-red-600">₱{{ booking.penalty_amount|floatformat:2 }}</p>
                         </div>
 
                     </div>
                     {% else %}
-                    <p class="text-xs text-gray-500 flex items-center">
-                        <i class="fas fa-receipt mr-1 text-blue-500"></i>Total Price
-                    </p>
-                    <p class="text-xl font-bold text-blue-700">₱{{ booking.grand_total|floatformat:2 }}</p>
+                    <div class="bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-2.5 rounded-xl border border-blue-100">
+                        <p class="text-xs text-gray-500 flex items-center mb-0.5">
+                            <i class="fas fa-receipt mr-1.5 text-blue-500"></i>Total Price
+                        </p>
+                        <p class="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">₱{{ booking.grand_total|floatformat:2 }}</p>
+                    </div>
                     {% endif %}
                 </div>
 
-                <div class="button-group flex flex-wrap gap-2 mt-3 sm:mt-0">
+                <div class="button-group flex flex-wrap gap-2 sm:gap-2.5">
 
                     {% if booking.status == booking.Status.APPROVED %}
 
@@ -176,21 +186,21 @@
                             {% with payment=booking.payment %}
                                 {% if not payment or payment.status != 'succeeded' %}
                                     <!-- Auto-Cancellation Timer -->
-                                    <div id="timer-{{ booking.id }}" class="text-sm font-semibold text-orange-600 flex items-center gap-2 bg-orange-50 px-3 py-2 rounded-lg">
-                                        <i class="fas fa-clock"></i>
-                                        <span>Auto-cancel in: <span id="timer-text-{{ booking.id }}">00:30</span></span>
+                                    <div id="timer-{{ booking.id }}" class="text-xs sm:text-sm font-semibold text-orange-600 flex items-center gap-2 bg-gradient-to-r from-orange-50 to-amber-50 px-3 py-2 rounded-xl border border-orange-200 shadow-sm">
+                                        <i class="fas fa-clock animate-pulse"></i>
+                                        <span>Auto-cancel in: <span id="timer-text-{{ booking.id }}" class="font-mono">00:30</span></span>
                                     </div>
 
                                     <!-- Proceed to Payment -->
                                     <a
                                         href="{% url 'checkout' booking.id %}"
-                                        class="btn btn-md gap-1 bg-blue-600 text-black border-none hover:bg-blue-700 hover:scale-105 transition-transform"
+                                        class="btn btn-sm sm:btn-md gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-none hover:from-blue-700 hover:to-indigo-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                                     >
-                                        <i class="fas fa-credit-card"></i> Proceed to Payment
+                                        <i class="fas fa-credit-card"></i> <span class="hidden xs:inline">Proceed to</span> Payment
                                     </a>
                                 {% else %}
                                     <!-- Payment succeeded already -->
-                                    <span class="text-sm font-medium text-info-700 italic flex items-center gap-1">
+                                    <span class="text-xs sm:text-sm font-medium text-emerald-700 italic flex items-center gap-1.5 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200">
                                         <i class="fas fa-check-double"></i> Already Paid
                                     </span>
                                 {% endif %}
@@ -198,7 +208,7 @@
 
                         {% elif booking.payment_method == booking.PaymentMethod.PAY_ON_PICKUP %}
                             <!-- Pay on Pickup info -->
-                            <span class="text-sm font-medium text-green-700 italic flex items-center gap-1">
+                            <span class="text-xs sm:text-sm font-medium text-green-700 italic flex items-center gap-1.5 bg-green-50 px-3 py-2 rounded-xl border border-green-200">
                                 <i class="fas fa-money-bill-wave"></i> Pay on Pick-up
                             </span>
                         {% endif %}
@@ -214,7 +224,7 @@
                             {% csrf_token %}
                             <button
                                 type="submit"
-                                class="btn btn-md gap-1 bg-red-600 text-black border-none hover:bg-red-700 hover:scale-105 transition-transform"
+                                class="btn btn-sm sm:btn-md gap-1.5 bg-gradient-to-r from-red-500 to-rose-600 text-white border-none hover:from-red-600 hover:to-rose-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                             >
                                 <i class="fas fa-times"></i> Cancel
                             </button>
@@ -226,20 +236,21 @@
                             method="POST"
                             action="{% url 'cancel_booking' booking.id %}"
                             onsubmit="return confirm('Are you sure you want to cancel this booking?');"
-                            class="flex items-center gap-6"
+                            class="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 w-full sm:w-auto"
                         >
                             {% csrf_token %}
 
                             <!-- Status Text -->
-                            <span class="text-md font-medium text-amber-700 italic flex items-center gap-1 shrink-0">
-                                <i class="fas fa-hourglass-start"></i>
-                                Awaiting Approval: Expect calls or messages from our staff.
+                            <span class="text-xs sm:text-sm font-medium text-amber-700 italic flex items-center gap-1.5 shrink-0 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200">
+                                <i class="fas fa-hourglass-start animate-pulse"></i>
+                                <span class="hidden md:inline">Awaiting Approval: Expect calls or messages from our staff.</span>
+                                <span class="md:hidden">Awaiting Approval</span>
                             </span>
 
                             <!-- Cancel Button -->
                             <button
                                 type="submit"
-                                class="btn btn-md gap-1 bg-red-600 text-black border-none hover:bg-red-700 hover:scale-105 transition-transform"
+                                class="btn btn-sm sm:btn-md gap-1.5 bg-gradient-to-r from-red-500 to-rose-600 text-white border-none hover:from-red-600 hover:to-rose-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                             >
                                 <i class="fas fa-times"></i> Cancel
                             </button>
@@ -253,25 +264,25 @@
                         {% if booking.extension_count > 0 %}
                         <button
                             type="button"
-                            class="btn btn-sm gap-2 bg-teal-500 text-black border-none hover:bg-teal-600 hover:scale-105 transition-all duration-300"
+                            class="btn btn-sm gap-1.5 bg-gradient-to-r from-teal-500 to-cyan-600 text-white border-none hover:from-teal-600 hover:to-cyan-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                             hx-get="{% url 'user_booking_extensions' booking.id %}"
                             hx-target="#extension-history-modal-content"
                             hx-swap="innerHTML"
                             onclick="extension_history_modal.showModal()"
                         >
-                            <i class="fas fa-history"></i> Extension History
+                            <i class="fas fa-history"></i> <span class="hidden xs:inline">Extension</span> History
                         </button>
                         {% endif %}
 
                         <button
                             type="button"
-                            class="btn btn-sm gap-2 bg-gradient-to-r from-blue-600 to-sky-500 text-black border-none hover:from-blue-700 hover:to-sky-600 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
+                            class="btn btn-sm gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-none hover:from-blue-700 hover:to-indigo-700 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl ring-2 ring-blue-400/30"
                             hx-get="{% url 'extension_modal' booking.id %}"
                             hx-target="#extension-modal-content"
                             hx-swap="innerHTML"
                             onclick="extension_modal.showModal()"
                         >
-                            <i class="fas fa-calendar-plus"></i> Extend Booking
+                            <i class="fas fa-calendar-plus"></i> <span class="hidden xs:inline">Extend</span> Booking
                         </button>
                         {% endif %}
 
@@ -281,33 +292,33 @@
                             href="{% url 'locate_return' booking.id %}"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="btn btn-sm gap-1 bg-amber-500 text-black border-none hover:bg-amber-600 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
+                            class="btn btn-sm gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white border-none hover:from-amber-600 hover:to-orange-600 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                         >
-                            <i class="fas fa-map-marker-alt text-black"></i> Locate Return
+                            <i class="fas fa-map-marker-alt"></i> <span class="hidden xs:inline">Locate</span> Return
                         </a>
                         {% else %}
                         <a
                             href="{{ booking.pickup_location.google_maps_link }}"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="btn btn-sm gap-1 bg-amber-500 text-black border-none hover:bg-amber-600 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
+                            class="btn btn-sm gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white border-none hover:from-amber-600 hover:to-orange-600 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                         >
-                            <i class="fas fa-map-marker-alt text-black"></i> Locate Pickup
+                            <i class="fas fa-map-marker-alt"></i> <span class="hidden xs:inline">Locate</span> Pickup
                         </a>
                         {% endif %}
 
                         <!-- View Receipt -->
                         <a
                             href="{% url 'view_receipt' booking.id %}"
-                            class="btn btn-sm gap-1 bg-sky-500 text-black border-none hover:bg-sky-600 hover:scale-105 transition-transform"
+                            class="btn btn-sm gap-1.5 bg-gradient-to-r from-sky-500 to-blue-600 text-white border-none hover:from-sky-600 hover:to-blue-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                         >
-                            <i class="fas fa-receipt"></i> View Receipt
+                            <i class="fas fa-receipt"></i> <span class="hidden xs:inline">View</span> Receipt
                         </a>
 
                     {% elif booking.status == booking.Status.DECLINED %}
 
                         <button
-                            class="btn btn-primary btn-outline btn-sm gap-1 hover:scale-105 transition-transform"
+                            class="btn btn-sm sm:btn-md gap-1.5 btn-primary btn-outline hover:scale-105 transition-all duration-300 shadow-sm hover:shadow-md"
                             hx-get="{% url 'user_declined_booking_modal' booking.pk %}"
                             hx-target="#modal-content"
                             hx-swap="innerHTML"
@@ -319,8 +330,8 @@
                     {% elif booking.status == booking.Status.COMPLETED %}
 
                         <!-- Actions for history items (Completed) -->
-                        <a href="{% url 'home' %}" class="btn btn-outline btn-primary btn-sm">
-                            <i class="fa-solid fa-car mr-1"></i> Rent Again
+                        <a href="{% url 'home' %}" class="btn btn-sm sm:btn-md gap-1.5 btn-outline btn-primary hover:scale-105 transition-all duration-300 shadow-sm hover:shadow-md">
+                            <i class="fa-solid fa-car"></i> Rent Again
                         </a>
 
                         {% if booking.status == booking.Status.COMPLETED %}
@@ -328,9 +339,9 @@
                                 {% if payment and payment.receipt_number %}
                                     <a
                                         href="{% url 'view_receipt' booking.id %}"
-                                        class="btn btn-info btn-sm gap-1 hover:scale-105 transition-transform"
+                                        class="btn btn-sm sm:btn-md gap-1.5 bg-gradient-to-r from-sky-500 to-cyan-600 text-white border-none hover:from-sky-600 hover:to-cyan-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                                     >
-                                        <i class="fas fa-receipt"></i> View Receipt
+                                        <i class="fas fa-receipt"></i> <span class="hidden xs:inline">View</span> Receipt
                                     </a>
                                 {% endif %}
                             {% endwith %}
@@ -339,8 +350,8 @@
                     {% elif booking.status == booking.Status.PENALTY %}
                         {% with payment=booking.payment %}
                             {% if payment and payment.receipt_number %}
-                                <a href="{% url 'view_receipt' booking.id %}" class="btn btn-info btn-sm gap-1 hover:scale-105 transition-transform">
-                                    <i class="fas fa-receipt"></i> View Receipt
+                                <a href="{% url 'view_receipt' booking.id %}" class="btn btn-sm sm:btn-md gap-1.5 bg-gradient-to-r from-sky-500 to-cyan-600 text-white border-none hover:from-sky-600 hover:to-cyan-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg">
+                                    <i class="fas fa-receipt"></i> <span class="hidden xs:inline">View</span> Receipt
                                 </a>
                             {% endif %}
                         {% endwith %}
