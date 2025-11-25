@@ -20,7 +20,6 @@
                             <input type="hidden" name="pickup_date" value="{{ booking_details.pickup_date }}">
                             <input type="hidden" name="return_date" value="{{ booking_details.return_date }}">
                             <input type="hidden" name="pickup_time" value="{{ booking_details.pickup_time }}">
-                            <input type="hidden" name="return_time" value="{{ booking_details.return_time }}">
                             <input type="hidden" name="pickup_location" value="{{ booking_details.pickup_location }}">
                             <input type="hidden" name="payment_method" value="{{ booking_details.payment_method }}">
                             <input type="hidden" name="with_driver" value="{{ booking_details.with_driver|yesno:'true,false' }}">
@@ -48,14 +47,6 @@
                                         <span class="text-base-content/70">Pick-up Time:</span>
                                     </span>
                                     <strong class="text-primary">{{ booking_details.pickup_time }}</strong>
-                                </p>
-                                
-                                <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">
-                                    <span class="flex items-center">
-                                        <i class="fa-solid fa-clock text-secondary w-8"></i>
-                                        <span class="text-base-content/70">Return Time:</span>
-                                    </span>
-                                    <strong class="text-primary">{{ booking_details.return_time }}</strong>
                                 </p>
                                 
                                 <p class="flex items-center justify-between bg-base-200/30 rounded-lg p-3">

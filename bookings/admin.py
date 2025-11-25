@@ -5,7 +5,7 @@ from .models import Booking, Payment, PickupLocation, BookingExtension
 
 # Register your models here.
 class BookingAdmin(admin.ModelAdmin):
-    list_display = ('user', 'car', 'pickup_date', 'pickup_time', 'return_date', 'return_time', 'grand_total', 'status')
+    list_display = ('user', 'car', 'pickup_date', 'pickup_time', 'return_date', 'grand_total', 'status')
     list_filter = ['status']
     readonly_fields = ('grand_total', 'total_price',)
     

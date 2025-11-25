@@ -33,7 +33,6 @@ class Booking(models.Model):
     pickup_date = models.DateField()
     return_date = models.DateField()
     pickup_time = models.TimeField()
-    return_time = models.TimeField()
     pickup_location = models.ForeignKey('PickupLocation', on_delete=models.SET_NULL, null=True)
     payment_method = models.CharField(max_length=50, choices=PaymentMethod.choices)
     with_driver = models.BooleanField(default=False)

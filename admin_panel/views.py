@@ -1033,7 +1033,7 @@ def booking_list_partial(request, tab):
     if tab == 'pickups':
         order_by = ['-pickup_date', '-pickup_time']
     elif tab == 'returns':
-        order_by = ['-return_date', '-return_time']
+        order_by = ['-return_date']
     elif tab == 'penalty':
         order_by = ['-updated_at']
     else:  # bookings, completed

@@ -106,15 +106,6 @@
                                    value="{{ data.pickup_time_24hr_for_input | default:'' }}" />
                         </div>
                     </div>
-                    <div class="form-control">
-                        <label class="label"><span class="label-text font-medium text-gray-600">Return Time</span></label>
-                        <div class="relative">
-                            <i class="fas fa-hourglass-end absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                             {# Use the 24hr format for input value #}
-                            <input type="time" name="return_time" class="input input-bordered pl-12 w-full focus:border-blue-500" required
-                                   value="{{ data.return_time_24hr_for_input | default:'' }}" />
-                        </div>
-                    </div>
                 </div>
             </div>
 

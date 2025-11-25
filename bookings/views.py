@@ -190,7 +190,6 @@ def booking_step_1(request, car_id):
         pickup_date_str = request.POST.get("pickup_date")
         return_date_str = request.POST.get("return_date")
         pickup_time_str = request.POST.get("pickup_time")
-        return_time_str = request.POST.get("return_time")
         pickup_location = request.POST.get("pickup_location")
         payment_method = request.POST.get("payment_method")
         with_driver = request.POST.get("with_driver") == "on"  # Checkbox value handling
@@ -206,20 +205,20 @@ def booking_step_1(request, car_id):
             # Attempt parsing first
             if pickup_date_str and pickup_time_str:
                 pickup_dt = datetime.strptime(f"{pickup_date_str} {pickup_time_str}", "%Y-%m-%d %H:%M")
-            if return_date_str and return_time_str:
-                return_dt = datetime.strptime(f"{return_date_str} {return_time_str}", "%Y-%m-%d %H:%M")
+            if return_date_str:
+                return_dt = datetime.strptime(return_date_str, "%Y-%m-%d")
 
             # --- Refined Validation Flow ---
             if not pickup_dt or not return_dt:
                  # Fail if either date/time couldn't be parsed or wasn't provided
-                 add_message(request, "Please select valid pickup and return dates and times.", level='error')
+                 add_message(request, "Please select valid pickup and return dates.", level='error')
                  validation_passed = False
             # Only proceed with comparisons if both dates are valid datetime objects
             elif pickup_dt.date() < today: # Check if pickup date is in the past
                  add_message(request, "Pickup date cannot be in the past.", level='error')
                  validation_passed = False
-            elif return_dt <= pickup_dt: # Check if return is not after pickup
-                add_message(request, "Return date and time must be after the pickup date and time.", level='error')
+            elif return_dt.date() < pickup_dt.date(): # Check if return is not before pickup
+                add_message(request, "Return date must be on or after the pickup date.", level='error')
                 validation_passed = False
             # Removed the duplicate check here
 
@@ -306,9 +305,7 @@ def booking_step_1(request, car_id):
                 "pickup_date": pickup_date_str,
                 "return_date": return_date_str,
                 "pickup_time": format_time_12_hour(pickup_time_str),
-                "return_time": format_time_12_hour(return_time_str),
                 "pickup_time_24hr": pickup_time_str,
-                "return_time_24hr": return_time_str,
                 "pickup_location": pickup_location,
                 "payment_method": payment_method,
                 "with_driver": with_driver,
@@ -377,7 +374,6 @@ def booking_step_1(request, car_id):
     # --- GET Request Logic (Remains the same) ---
     if 'session_details' in context and context['session_details']:
         context['session_details']['pickup_time_24hr_for_input'] = format_time_24_hour(context['session_details'].get('pickup_time'))
-        context['session_details']['return_time_24hr_for_input'] = format_time_24_hour(context['session_details'].get('return_time'))
 
     return render(request, "bookings/partials/booking_step_1.html", context)
 
@@ -497,9 +493,7 @@ def submit_booking(request, car_id):
         return_date = parse_date(booking_details.get('return_date', ''))
         # Use the stored 12hr format and parse it
         pickup_time_str = booking_details.get('pickup_time', '')
-        return_time_str = booking_details.get('return_time', '')
         pickup_time = datetime.strptime(pickup_time_str, '%I:%M %p').time() if pickup_time_str else None
-        return_time = datetime.strptime(return_time_str, '%I:%M %p').time() if return_time_str else None
 
         pickup_location = booking_details.get('pickup_location', '')
         payment_method = booking_details.get('payment_method', '')
@@ -512,12 +506,12 @@ def submit_booking(request, car_id):
             return redirect('home')
 
         # --- Validation (Robust Check) ---
-        if not all([pickup_date, return_date, pickup_time, return_time, pickup_location, payment_method]):
+        if not all([pickup_date, return_date, pickup_time, pickup_location, payment_method]):
              add_message(request, "Incomplete booking details found in session. Please restart the booking.", level='error')
              return redirect('home')
 
-        if pickup_date >= return_date: # Simple date check is usually sufficient
-             add_message(request, "Return date must be after pickup date.", level='error')
+        if pickup_date > return_date: # Return date must be on or after pickup date
+             add_message(request, "Return date must be on or after pickup date.", level='error')
              # Ideally redirect back to step 1? Or just fail here.
              return redirect('home') # Or redirect('bookings:booking_step_1') if possible
 
@@ -631,7 +625,6 @@ def submit_booking(request, car_id):
                     pickup_date=pickup_date,
                     return_date=return_date,
                     pickup_time=pickup_time,
-                    return_time=return_time,
                     pickup_location=pickup_location_obj,
                     payment_method=payment_method,
                     with_driver=with_driver,
