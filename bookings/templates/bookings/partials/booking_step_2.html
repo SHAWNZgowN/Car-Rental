@@ -1,113 +1,126 @@
-<div id="step-2" x-data="{ loading: false, cardHeight: 0 }">
+<div id="step-2" class="slide-up-fade-in" x-data="{ loading: false, cardHeight: 0 }">
     <!-- Normal Card (Hidden when loading) -->
     {% with data=submitted_data|default:session_info %}
     <div
         x-show="!loading"
         x-ref="cardBody"
         x-init="cardHeight = $refs.cardBody.offsetHeight"
-        class="card bg-base-100 shadow-xl overflow-hidden border border-gray-100"
+        class="card bg-base-100 shadow-lg overflow-hidden border border-base-200/80 rounded-2xl"
     >
-        <div class="bg-gradient-to-r from-blue-500 to-blue-600 p-6 text-white">
+        <div class="bg-gradient-to-br from-blue-500 to-indigo-600 p-6 text-white">
             <h2 class="text-2xl font-bold flex items-center gap-3">
                 <i class="fas fa-user-circle"></i>
                 <span>Personal Information</span>
             </h2>
-            <p class="text-blue-100 mt-1">Tell us about yourself</p>
+            <p class="text-blue-100 mt-1">Step 2: Provide your contact information.</p>
         </div>
         
-        <div class="card-body p-6">
+        <div class="card-body p-6 md:p-8">
             {% csrf_token %}
-            <div class="space-y-6">
-                <!-- Name Section -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="form-control">
-                        <label class="label"><span class="label-text font-medium text-gray-600">First Name</span></label>
-                        <div class="relative">
-                            <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input type="text" name="first_name" class="input input-bordered pl-12 w-full focus:border-blue-500 transition-colors" required
-                                   value="{{ data.first_name | default:'' }}" />
+            <div class="space-y-8">
+                <!-- Personal Details -->
+                <div>
+                    <h3 class="font-semibold text-lg text-base-content flex items-center gap-2.5 pb-2 border-b border-base-200">
+                        <i class="fas fa-user-edit text-blue-500"></i>
+                        <span>Personal Details</span>
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                        <div class="form-control">
+                            <label class="label"><span class="label-text font-medium">First Name</span></label>
+                            <div class="relative">
+                                <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40"></i>
+                                <input type="text" name="first_name" class="input input-bordered w-full pl-11 focus:border-blue-400 focus:ring-2 focus:ring-blue-300/50 transition" required
+                                       value="{{ data.first_name | default:'' }}" placeholder="e.g., Juan" />
+                            </div>
                         </div>
-                    </div>
-                    <div class="form-control">
-                        <label class="label"><span class="label-text font-medium text-gray-600">Last Name</span></label>
-                        <div class="relative">
-                            <i class="fas fa-user-tag absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input type="text" name="last_name" class="input input-bordered pl-12 w-full focus:border-blue-500 transition-colors" required
-                                   value="{{ data.last_name | default:'' }}" />
+                        <div class="form-control">
+                            <label class="label"><span class="label-text font-medium">Last Name</span></label>
+                            <div class="relative">
+                                <i class="fas fa-user-tag absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40"></i>
+                                <input type="text" name="last_name" class="input input-bordered w-full pl-11 focus:border-blue-400 focus:ring-2 focus:ring-blue-300/50 transition" required
+                                       value="{{ data.last_name | default:'' }}" placeholder="e.g., Dela Cruz" />
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Contact Section -->
-                <div class="divider my-1 text-sm text-gray-400">Contact Information</div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-medium text-gray-600">Facebook Username</span>
-                            <span class="label-text-alt text-blue-500"><i class="fab fa-facebook"></i></span>
-                        </label>
-                        <div class="relative">
-                            <i class="fab fa-facebook absolute left-4 top-1/2 -translate-y-1/2 text-blue-600"></i>
-                            <input type="text" name="fb_username" class="input input-bordered pl-12 w-full focus:border-blue-500 transition-colors" required
-                                   value="{{ data.fb_username | default:'' }}" />
+                <!-- Contact Information -->
+                <div>
+                    <h3 class="font-semibold text-lg text-base-content flex items-center gap-2.5 pb-2 border-b border-base-200">
+                        <i class="fas fa-address-book text-blue-500"></i>
+                        <span>Contact Information</span>
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                        <div class="form-control">
+                            <label class="label">
+                                <span class="label-text font-medium">Facebook Username</span>
+                                <span class="label-text-alt"><i class="fab fa-facebook text-blue-500"></i></span>
+                            </label>
+                            <div class="relative">
+                                <i class="fab fa-facebook-messenger absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40"></i>
+                                <input type="text" name="fb_username" class="input input-bordered w-full pl-11 focus:border-blue-400 focus:ring-2 focus:ring-blue-300/50 transition" required
+                                       value="{{ data.fb_username | default:'' }}" placeholder="Your FB username" />
+                            </div>
                         </div>
-                    </div>
-                    <div class="form-control">
-                        <label class="label"><span class="label-text font-medium text-gray-600">Phone Number</span></label>
-                        <div class="relative">
-                            <i class="fas fa-phone-alt absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input type="tel" name="phone" class="input input-bordered pl-12 w-full focus:border-blue-500 transition-colors" placeholder="+63" required
-                                   value="{{ data.phone | default:'' }}" />
+                        <div class="form-control">
+                            <label class="label"><span class="label-text font-medium">Phone Number</span></label>
+                            <div class="relative">
+                                <i class="fas fa-phone-alt absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40"></i>
+                                <input type="tel" name="phone" class="input input-bordered w-full pl-11 focus:border-blue-400 focus:ring-2 focus:ring-blue-300/50 transition" placeholder="+639..." required
+                                       value="{{ data.phone | default:'' }}" />
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Security Note -->
-                <div class="bg-blue-50 p-4 rounded-lg border border-blue-100 mt-6">
-                    <div class="flex items-start gap-3">
-                        <i class="fas fa-shield-alt text-blue-500 mt-1"></i>
-                        <div>
-                            <h4 class="font-medium text-gray-700">Your information is secure</h4>
-                            <p class="text-sm text-gray-600">We only use your contact details to coordinate your booking and provide updates about your rental.</p>
+                <div class="alert bg-blue-50 text-blue-700 border border-blue-200/80 mt-4">
+                    <div class="flex-1">
+                        <i class="fas fa-shield-alt text-2xl text-blue-500"></i>
+                        <div class="ml-3">
+                            <h4 class="font-bold">Your information is secure</h4>
+                            <div class="text-sm text-blue-600">We only use your contact details to coordinate your booking.</div>
                         </div>
                     </div>
                 </div>
             </div>
             
             <!-- Back & Next Buttons -->
-            <div class="card-actions justify-between mt-8">
+            <div class="card-actions justify-between mt-8 pt-6 border-t border-base-200">
                 <button
                     type="button"
                     hx-get="{% url 'booking_step_1' car_id=car.id %}"
-                    hx-target="#booking-form"
+                    hx-target="#booking-form-container"
                     hx-swap="innerHTML"
-                    class="btn btn-outline btn-secondary gap-2"
+                    class="btn btn-lg btn-ghost gap-2 rounded-full"
                     @click="loading = true"
                     :disabled="loading"
                 >
-                    <i class="fas fa-arrow-left"></i> <span>Back</span>
+                    <i class="fas fa-arrow-left"></i>
+                    <span>Back</span>
                 </button>
                 <button
                     type="button"
-                    class="btn btn-primary gap-2 px-6 hover:bg-blue-600 transition-colors duration-300"
-                    hx-post="{% url 'booking_step_2' %}" {# Ensure namespace if used #}
-                    {# hx-vals removed as discussed #}
-                    hx-target="#booking-form"
+                    class="btn btn-primary btn-lg gap-2 px-8 rounded-full shadow-md hover:shadow-lg hover:bg-blue-600 focus:ring-4 focus:ring-blue-300/70 transform hover:-translate-y-0.5 transition-all duration-300"
+                    hx-post="{% url 'booking_step_2' %}"
+                    hx-target="#booking-form-container"
                     hx-swap="innerHTML"
                     @click="loading = true"
                     :disabled="loading"
                 >
-                    <span>Continue</span> <i class="fas fa-arrow-right"></i>
+                    <span x-show="!loading">Continue</span>
+                    <span x-show="loading" class="loading loading-spinner"></span>
+                    <i class="fas fa-arrow-right" x-show="!loading"></i>
                 </button>
             </div>
         </div>
     </div>
      {% endwith %}
     
-    <!-- Skeleton Loader (Matches Card Body Size) -->
+    <!-- Skeleton Loader -->
     <div
         x-show="loading"
-        class="skeleton w-full rounded-lg"
-        :style="'height:' + cardHeight + 'px'"
+        class="skeleton w-full rounded-2xl"
+        :style="'height:' + (cardHeight > 0 ? cardHeight : 500) + 'px'"
     ></div>
 </div>

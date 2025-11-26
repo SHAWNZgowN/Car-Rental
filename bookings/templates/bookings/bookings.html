@@ -2,99 +2,237 @@
 {% block title %}Vehicle Booking{% endblock %}
 {% block content %}
 {% load static %}
+
+<!-- HTMX Animation Styles -->
+<style>
+    /* Fade-in animation for HTMX swaps */
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+    
+    @keyframes slideUp {
+        from { 
+            opacity: 0; 
+            transform: translateY(20px);
+        }
+        to { 
+            opacity: 1; 
+            transform: translateY(0);
+        }
+    }
+    
+    @keyframes slideInRight {
+        from { 
+            opacity: 0; 
+            transform: translateX(30px);
+        }
+        to { 
+            opacity: 1; 
+            transform: translateX(0);
+        }
+    }
+    
+    /* HTMX swap animations */
+    .htmx-added {
+        animation: slideUp 0.4s ease-out forwards;
+    }
+    
+    .htmx-settling {
+        opacity: 1;
+    }
+    
+    .htmx-swapping {
+        opacity: 0;
+        transition: opacity 0.2s ease-out;
+    }
+    
+    /* Booking form container animation */
+    #booking-form {
+        transition: all 0.3s ease-out;
+    }
+    
+    #booking-form > div {
+        animation: slideUp 0.5s ease-out forwards;
+    }
+    
+    /* Premium card styling */
+    .booking-card {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        border: 1px solid rgba(59, 130, 246, 0.1);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 
+                    0 10px 15px -3px rgba(59, 130, 246, 0.1);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .booking-card:hover {
+        box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.15),
+                    0 20px 40px -10px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+    }
+    
+    /* Input focus enhancement */
+    .input-enhanced {
+        transition: all 0.2s ease;
+        border-color: #e5e7eb;
+    }
+    
+    .input-enhanced:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        outline: none;
+    }
+    
+    /* Button glow effect */
+    .btn-glow {
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .btn-glow::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+        transition: left 0.5s ease;
+    }
+    
+    .btn-glow:hover::before {
+        left: 100%;
+    }
+    
+    /* Step indicator pulse */
+    .step-active {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.7; }
+    }
+    
+    /* Animate fade-in class */
+    .animate-fade-in {
+        animation: slideUp 0.5s ease-out forwards;
+    }
+    
+    /* Smooth scrolling */
+    html {
+        scroll-behavior: smooth;
+    }
+</style>
+
 <main class="container mx-auto pt-24 px-4 pb-16 max-w-6xl">
     
     <!-- Selected Car Details -->
-    <div id="selected-car-details" class="card lg:card-side bg-base-100 shadow-xl mb-10 overflow-hidden border border-base-200 hover:shadow-2xl transition-all duration-300">
+    <div id="selected-car-details" class="card lg:card-side bg-white shadow-xl mb-10 overflow-hidden border border-blue-100/50 hover:shadow-2xl transition-all duration-500" style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);">
         <!-- Car Image with Overlay -->
-        <figure class="lg:w-2/5 relative group">
+        <figure class="lg:w-2/5 relative group overflow-hidden">
             {% if car.image %}
-                <img src="{{ car.image.url }}" alt="{{ car.name }}" class="object-cover h-full w-full aspect-auto group-hover:scale-105 transition-transform duration-500" />
+                <img src="{{ car.image.url }}" alt="{{ car.name }}" class="object-cover h-full w-full min-h-[280px] aspect-auto group-hover:scale-110 transition-transform duration-700" />
             {% else %}
-                <div class="w-full h-full bg-gray-100 flex items-center justify-center">
+                <div class="w-full h-full min-h-[280px] bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
                     <div class="text-center">
-                        <i class="fas fa-image text-4xl text-gray-300 mb-2"></i>
-                        <p class="text-xs text-gray-400">No image available</p>
+                        <i class="fas fa-car text-5xl text-gray-300 mb-2"></i>
+                        <p class="text-sm text-gray-400">No image available</p>
                     </div>
                 </div>
             {% endif %}
-            <div class="absolute inset-0 bg-gradient-to-t from-base-300/70 to-transparent flex items-end p-4 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300">
-                <div class="badge badge-primary">{{ car.get_category_display }}</div>
+            <!-- Gradient overlay -->
+            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
+            <!-- Category badge -->
+            <div class="absolute bottom-4 left-4 flex items-center gap-2">
+                <span class="px-3 py-1.5 rounded-full text-xs font-bold bg-blue-500 text-white shadow-lg">
+                    {{ car.get_category_display }}
+                </span>
+                {% if car.available_instance_count > 0 %}
+                <span class="px-3 py-1.5 rounded-full text-xs font-bold bg-green-500 text-white shadow-lg">
+                    <i class="fas fa-check-circle mr-1"></i> Available
+                </span>
+                {% endif %}
             </div>
         </figure>
         
-        <div class="card-body lg:w-3/5 relative">
+        <div class="card-body lg:w-3/5 p-6 lg:p-8">
             <!-- Car Name and Rate -->
-            <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
-                <h2 class="card-title text-2xl md:text-3xl font-bold text-base-content flex items-center gap-2">
-                    {{ car.name }}
-                </h2>
-                <div class="flex items-center">
-                    <p class="text-3xl font-bold text-primary">₱{{ car.price }}</p>
-                    <span class="text-sm text-base-content/70 ml-1">/day</span>
+            <div class="flex flex-col md:flex-row md:justify-between md:items-start gap-4 mb-2">
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-gray-800">
+                        {{ car.name }}
+                    </h2>
+                    <p class="text-gray-500 mt-1">{{ car.get_brand_display }}</p>
+                </div>
+                <div class="flex items-baseline bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-xl shadow-lg shadow-blue-500/25">
+                    <span class="text-2xl md:text-3xl font-bold">₱{{ car.price }}</span>
+                    <span class="text-blue-100 ml-1 text-sm">/day</span>
                 </div>
             </div>
             
-            <!-- Car Features -->
-            <div class="divider my-2"></div>
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 mt-2">
-                <div class="flex items-center gap-3">
-                    <div class="bg-primary/10 p-2 rounded-lg">
-                        <i class="fa-solid fa-car text-primary"></i>
+            <!-- Divider -->
+            <div class="h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent my-4"></div>
+            
+            <!-- Car Features Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
+                    <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-gas-pump text-blue-600"></i>
                     </div>
                     <div>
-                        <p class="text-xs text-base-content/60">Brand</p>
-                        <p class="font-semibold">{{ car.get_brand_display }}</p>
+                        <p class="text-xs text-gray-500">Fuel</p>
+                        <p class="font-semibold text-gray-800 text-sm">{{ car.get_fuel_type_display }}</p>
                     </div>
                 </div>
                 
-                <div class="flex items-center gap-3">
-                    <div class="bg-primary/10 p-2 rounded-lg">
-                        <i class="fa-solid fa-gas-pump text-primary"></i>
+                <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
+                    <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-gear text-blue-600"></i>
                     </div>
                     <div>
-                        <p class="text-xs text-base-content/60">Fuel</p>
-                        <p class="font-semibold">{{ car.get_fuel_type_display }}</p>
+                        <p class="text-xs text-gray-500">Transmission</p>
+                        <p class="font-semibold text-gray-800 text-sm">{{ car.get_transmission_display }}</p>
                     </div>
                 </div>
                 
-                <div class="flex items-center gap-3">
-                    <div class="bg-primary/10 p-2 rounded-lg">
-                        <i class="fa-solid fa-gear text-primary"></i>
+                <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
+                    <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-user-group text-blue-600"></i>
                     </div>
                     <div>
-                        <p class="text-xs text-base-content/60">Transmission</p>
-                        <p class="font-semibold">{{ car.get_transmission_display }}</p>
+                        <p class="text-xs text-gray-500">Seats</p>
+                        <p class="font-semibold text-gray-800 text-sm">{{ car.seats }} Passengers</p>
                     </div>
                 </div>
                 
-                <div class="flex items-center gap-3">
-                    <div class="bg-primary/10 p-2 rounded-lg">
-                        <i class="fa-solid fa-tag text-primary"></i>
+                <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
+                    <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-tag text-blue-600"></i>
                     </div>
                     <div>
-                        <p class="text-xs text-base-content/60">Category</p>
-                        <p class="font-semibold">{{ car.get_category_display }}</p>
+                        <p class="text-xs text-gray-500">Category</p>
+                        <p class="font-semibold text-gray-800 text-sm">{{ car.get_category_display }}</p>
                     </div>
                 </div>
                 
-                <div class="flex items-center gap-3">
-                    <div class="bg-primary/10 p-2 rounded-lg">
-                        <i class="fa-solid fa-car text-primary"></i>
+                <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
+                    <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-car text-green-600"></i>
                     </div>
                     <div>
-                        <p class="text-xs text-base-content/60">Available Units</p>
-                        <p class="font-semibold">{{ car.available_instance_count }}</p>
+                        <p class="text-xs text-gray-500">Available</p>
+                        <p class="font-semibold text-gray-800 text-sm">{{ car.available_instance_count }} Units</p>
                     </div>
                 </div>
                 
-                <div class="flex items-center gap-3">
-                    <div class="bg-primary/10 p-2 rounded-lg">
-                        <i class="fa-solid fa-user-group text-primary"></i>
+                <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
+                    <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-car-side text-blue-600"></i>
                     </div>
                     <div>
-                        <p class="text-xs text-base-content/60">Seats</p>
-                        <p class="font-semibold">{{ car.seats }}</p>
+                        <p class="text-xs text-gray-500">Brand</p>
+                        <p class="font-semibold text-gray-800 text-sm">{{ car.get_brand_display }}</p>
                     </div>
                 </div>
             </div>
@@ -114,10 +252,11 @@
     <!-- Booking Form -->  
     <form
         id="booking-form"
-        class="mb-4"
+        class="mb-4 transition-all duration-300"
         method="POST"
         action="{% url 'submit_booking' car_id=car.id %}"
-        enctype="multipart/form-data">
+        enctype="multipart/form-data"
+        hx-swap="innerHTML transition:true">
         {% csrf_token %}
         <input type="hidden" name="car_id" value="{{ car.id }}">
         {% include "bookings/partials/booking_step_1.html" %}

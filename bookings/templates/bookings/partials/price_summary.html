@@ -1,44 +1,69 @@
-<div class="flex flex-col md:flex-row gap-6 mt-6">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
     <!-- Price Breakdown Card -->
     {% csrf_token %}
-    <div class="card bg-base-100 shadow-xl flex-1">
-        <div class="card-body">
-            <h2 class="card-title text-2xl mb-4">Price Breakdown</h2>
-            <div class="space-y-3">
-                <div class="flex justify-between">
-                    <span>Vehicle Rate:</span>
-                    <span>₱{{ car.price|floatformat:2 }}/day</span>
+    <div class="card bg-white shadow-xl border border-blue-100/50 hover:shadow-2xl transition-all duration-300" style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);">
+        <div class="card-body p-6">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center">
+                    <i class="fas fa-receipt text-indigo-600"></i>
                 </div>
-                <div class="flex justify-between">
-                    <span>Duration:</span>
-                    <span>{{ number_of_days }} day{% if number_of_days > 1 %}s{% endif %}</span>
+                <h2 class="text-xl font-bold text-gray-800">Price Breakdown</h2>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="flex justify-between items-center py-2">
+                    <span class="text-gray-600 flex items-center gap-2">
+                        <i class="fas fa-car text-blue-500 text-sm"></i>
+                        Vehicle Rate
+                    </span>
+                    <span class="font-semibold text-gray-800">₱{{ car.price|floatformat:2 }}<span class="text-gray-500 font-normal">/day</span></span>
                 </div>
-                <div class="divider my-2"></div>
-                <div class="flex justify-between font-semibold">
-                    <span>Car Rental Subtotal:</span>
-                    <span>₱{{ total_price|floatformat:2 }}</span>
+                <div class="flex justify-between items-center py-2">
+                    <span class="text-gray-600 flex items-center gap-2">
+                        <i class="fas fa-calendar-week text-blue-500 text-sm"></i>
+                        Duration
+                    </span>
+                    <span class="font-semibold text-gray-800">{{ number_of_days }} day{% if number_of_days > 1 %}s{% endif %}</span>
+                </div>
+                
+                <div class="h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent my-2"></div>
+                
+                <div class="flex justify-between items-center py-2 bg-blue-50/50 px-3 rounded-lg -mx-3">
+                    <span class="font-semibold text-gray-700">Car Rental Subtotal</span>
+                    <span class="font-bold text-blue-600 text-lg">₱{{ total_price|floatformat:2 }}</span>
                 </div>
 
                 {% if with_driver %}
-                <div class="pt-2">
-                    <h3 class="font-semibold text-lg">Driver Fee</h3>
-                    <div class="text-sm text-gray-500 space-y-1 pl-4">
+                <div class="pt-3">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center">
+                            <i class="fas fa-id-card text-green-600 text-sm"></i>
+                        </div>
+                        <h3 class="font-semibold text-gray-700">Driver Service</h3>
+                    </div>
+                    <div class="text-sm text-gray-500 space-y-2 pl-2 border-l-2 border-green-200 ml-4">
                         {% if weekday_days > 0 %}
-                        <div class="flex justify-between">
-                            <span>Weekday Rate:</span>
-                            <span>{{ weekday_days }} day(s) x ₱{{ driver_weekday_rate|floatformat:2 }}</span>
+                        <div class="flex justify-between py-1">
+                            <span class="flex items-center gap-2">
+                                <i class="fas fa-sun text-amber-500"></i>
+                                Weekday Rate
+                            </span>
+                            <span>{{ weekday_days }} day(s) × ₱{{ driver_weekday_rate|floatformat:2 }}</span>
                         </div>
                         {% endif %}
                         {% if weekend_days > 0 %}
-                        <div class="flex justify-between">
-                            <span>Weekend Rate:</span>
-                            <span>{{ weekend_days }} day(s) x ₱{{ driver_weekend_rate|floatformat:2 }}</span>
+                        <div class="flex justify-between py-1">
+                            <span class="flex items-center gap-2">
+                                <i class="fas fa-umbrella-beach text-green-500"></i>
+                                Weekend Rate
+                            </span>
+                            <span>{{ weekend_days }} day(s) × ₱{{ driver_weekend_rate|floatformat:2 }}</span>
                         </div>
                         {% endif %}
                     </div>
-                    <div class="flex justify-between font-semibold mt-1">
-                        <span>Driver Subtotal:</span>
-                        <span>₱{{ driver_fee|floatformat:2 }}</span>
+                    <div class="flex justify-between items-center mt-3 py-2 bg-green-50/50 px-3 rounded-lg -mx-3">
+                        <span class="font-semibold text-gray-700">Driver Subtotal</span>
+                        <span class="font-bold text-green-600 text-lg">₱{{ driver_fee|floatformat:2 }}</span>
                     </div>
                 </div>
                 {% endif %}
@@ -55,28 +80,53 @@
     </div>
 
     <!-- Grand Total Card -->
-    <div class="card bg-base-100 shadow-xl flex-1">
-        <div class="card-body">
-            <h2 class="card-title text-2xl mb-4">Grand Total</h2>
+    <div class="card bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 shadow-xl text-white overflow-hidden relative">
+        <div class="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg width=\"30\" height=\"30\" viewBox=\"0 0 30 30\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"%3E%3Cpath d=\"M1.22676 0C1.91374 0 2.45351 0.539773 2.45351 1.22676C2.45351 1.91374 1.91374 2.45351 1.22676 2.45351C0.539773 2.45351 0 1.91374 0 1.22676C0 0.539773 0.539773 0 1.22676 0Z\" fill=\"rgba(255,255,255,0.05)\"%3E%3C/path%3E%3C/svg%3E')]"></div>
+        <div class="card-body p-6 relative z-10">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <i class="fas fa-wallet text-white"></i>
+                </div>
+                <h2 class="text-xl font-bold">Payment Summary</h2>
+            </div>
+            
             <div class="space-y-3">
-                <div class="flex justify-between">
-                    <span>Car Rental Total:</span>
-                    <span>₱{{ total_price|floatformat:2 }}</span>
+                <div class="flex justify-between items-center py-2 text-blue-100">
+                    <span class="flex items-center gap-2">
+                        <i class="fas fa-car text-sm"></i>
+                        Car Rental Total
+                    </span>
+                    <span class="font-semibold text-white">₱{{ total_price|floatformat:2 }}</span>
                 </div>
                 {% if with_driver %}
-                <div class="flex justify-between">
-                    <span>Driver Fee:</span>
-                    <span>₱{{ driver_fee|floatformat:2 }}</span>
+                <div class="flex justify-between items-center py-2 text-blue-100">
+                    <span class="flex items-center gap-2">
+                        <i class="fas fa-id-card text-sm"></i>
+                        Driver Service
+                    </span>
+                    <span class="font-semibold text-white">₱{{ driver_fee|floatformat:2 }}</span>
                 </div>
                 {% endif %}
-                <div class="flex justify-between">
-                    <span>Online Payment Fee (2.6%):</span>
-                    <span class="text-red-600">₱{{ convenience_fee|floatformat:2|default:0 }}</span>
+                <div class="flex justify-between items-center py-2 text-blue-100">
+                    <span class="flex items-center gap-2">
+                        <i class="fas fa-percentage text-sm"></i>
+                        Processing Fee (2.6%)
+                    </span>
+                    <span class="font-semibold text-amber-300">+₱{{ convenience_fee|floatformat:2|default:0 }}</span>
                 </div>
-                <div class="divider"></div>
-                <div class="flex justify-between text-xl font-bold">
-                    <span>Grand Total:</span>
-                    <span>₱{{ grand_total|floatformat:2 }}</span>
+                
+                <div class="h-px bg-white/20 my-3"></div>
+                
+                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 -mx-2">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-blue-200 text-sm">Total Amount</p>
+                            <p class="text-3xl font-bold text-white">₱{{ grand_total|floatformat:2 }}</p>
+                        </div>
+                        <div class="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center">
+                            <i class="fas fa-check-circle text-2xl text-green-300"></i>
+                        </div>
+                    </div>
                 </div>
                 
                 <!-- Hidden Inputs for Grand Total -->
