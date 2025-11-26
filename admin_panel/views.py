@@ -1153,6 +1153,176 @@ def approve_booking(request, pk):
     response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
     return response
 
+
+# === DRIVER ASSIGNMENT VIEWS ===
+
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def assign_driver_modal(request, pk):
+    """
+    Returns a modal with available drivers for assignment.
+    Used for both initial assignment (during approval) and changing drivers.
+    """
+    from rentals.models import Driver
+    
+    booking = get_object_or_404(
+        Booking.objects.select_related('car', 'driver'),
+        pk=pk
+    )
+    
+    # Get available drivers for this booking's date range
+    available_drivers = Driver.get_available_drivers(
+        booking.pickup_date,
+        booking.return_date,
+        exclude_booking_pk=booking.pk
+    )
+    
+    # Determine if this is an approval flow or just changing driver
+    is_approval_flow = booking.status == Booking.Status.PENDING
+    
+    context = {
+        'booking': booking,
+        'available_drivers': available_drivers,
+        'is_approval_flow': is_approval_flow,
+    }
+    
+    return render(request, 'admin_panel/partials/_assign_driver_modal.html', context)
+
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
+def assign_driver(request, pk):
+    """
+    Assigns or changes the driver for an existing approved/paid booking.
+    Does NOT approve the booking (for already approved bookings).
+    """
+    from rentals.models import Driver
+    
+    booking = get_object_or_404(
+        Booking.objects.select_related('car', 'driver', 'car_instance'),
+        pk=pk
+    )
+    
+    # Validate booking status (must be approved or paid, not in_use)
+    if booking.status not in [Booking.Status.APPROVED, Booking.Status.PAID]:
+        add_message(request, "Cannot change driver: Booking is not in 'Approved' or 'Paid' state.", level='error')
+        return HttpResponse("Invalid booking status.", status=400)
+    
+    if booking.car_instance and booking.car_instance.status == 'in_use':
+        add_message(request, "Cannot change driver: Vehicle is currently in use.", level='error')
+        return HttpResponse("Cannot change driver while vehicle is in use.", status=400)
+    
+    driver_id = request.POST.get('driver_id')
+    if not driver_id:
+        add_message(request, "Please select a driver.", level='error')
+        return HttpResponse("Driver selection required.", status=400)
+    
+    driver = get_object_or_404(Driver, pk=driver_id)
+    
+    # Verify driver is available for these dates
+    if not driver.is_available_for_dates(booking.pickup_date, booking.return_date, exclude_booking_pk=booking.pk):
+        add_message(request, f"Driver {driver.full_name} is not available for these dates.", level='error')
+        return HttpResponse("Driver not available.", status=400)
+    
+    # Assign the driver
+    old_driver = booking.driver
+    booking.driver = driver
+    booking.save(update_fields=['driver', 'updated_at'])
+    
+    if old_driver:
+        add_message(request, f"Driver changed from {old_driver.full_name} to {driver.full_name}.", level='success')
+    else:
+        add_message(request, f"Driver {driver.full_name} assigned to booking #{booking.pk}.", level='success')
+    
+    # Return trigger to refresh booking list
+    response = HttpResponse(status=204)
+    response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
+    return response
+
+
+@require_POST
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+@transaction.atomic
+def approve_booking_with_driver(request, pk):
+    """
+    Approves a booking AND assigns a driver in one operation.
+    Used for bookings with with_driver=True.
+    """
+    from bookings.helpers import assign_car_instance_to_booking
+    from rentals.models import Driver
+    
+    booking = get_object_or_404(
+        Booking.objects.select_related('car', 'car_instance'),
+        pk=pk
+    )
+    
+    # Ensure the booking is in PENDING state
+    if booking.status != Booking.Status.PENDING:
+        add_message(request, "Cannot approve: Booking is not in 'Pending' state.", level='error')
+        return HttpResponse("Cannot approve: Booking is not in 'Pending' state.", status=400)
+    
+    # Get the selected driver
+    driver_id = request.POST.get('driver_id')
+    if not driver_id:
+        add_message(request, "Please select a driver.", level='error')
+        return HttpResponse("Driver selection required.", status=400)
+    
+    driver = get_object_or_404(Driver, pk=driver_id)
+    
+    # Verify driver is available for these dates
+    if not driver.is_available_for_dates(booking.pickup_date, booking.return_date, exclude_booking_pk=booking.pk):
+        add_message(request, f"Driver {driver.full_name} is not available for these dates.", level='error')
+        return HttpResponse("Driver not available.", status=400)
+    
+    # Assign car instance (if not already assigned)
+    if not booking.car_instance:
+        success, message = assign_car_instance_to_booking(booking)
+        if not success:
+            add_message(request, f"Cannot approve booking: {message}", level='error')
+            return HttpResponse(f"Assignment failed: {message}", status=400)
+    else:
+        message = f"Already has instance {booking.car_instance.plate_number}."
+    
+    # Assign driver and approve
+    booking.driver = driver
+    booking.status = Booking.Status.APPROVED
+    booking.save(update_fields=['status', 'driver', 'updated_at'])
+    
+    add_message(
+        request, 
+        f"Booking #{booking.pk} approved with driver {driver.full_name}. {message}", 
+        level='success'
+    )
+    
+    # Customer notification
+    try:
+        base = reverse('booking_list')
+        link = f"{base}?tab=recent"
+        
+        Notification.objects.create(
+            user=booking.user,
+            audience=Notification.Audience.CUSTOMER,
+            notification_type=Notification.NotificationType.BOOKING_APPROVED,
+            title=f"Booking #{booking.pk} approved",
+            message=f"Your booking #{booking.pk} has been approved. Driver: {driver.full_name}",
+            link=link,
+            related_booking_id=booking.pk,
+            icon='fa-check-circle',
+            color='green',
+            priority=1,
+        )
+    except Exception:
+        pass
+    
+    # Return trigger to refresh booking list
+    response = HttpResponse(status=204)
+    response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
+    return response
+
+
 @require_POST
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')

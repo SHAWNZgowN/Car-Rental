@@ -37,6 +37,11 @@ urlpatterns = [
     path('adminBookings/<int:pk>/complete-rental/', views.complete_rental, name='complete_rental'),
     path('bookings/<int:pk>/complete/', views.complete_booking_and_maintenance, name='complete_booking_and_maintenance'),
 
+    # === DRIVER ASSIGNMENT FEATURE URLS ===
+    path('adminBookings/<int:pk>/assign-driver-modal/', views.assign_driver_modal, name='assign_driver_modal'),
+    path('adminBookings/<int:pk>/assign-driver/', views.assign_driver, name='assign_driver'),
+    path('adminBookings/<int:pk>/approve-with-driver/', views.approve_booking_with_driver, name='approve_booking_with_driver'),
+
     # === PENALTY FEATURE URLS ===
     path('bookings/<int:booking_pk>/penalty-modal/', views.penalty_modal, name='penalty_modal'),
     path('bookings/<int:booking_pk>/add-penalty/', views.add_penalty, name='add_penalty'),

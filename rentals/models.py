@@ -297,3 +297,167 @@ class CarInstance(models.Model):
     
     def __str__(self):
         return f"{self.car.brand} {self.car.name} - {self.plate_number} ({self.get_status_display()})"
+
+
+class Driver(models.Model):
+    """
+    Represents a driver in the global driver pool.
+    Drivers can be assigned to bookings that request driver service.
+    """
+    
+    class Status(models.TextChoices):
+        AVAILABLE = "available", "Available"
+        UNAVAILABLE = "unavailable", "Unavailable"
+    
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    phone_number = models.CharField(max_length=20)
+    license_front = models.ImageField(
+        upload_to="drivers/licenses/",
+        help_text="Front image of driver's license"
+    )
+    license_back = models.ImageField(
+        upload_to="drivers/licenses/",
+        help_text="Back image of driver's license"
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.AVAILABLE,
+        help_text="Manual availability status (for leave, sickness, etc.)"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['last_name', 'first_name']
+        verbose_name = 'Driver'
+        verbose_name_plural = 'Drivers'
+    
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"
+    
+    @property
+    def full_name(self):
+        return f"{self.first_name} {self.last_name}"
+    
+    def is_available_for_dates(self, pickup_date, return_date, exclude_booking_pk=None):
+        """
+        Check if this driver is available for the given date range.
+        
+        Args:
+            pickup_date: Start date of the rental period
+            return_date: End date of the rental period
+            exclude_booking_pk: Optional booking ID to exclude (for edit scenarios)
+        
+        Returns:
+            bool: True if driver is available, False otherwise
+        """
+        # First check manual status
+        if self.status != self.Status.AVAILABLE:
+            return False
+        
+        # Check for overlapping bookings
+        from bookings.models import Booking
+        
+        overlapping_bookings = Booking.objects.filter(
+            driver=self,
+            status__in=[
+                Booking.Status.APPROVED,
+                Booking.Status.PAID,
+                Booking.Status.PENDING,  # Pending bookings also block the driver
+            ],
+            pickup_date__lt=return_date,  # Booking starts before requested return
+            return_date__gt=pickup_date   # Booking ends after requested pickup
+        )
+        
+        if exclude_booking_pk:
+            overlapping_bookings = overlapping_bookings.exclude(pk=exclude_booking_pk)
+        
+        return not overlapping_bookings.exists()
+    
+    @classmethod
+    def get_available_drivers(cls, pickup_date, return_date, exclude_booking_pk=None):
+        """
+        Get all drivers available for the given date range.
+        
+        This returns drivers who are:
+        1. Manually marked as Available (status = 'available')
+        2. Not assigned to any active booking (Approved/Paid/In Use) during the date range
+        
+        Args:
+            pickup_date: Start date of the rental period
+            return_date: End date of the rental period
+            exclude_booking_pk: Optional booking ID to exclude (for edit scenarios)
+        
+        Returns:
+            QuerySet: Available Driver objects
+        """
+        from bookings.models import Booking
+        
+        # Get all manually available drivers
+        available_drivers = cls.objects.filter(status=cls.Status.AVAILABLE)
+        
+        # Find drivers with conflicting bookings
+        conflicting_bookings = Booking.objects.filter(
+            driver__isnull=False,
+            status__in=[
+                Booking.Status.APPROVED,
+                Booking.Status.PAID,
+            ],
+            pickup_date__lt=return_date,
+            return_date__gt=pickup_date
+        )
+        
+        if exclude_booking_pk:
+            conflicting_bookings = conflicting_bookings.exclude(pk=exclude_booking_pk)
+        
+        # Exclude drivers with conflicts
+        busy_driver_ids = conflicting_bookings.values_list('driver_id', flat=True)
+        available_drivers = available_drivers.exclude(pk__in=busy_driver_ids)
+        
+        return available_drivers
+    
+    @classmethod
+    def get_available_driver_count(cls, pickup_date, return_date, exclude_booking_pk=None):
+        """
+        Get count of available drivers for the given date range, accounting for pending bookings.
+        
+        This returns the count of drivers who are:
+        1. Manually marked as Available
+        2. Not assigned to active bookings (Approved/Paid) during the date range
+        3. Minus the count of pending bookings with driver (that haven't been assigned yet)
+        
+        This prevents overbooking by reserving spots for pending requests.
+        
+        Args:
+            pickup_date: Start date of the rental period
+            return_date: End date of the rental period
+            exclude_booking_pk: Optional booking ID to exclude (for edit scenarios)
+        
+        Returns:
+            int: Number of available drivers (never negative)
+        """
+        from bookings.models import Booking
+        
+        # Get physically available drivers (not on active bookings)
+        available_drivers = cls.get_available_drivers(pickup_date, return_date, exclude_booking_pk)
+        available_count = available_drivers.count()
+        
+        # Count pending bookings with driver that overlap with the date range
+        # These haven't been assigned yet but should "reserve" a driver spot
+        pending_with_driver = Booking.objects.filter(
+            with_driver=True,
+            driver__isnull=True,  # Not yet assigned
+            status=Booking.Status.PENDING,
+            pickup_date__lt=return_date,
+            return_date__gt=pickup_date
+        )
+        
+        if exclude_booking_pk:
+            pending_with_driver = pending_with_driver.exclude(pk=exclude_booking_pk)
+        
+        pending_count = pending_with_driver.count()
+        
+        # Return available minus reserved for pending (never negative)
+        return max(0, available_count - pending_count)

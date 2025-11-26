@@ -7,6 +7,12 @@
         weekendRate: {{ car.driver_weekend_rate|default:'2000.00' }},
         weekdayRate: {{ car.driver_price_per_day|default:'1500.00' }},
         carRate: {{ car.price|default:'0.00' }},
+        driverServiceAvailable: {{ driver_service_available|yesno:'true,false' }},
+        totalDriverCount: {{ total_driver_count|default:'0' }},
+        availableDriverCount: {{ available_driver_count|default:total_driver_count|default:'0' }},
+        get canSelectDriver() {
+            return this.driverServiceAvailable && this.totalDriverCount > 0;
+        },
         calculateTotal() {
             if (!this.pickupDate || !this.returnDate) return 0;
             const start = new Date(this.pickupDate);
@@ -225,17 +231,32 @@
                 
                 <!-- Driver Option Card -->
                 <div 
-                    class="relative rounded-2xl border-2 transition-all duration-300 cursor-pointer overflow-hidden"
-                    :class="withDriver ? 'border-blue-500 bg-blue-50/50 shadow-lg shadow-blue-500/10' : 'border-gray-200 bg-gray-50/30 hover:border-blue-300 hover:bg-blue-50/30'"
-                    @click="withDriver = !withDriver"
+                    class="relative rounded-2xl border-2 transition-all duration-300 overflow-hidden"
+                    :class="[
+                        withDriver ? 'border-blue-500 bg-blue-50/50 shadow-lg shadow-blue-500/10' : 'border-gray-200 bg-gray-50/30',
+                        canSelectDriver ? 'cursor-pointer hover:border-blue-300 hover:bg-blue-50/30' : 'opacity-60 cursor-not-allowed'
+                    ]"
+                    @click="if (canSelectDriver) withDriver = !withDriver"
                 >
+                    <!-- Not Available Overlay -->
+                    <template x-if="!canSelectDriver">
+                        <div class="absolute top-3 right-3 z-10">
+                            <span class="px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-500 text-white shadow-lg">
+                                <i class="fas fa-ban mr-1"></i> NOT AVAILABLE
+                            </span>
+                        </div>
+                    </template>
+                    
                     <div class="p-5">
                         <div class="flex items-start gap-4">
                             <!-- Custom checkbox -->
                             <div class="mt-1">
                                 <div 
                                     class="w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all duration-200"
-                                    :class="withDriver ? 'bg-blue-500 border-blue-500' : 'border-gray-300 bg-white'"
+                                    :class="[
+                                        withDriver ? 'bg-blue-500 border-blue-500' : 'border-gray-300 bg-white',
+                                        !canSelectDriver ? 'opacity-50' : ''
+                                    ]"
                                 >
                                     <i class="fas fa-check text-white text-sm" x-show="withDriver" x-transition></i>
                                 </div>
@@ -244,6 +265,7 @@
                                     name="with_driver" 
                                     class="hidden" 
                                     x-model="withDriver"
+                                    :disabled="!canSelectDriver"
                                     {% if data.with_driver %}checked{% endif %}
                                 >
                             </div>
@@ -260,14 +282,32 @@
                             <div class="flex-1">
                                 <div class="flex items-center justify-between">
                                     <h4 class="font-bold text-gray-800 text-lg">Professional Driver</h4>
-                                    <span 
-                                        class="px-3 py-1 rounded-full text-xs font-semibold transition-all duration-200"
-                                        :class="withDriver ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-600'"
-                                    >
-                                        <span x-text="withDriver ? 'INCLUDED' : 'OPTIONAL'"></span>
-                                    </span>
+                                    <div class="flex items-center gap-2">
+                                        <!-- Driver Availability Badge -->
+                                        <template x-if="canSelectDriver">
+                                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 flex items-center gap-1">
+                                                <i class="fas fa-user-check"></i>
+                                                <span x-text="totalDriverCount + ' Driver' + (totalDriverCount != 1 ? 's' : '') + ' Available'"></span>
+                                            </span>
+                                        </template>
+                                        <span 
+                                            class="px-3 py-1 rounded-full text-xs font-semibold transition-all duration-200"
+                                            :class="withDriver ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-600'"
+                                            x-show="canSelectDriver"
+                                        >
+                                            <span x-text="withDriver ? 'INCLUDED' : 'OPTIONAL'"></span>
+                                        </span>
+                                    </div>
                                 </div>
                                 <p class="text-gray-600 text-sm mt-1">Experienced & licensed driver for your journey</p>
+                                
+                                <!-- No drivers available message -->
+                                <template x-if="!canSelectDriver">
+                                    <div class="mt-3 p-3 rounded-lg bg-gray-100 text-gray-600 text-sm">
+                                        <i class="fas fa-info-circle mr-2"></i>
+                                        <span x-text="!driverServiceAvailable ? 'Driver service is not available for this vehicle.' : 'No drivers currently in the system. Please contact us for assistance.'"></span>
+                                    </div>
+                                </template>
                                 
                                 <!-- Driver rates (shown when selected) -->
                                 <div 

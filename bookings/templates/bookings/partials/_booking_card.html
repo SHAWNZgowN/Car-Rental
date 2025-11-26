@@ -159,6 +159,84 @@
 
             </div>
 
+            <!-- Assigned Driver Section (for bookings with driver service) -->
+            {% if booking.with_driver and booking.driver and booking.status in 'approved,paid,completed' %}
+            <div class="mt-4 p-4 bg-gradient-to-br from-purple-50 to-indigo-50 rounded-xl border border-purple-100">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white shadow-lg">
+                            <i class="fas fa-user-tie text-lg"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 flex items-center mb-0.5">
+                                <i class="fas fa-id-badge mr-1 text-purple-500"></i> Assigned Driver
+                            </p>
+                            <p class="font-bold text-gray-800">{{ booking.driver.full_name }}</p>
+                            <p class="text-sm text-gray-600 flex items-center gap-1">
+                                <i class="fas fa-phone text-green-500"></i>
+                                {{ booking.driver.phone_number }}
+                            </p>
+                        </div>
+                    </div>
+                    <!-- View License Button -->
+                    <button 
+                        type="button"
+                        class="btn btn-sm bg-purple-100 hover:bg-purple-200 text-purple-700 border-none gap-1.5 transition-all duration-200"
+                        onclick="document.getElementById('driver-license-modal-{{ booking.id }}').showModal()"
+                    >
+                        <i class="fas fa-id-card"></i>
+                        <span class="hidden sm:inline">View License</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Driver License Modal -->
+            <dialog id="driver-license-modal-{{ booking.id }}" class="modal">
+                <div class="modal-box max-w-2xl">
+                    <form method="dialog">
+                        <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
+                    </form>
+                    <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
+                        <i class="fas fa-id-card text-purple-500"></i>
+                        Driver's License - {{ booking.driver.full_name }}
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-500 mb-2">Front</p>
+                            {% if booking.driver.license_front %}
+                            <img src="{{ booking.driver.license_front.url }}" alt="License Front" class="w-full rounded-lg border shadow-sm">
+                            {% else %}
+                            <div class="w-full h-40 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
+                                <i class="fas fa-image text-3xl"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500 mb-2">Back</p>
+                            {% if booking.driver.license_back %}
+                            <img src="{{ booking.driver.license_back.url }}" alt="License Back" class="w-full rounded-lg border shadow-sm">
+                            {% else %}
+                            <div class="w-full h-40 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
+                                <i class="fas fa-image text-3xl"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <form method="dialog" class="modal-backdrop">
+                    <button>close</button>
+                </form>
+            </dialog>
+            {% elif booking.with_driver and not booking.driver and booking.status == 'pending' %}
+            <!-- Pending driver assignment message -->
+            <div class="mt-4 p-3 bg-amber-50 rounded-xl border border-amber-200">
+                <div class="flex items-center gap-2 text-amber-700 text-sm">
+                    <i class="fas fa-hourglass-half animate-pulse"></i>
+                    <span>Driver will be assigned once your booking is approved.</span>
+                </div>
+            </div>
+            {% endif %}
+
             <!-- Footer with Price and Actions -->
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mt-5 sm:mt-6 pt-4 border-t border-gray-100">
 

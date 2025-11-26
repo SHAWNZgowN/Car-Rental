@@ -1,6 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
-from rentals.models import Car, CarInstance
+from rentals.models import Car, CarInstance, Driver
 from django.utils import timezone
 from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
@@ -76,6 +76,16 @@ class Booking(models.Model):
         blank=True,
         help_text="Timestamp when booking was declined"
     )
+    
+    # Driver assignment (from global driver pool)
+    driver = models.ForeignKey(
+        Driver,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='bookings',
+        help_text="Assigned driver from the global driver pool"
+    )
 
     def save(self, *args, **kwargs):
         """
@@ -97,20 +107,16 @@ class Booking(models.Model):
             if not self.car.driver_available:
                 raise ValueError("Driver service is not available for this car.")
             
-            # Check for overlapping bookings with driver
-            overlapping_bookings = Booking.objects.filter(
-                car=self.car,
-                with_driver=True,
-                pickup_date__lte=self.return_date,
-                return_date__gte=self.pickup_date,
-                status__in=[self.Status.PENDING, self.Status.APPROVED, self.Status.PAID]
+            # Check driver availability using global driver pool
+            # Note: Specific driver assignment happens after approval
+            # At booking creation, we only check if the pool has capacity
+            available_driver_count = Driver.get_available_driver_count(
+                self.pickup_date,
+                self.return_date,
+                exclude_booking_pk=self.pk
             )
             
-            # Exclude self in case of updates
-            if self.pk:
-                overlapping_bookings = overlapping_bookings.exclude(pk=self.pk)
-            
-            if overlapping_bookings.count() >= self.car.max_driver_bookings:
+            if available_driver_count <= 0:
                 raise ValueError("No driver available for the selected dates.")
             
             # --- New Driver Fee Calculation Logic ---

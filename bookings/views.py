@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from decimal import Decimal
 from datetime import datetime, timedelta
 from .models import Booking, Payment, PickupLocation, BookingExtension
-from rentals.models import Car, CarInstance
+from rentals.models import Car, CarInstance, Driver
 from users.models import Profile
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
@@ -188,7 +188,9 @@ def booking_step_1(request, car_id):
         'session_details': request.session.get('booking_details', {}),
         'car': car,
         'pickup_locations': pickup_locations,
-        'active_booking_return_date': active_booking_return_date
+        'active_booking_return_date': active_booking_return_date,
+        'driver_service_available': car.driver_available,
+        'total_driver_count': Driver.objects.filter(status=Driver.Status.AVAILABLE).count(),
     }
 
     if request.method == "POST":
@@ -299,6 +301,35 @@ def booking_step_1(request, car_id):
                         level='error'
                     )
                     validation_passed = False
+            
+            # --- NEW: Driver availability check ---
+            if validation_passed and with_driver:
+                # Check if car offers driver service
+                if not car.driver_available:
+                    add_message(
+                        request,
+                        "Driver service is not available for this vehicle.",
+                        level='error'
+                    )
+                    validation_passed = False
+                else:
+                    # Check global driver pool availability
+                    available_driver_count = Driver.get_available_driver_count(
+                        pickup_date=pickup_dt.date(),
+                        return_date=return_dt.date()
+                    )
+                    
+                    if available_driver_count <= 0:
+                        add_message(
+                            request,
+                            "No drivers available for the selected dates. "
+                            "Please choose different dates or proceed without a driver.",
+                            level='error'
+                        )
+                        validation_passed = False
+                    
+                    # Add available_driver_count to context for template display
+                    context['available_driver_count'] = available_driver_count
         
         # --- Final Check and Action ---
         if not validation_passed:
@@ -561,16 +592,10 @@ def submit_booking(request, car_id):
             add_message(request, "Sorry, driver service is not available for this car.", level='error')
             return redirect('home')
             
-        # Check for overlapping bookings with driver
-        overlapping_bookings = Booking.objects.filter(
-            car=car,
-            with_driver=True,
-            pickup_date__lte=return_date,
-            return_date__gte=pickup_date,
-            status__in=[Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PAID]
-        ).count()
+        # Check global driver pool availability
+        available_driver_count = Driver.get_available_driver_count(pickup_date, return_date)
         
-        if overlapping_bookings >= car.max_driver_bookings:
+        if available_driver_count <= 0:
             add_message(request, "Sorry, no driver is available for the selected dates.", level='error')
             return redirect('home')
 

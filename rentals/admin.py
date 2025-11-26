@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import Car, CarInstance
+from .models import Car, CarInstance, Driver
 
 @admin.register(Car)
 class CarAdmin(admin.ModelAdmin):
@@ -166,3 +166,77 @@ class CarInstanceAdmin(admin.ModelAdmin):
         """Optimize queryset with select_related"""
         qs = super().get_queryset(request)
         return qs.select_related('car').prefetch_related('bookings')
+
+
+@admin.register(Driver)
+class DriverAdmin(admin.ModelAdmin):
+    """Admin interface for managing the global driver pool."""
+    
+    list_display = (
+        "full_name_display",
+        "phone_number",
+        "status_badge",
+        "current_booking_display",
+        "created_at"
+    )
+    list_filter = ("status",)
+    search_fields = ("first_name", "last_name", "phone_number")
+    ordering = ("last_name", "first_name")
+    
+    fieldsets = (
+        ('Personal Information', {
+            'fields': ('first_name', 'last_name', 'phone_number')
+        }),
+        ('License Documents', {
+            'fields': ('license_front', 'license_back'),
+            'description': 'Upload front and back images of the driver\'s license'
+        }),
+        ('Availability', {
+            'fields': ('status',),
+            'description': 'Set to Unavailable for drivers on leave, sick, etc.'
+        }),
+        ('Timestamps', {
+            'fields': ('created_at', 'updated_at'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    readonly_fields = ('created_at', 'updated_at')
+    
+    def full_name_display(self, obj):
+        """Display full name"""
+        return obj.full_name
+    full_name_display.short_description = "Name"
+    full_name_display.admin_order_field = "last_name"
+    
+    def status_badge(self, obj):
+        """Display status with colored badge"""
+        if obj.status == Driver.Status.AVAILABLE:
+            return format_html(
+                '<span style="background-color: #10b981; color: white; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: bold;">✓ Available</span>'
+            )
+        return format_html(
+            '<span style="background-color: #ef4444; color: white; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: bold;">✗ Unavailable</span>'
+        )
+    status_badge.short_description = "Status"
+    
+    def current_booking_display(self, obj):
+        """Display current active booking if any"""
+        from bookings.models import Booking
+        
+        active_booking = Booking.objects.filter(
+            driver=obj,
+            status__in=[Booking.Status.APPROVED, Booking.Status.PAID]
+        ).first()
+        
+        if active_booking:
+            return format_html(
+                '<a href="/admin/bookings/booking/{}/change/">Booking #{}</a><br>'
+                '<small>{} → {}</small>',
+                active_booking.id,
+                active_booking.id,
+                active_booking.pickup_date.strftime('%b %d'),
+                active_booking.return_date.strftime('%b %d')
+            )
+        return format_html('<span style="color: #9ca3af;">No active booking</span>')
+    current_booking_display.short_description = "Current Booking"
