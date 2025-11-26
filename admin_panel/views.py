@@ -671,8 +671,17 @@ def booking_list_partial(request, tab):
     Optimized with select_related for car_instance.
     """
     from django.db.models import Count, Q as DjangoQ
+    from django.conf import settings
+    from bookings.helpers import check_and_cancel_expired_bookings
+    
+    # Check and cancel any expired approved bookings before querying (for bookings tab)
+    if tab == 'bookings':
+        check_and_cancel_expired_bookings()
     
     context = {'current_tab': tab}
+    # Pass expiry seconds to template for countdown timer
+    context['BOOKING_EXPIRY_SECONDS'] = getattr(settings, 'BOOKING_EXPIRY_SECONDS', 60)
+    
     # Add extension count annotation to base queryset
     queryset = Booking.objects.select_related('user', 'car', 'car_instance', 'user__profile').annotate(
         extension_count=Count(

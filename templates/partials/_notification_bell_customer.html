@@ -2,7 +2,8 @@
 <!-- Customer Notification Bell with HTMX Polling -->
 
 <div class="relative" 
-     x-data="{ notificationOpen: false }">
+     x-data="{ notificationOpen: false }"
+     x-cloak>
     
     <!-- Notification Button with Badge -->
     <button @click="notificationOpen = !notificationOpen" 
@@ -24,7 +25,7 @@
     <!-- Dropdown Container with HTMX Polling -->
     <div id="customer-notification-dropdown"
         hx-get="{% url 'customer_notifications_partial' %}"
-        hx-trigger="load, every 5s, customerNotificationUpdate from:body"
+        hx-trigger="load, every 30s, customerNotificationsUpdated from:body"
          hx-swap="innerHTML"
          hx-indicator="#notification-loading">
         {% include "partials/_notification_dropdown_customer.html" %}

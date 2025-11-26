@@ -261,3 +261,99 @@ def calculate_booking_costs(car, booking_details):
     available_drivers = car.max_driver_bookings - booked_drivers
     
     return max(0, available_drivers)
+
+
+def cancel_booking_logic(booking, reason="Auto-cancelled due to payment timeout"):
+    """
+    Shared cancellation logic for a booking.
+    
+    This helper extracts the core cancellation steps (status update, instance freeing,
+    notification) to be reused by both manual cancellation and auto-cancellation.
+    
+    Args:
+        booking: Booking object to cancel
+        reason: String explaining the cancellation reason
+    
+    Returns:
+        bool: True if cancellation succeeded, False otherwise
+    """
+    from rentals.models import CarInstance
+    from admin_panel.models import Notification
+    from django.contrib.auth.models import User
+    
+    try:
+        # 1. Update Booking status
+        booking.status = booking.Status.CANCELED
+        booking.save(update_fields=['status', 'updated_at'])
+        
+        # 2. Free the assigned car instance (if any)
+        if booking.car_instance:
+            booking.car_instance.status = CarInstance.Status.AVAILABLE
+            booking.car_instance.save(update_fields=['status', 'updated_at'])
+            logger.info(f"Freed CarInstance {booking.car_instance.plate_number} from cancelled booking {booking.id}")
+        
+        # 3. Create Notification for Admins
+        admins = User.objects.filter(is_staff=True)
+        for admin in admins:
+            Notification.objects.create(
+                user=admin,
+                message=f"Booking #{booking.id} was auto-cancelled: {reason}",
+                link=f"/admin_panel/adminBookings/?tab=bookings&status=canceled&highlight={booking.id}"
+            )
+        
+        logger.info(f"Successfully cancelled booking {booking.id}: {reason}")
+        return True
+        
+    except Exception as e:
+        logger.error(f"Error in cancel_booking_logic for booking {booking.id}: {e}", exc_info=True)
+        return False
+
+
+def check_and_cancel_expired_bookings():
+    """
+    Check for approved bookings that have exceeded the expiry threshold and cancel them.
+    
+    This function implements a "lazy" expiration check that runs whenever either
+    the customer or staff views the bookings, ensuring the state is always synchronized.
+    
+    Uses BOOKING_EXPIRY_SECONDS from Django settings to determine the expiry threshold.
+    Only processes bookings with status=APPROVED and updated_at older than the threshold.
+    
+    Returns:
+        int: Number of bookings that were cancelled
+    """
+    from django.conf import settings
+    from datetime import timedelta
+    from bookings.models import Booking
+    
+    # Get expiry threshold from settings (default to 60 seconds for demo)
+    expiry_seconds = getattr(settings, 'BOOKING_EXPIRY_SECONDS', 60)
+    expiry_threshold = timezone.now() - timedelta(seconds=expiry_seconds)
+    
+    # Query expired approved bookings
+    expired_bookings = Booking.objects.filter(
+        status=Booking.Status.APPROVED,
+        updated_at__lt=expiry_threshold
+    ).select_related('car_instance')
+    
+    cancelled_count = 0
+    
+    for booking in expired_bookings:
+        # Use transaction.atomic to ensure data consistency
+        with transaction.atomic():
+            # Refresh the booking to get the latest state (in case of race condition)
+            try:
+                booking.refresh_from_db()
+                # Double-check the status is still APPROVED
+                if booking.status == Booking.Status.APPROVED:
+                    if cancel_booking_logic(booking, reason="Payment not received within time limit"):
+                        cancelled_count += 1
+            except Booking.DoesNotExist:
+                # Booking was deleted, skip
+                continue
+    
+    if cancelled_count > 0:
+        logger.info(f"Auto-cancelled {cancelled_count} expired booking(s)")
+    
+    return cancelled_count
+

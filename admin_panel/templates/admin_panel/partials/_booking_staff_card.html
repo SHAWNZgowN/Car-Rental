@@ -1,5 +1,6 @@
 {% load humanize %}
 {% load static %}
+{% load i18n %}
 
 <!-- Admin Booking Staff Card - Based on Customer Design Reference -->
 <div class="booking-card bg-white border border-gray-200 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 mb-6 last:mb-0"
@@ -30,7 +31,7 @@
             </div>
 
             <!-- Booking Status Badge -->
-            <div class="absolute top-3 right-3">
+            <div class="absolute top-3 right-3 flex flex-col items-end gap-2">
                 {% if booking.status == 'pending' %}
                     <span class="badge badge-warning badge-lg gap-1 text-white px-3 py-2">
                         Pending
@@ -39,6 +40,13 @@
                     <span class="badge badge-success badge-lg gap-1 text-white px-3 py-2">
                         Approved
                     </span>
+                    <!-- Auto-Cancellation Timer for Approved Bookings -->
+                    {% if booking.payment_method == 'online payment' %}
+                        <div id="staff-timer-{{ booking.id }}" class="text-xs font-semibold text-orange-600 flex items-center gap-1 bg-orange-50 px-2 py-1 rounded-lg border border-orange-200 shadow-sm">
+                            <i class="fas fa-clock animate-pulse"></i>
+                            <span>Expires: <span id="staff-timer-text-{{ booking.id }}" class="font-mono">--:--</span></span>
+                        </div>
+                    {% endif %}
                 {% elif booking.status == 'paid' and booking.car_instance and booking.car_instance.status == 'booked' %}
                     <span class="badge badge-info badge-lg gap-1 px-3 text-white py-2">
                         Paid
@@ -121,6 +129,23 @@
                         <i class="fas fa-calendar-check mr-1 text-blue-500"></i>Return Date
                     </p>
                     <p class="font-medium text-gray-800">{{ booking.return_date|date:"M d, Y" }}</p>
+                </div>
+
+                <div class="booking-detail bg-blue-50 p-3 rounded-lg">
+                    <p class="text-xs text-gray-500 flex items-center">
+                        {% if booking.with_driver %}
+                            <i class="fas fa-user-tie mr-1 text-purple-500"></i>{% trans "Service Type" %}
+                        {% else %}
+                            <i class="fas fa-car mr-1 text-blue-500"></i>{% trans "Service Type" %}
+                        {% endif %}
+                    </p>
+                    <p class="font-medium text-gray-800">
+                        {% if booking.with_driver %}
+                            {% trans "With Driver" %}
+                        {% else %}
+                            {% trans "Self-Drive" %}
+                        {% endif %}
+                    </p>
                 </div>
             </div>
 
@@ -293,3 +318,70 @@
         </div>
     </div>
 </div>
+
+{% if booking.status == 'approved' and booking.payment_method == 'online payment' %}
+<script>
+    (function() {
+        const bookingId = {{ booking.id }};
+        const timerElement = document.getElementById('staff-timer-text-' + bookingId);
+        const timerContainer = document.getElementById('staff-timer-' + bookingId);
+        
+        if (!timerElement || !timerContainer) return;
+        
+        // Get expiry seconds from backend (default to 60 for demo)
+        const expirySeconds = {{ BOOKING_EXPIRY_SECONDS|default:60 }};
+        
+        // Calculate deadline: updated_at + expiry seconds
+        const deadline = new Date("{{ booking.updated_at|date:'c' }}").getTime() + (expirySeconds * 1000);
+        
+        function updateTimer() {
+            const now = new Date().getTime();
+            const remaining = deadline - now;
+            
+            // If time has expired, show expired and trigger HTMX refresh
+            if (remaining <= 0) {
+                if (timerInterval) clearInterval(timerInterval);
+                timerElement.textContent = 'Expired';
+                timerContainer.classList.remove('bg-orange-50', 'text-orange-600', 'border-orange-200');
+                timerContainer.classList.add('bg-red-100', 'text-red-700', 'border-red-300');
+                // Trigger an HTMX refresh of the booking list to reflect the backend cancellation
+                const bookingCard = document.querySelector('[data-booking-id="' + bookingId + '"]');
+                if (bookingCard) {
+                    // Find the parent container and trigger a refresh via HTMX
+                    htmx.trigger(bookingCard, 'expired');
+                }
+                return;
+            }
+            
+            // Calculate minutes and seconds from remaining milliseconds
+            const totalSeconds = Math.floor(remaining / 1000);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            const formattedTime = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+            
+            timerElement.textContent = formattedTime;
+            
+            // Visual warning when time is running out (10 seconds or less)
+            if (totalSeconds <= 10) {
+                timerContainer.classList.remove('bg-orange-50', 'text-orange-600', 'border-orange-200');
+                timerContainer.classList.add('bg-red-100', 'text-red-700', 'border-red-300', 'animate-pulse');
+            }
+        }
+        
+        // Check immediately on load if already expired
+        const initialRemaining = deadline - new Date().getTime();
+        if (initialRemaining <= 0) {
+            timerElement.textContent = 'Expired';
+            timerContainer.classList.remove('bg-orange-50', 'text-orange-600', 'border-orange-200');
+            timerContainer.classList.add('bg-red-100', 'text-red-700', 'border-red-300');
+            return;
+        }
+        
+        // Initial update
+        updateTimer();
+        
+        // Update every second
+        const timerInterval = setInterval(updateTimer, 1000);
+    })();
+</script>
+{% endif %}

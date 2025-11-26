@@ -103,7 +103,7 @@
                     type="button"
                     class="btn btn-primary btn-lg gap-2 px-8 rounded-full shadow-md hover:shadow-lg hover:bg-blue-600 focus:ring-4 focus:ring-blue-300/70 transform hover:-translate-y-0.5 transition-all duration-300"
                     hx-post="{% url 'booking_step_2' %}"
-                    hx-target="#booking-form-container"
+                    hx-target="#booking-form"
                     hx-swap="innerHTML"
                     @click="loading = true"
                     :disabled="loading"

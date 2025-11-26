@@ -209,6 +209,13 @@ SOCIALACCOUNT_LOGIN_ON_GET = True
 ACCOUNT_LOGOUT_ON_GET = True
 
 
+# Booking Auto-Cancellation Settings
+# Time in seconds before an approved booking is auto-cancelled if not paid.
+# DEMO: 60 seconds (1 minute)
+# PRODUCTION: 86400 seconds (24 hours)
+BOOKING_EXPIRY_SECONDS = 60
+
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 

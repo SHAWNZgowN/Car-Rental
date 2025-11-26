@@ -69,18 +69,58 @@
       {% endif %}
       
       <!-- Profile Dropdown -->
-      <div class="dropdown dropdown-end">
-        <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar hover:scale-105 transition-transform duration-300">
+      <div class="dropdown dropdown-end" x-data="{ profileOpen: false }" x-cloak>
+        <div tabindex="0" role="button" @click="profileOpen = !profileOpen" class="btn btn-ghost btn-circle avatar hover:scale-105 transition-transform duration-300">
           <div class="w-10 rounded-full ring-2 {% if user.is_authenticated and user.profile.status == 'Verified' %}ring-primary shadow-lg shadow-blue-200/50{% else %}ring-gray-300{% endif %} ring-offset-2 ring-offset-base-100 transition-all duration-300 hover:ring-offset-4">
-            <img alt="Profile" src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp" />
+            {% if user.is_authenticated %}
+              {% with google_account=user.socialaccount_set.first %}
+                {% if google_account and google_account.extra_data.picture %}
+                  <img alt="Profile" src="{{ google_account.extra_data.picture }}" referrerpolicy="no-referrer" />
+                {% elif user.profile.profile_picture %}
+                  <img alt="Profile" src="{{ user.profile.profile_picture.url }}" />
+                {% else %}
+                  <img alt="Profile" src="https://ui-avatars.com/api/?name={{ user.username|urlencode }}&background=3b82f6&color=fff&bold=true" />
+                {% endif %}
+              {% endwith %}
+            {% else %}
+              <img alt="Profile" src="https://ui-avatars.com/api/?name=Guest&background=6b7280&color=fff" />
+            {% endif %}
           </div>
         </div>
-        <ul tabindex="0" class="menu menu-sm dropdown-content bg-white rounded-2xl z-[1] mt-4 w-56 p-3 shadow-xl border border-gray-100">
+        <ul tabindex="0" class="menu menu-sm dropdown-content bg-white rounded-2xl z-[1] mt-4 w-64 p-3 shadow-xl border border-gray-100" x-show="profileOpen" @click.away="profileOpen = false" x-transition>
+          {% if user.is_authenticated %}
+          <!-- User Info Header -->
+          <li class="px-4 py-3 border-b border-gray-100 mb-2">
+            <div class="flex flex-col gap-1 hover:bg-transparent cursor-default">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-gray-900 truncate">{{ user.username }}</span>
+                {% if user.profile.status == 'Verified' %}
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    <i class="fas fa-check-circle mr-1 text-green-500"></i>Verified
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                    <i class="fas fa-clock mr-1 text-yellow-500"></i>Unverified
+                  </span>
+                {% endif %}
+              </div>
+              <span class="text-sm text-gray-500 truncate">{{ user.email }}</span>
+            </div>
+          </li>
+          {% endif %}
           <li>
-            <a href="#" class="flex items-center py-3 px-4 hover:bg-blue-50 rounded-xl transition-all duration-200 group">
+            {% if user.is_authenticated and user.profile.status == 'Verified' %}
+            <a href="{% url 'profile' %}" class="flex items-center py-3 px-4 hover:bg-blue-50 rounded-xl transition-all duration-200 group">
               <i class="fas fa-user-circle mr-3 text-blue-500 group-hover:text-blue-600 transition-colors"></i>
               <span class="font-medium text-gray-700 group-hover:text-gray-900">Profile</span>
             </a>
+            {% else %}
+            <span class="flex items-center py-3 px-4 rounded-xl cursor-not-allowed opacity-50" title="Complete verification to access your profile">
+              <i class="fas fa-user-circle mr-3 text-gray-400"></i>
+              <span class="font-medium text-gray-400">Profile</span>
+              <i class="fas fa-lock ml-auto text-gray-400 text-xs"></i>
+            </span>
+            {% endif %}
           </li>
           <li>
             <a href="#" class="flex items-center py-3 px-4 hover:bg-blue-50 rounded-xl transition-all duration-200 group">
@@ -109,27 +149,67 @@
       {% endif %}
       
       <!-- Profile Dropdown -->
-      <div class="dropdown dropdown-end">
-        <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar hover:scale-105 transition-transform duration-300">
+      <div class="dropdown dropdown-end" x-data="{ mobileProfileOpen: false }" x-cloak>
+        <div tabindex="0" role="button" @click="mobileProfileOpen = !mobileProfileOpen" class="btn btn-ghost btn-circle avatar hover:scale-105 transition-transform duration-300">
           <div class="w-9 rounded-full ring-2 {% if user.is_authenticated and user.profile.status == 'Verified' %}ring-primary shadow-md shadow-blue-200/50{% else %}ring-gray-300{% endif %} ring-offset-2 ring-offset-base-100">
-            <img alt="Profile" src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp" />
+            {% if user.is_authenticated %}
+              {% with google_account=user.socialaccount_set.first %}
+                {% if google_account and google_account.extra_data.picture %}
+                  <img alt="Profile" src="{{ google_account.extra_data.picture }}" referrerpolicy="no-referrer" />
+                {% elif user.profile.profile_picture %}
+                  <img alt="Profile" src="{{ user.profile.profile_picture.url }}" />
+                {% else %}
+                  <img alt="Profile" src="https://ui-avatars.com/api/?name={{ user.username|urlencode }}&background=3b82f6&color=fff&bold=true" />
+                {% endif %}
+              {% endwith %}
+            {% else %}
+              <img alt="Profile" src="https://ui-avatars.com/api/?name=Guest&background=6b7280&color=fff" />
+            {% endif %}
           </div>
         </div>
-        <!-- Mobile dropdown has same items as desktop -->
-        <ul tabindex="0" class="menu menu-sm dropdown-content bg-white rounded-2xl z-[1] mt-4 w-52 p-3 shadow-xl border border-gray-100">
-          {% comment %} <li>
-            <a href="#" class="flex items-center py-3 hover:bg-gray-50 rounded-lg">
-              <i class="fas fa-user-circle mr-2 text-blue-600"></i>
-              Profile
+        <!-- Mobile dropdown with user info -->
+        <ul tabindex="0" class="menu menu-sm dropdown-content bg-white rounded-2xl z-[1] mt-4 w-60 p-3 shadow-xl border border-gray-100" x-show="mobileProfileOpen" @click.away="mobileProfileOpen = false" x-transition>
+          {% if user.is_authenticated %}
+          <!-- User Info Header -->
+          <li class="px-4 py-3 border-b border-gray-100 mb-2">
+            <div class="flex flex-col gap-1 hover:bg-transparent cursor-default">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-gray-900 truncate text-sm">{{ user.username }}</span>
+                {% if user.profile.status == 'Verified' %}
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    <i class="fas fa-check-circle mr-1 text-green-500 text-xs"></i>Verified
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                    <i class="fas fa-clock mr-1 text-yellow-500 text-xs"></i>Unverified
+                  </span>
+                {% endif %}
+              </div>
+              <span class="text-xs text-gray-500 truncate">{{ user.email }}</span>
+            </div>
+          </li>
+          {% endif %}
+          <li>
+            {% if user.is_authenticated and user.profile.status == 'Verified' %}
+            <a href="{% url 'profile' %}" class="flex items-center py-3 px-4 hover:bg-blue-50 rounded-xl transition-all duration-200 group">
+              <i class="fas fa-user-circle mr-3 text-blue-500 group-hover:text-blue-600 transition-colors"></i>
+              <span class="font-medium text-gray-700 group-hover:text-gray-900">Profile</span>
             </a>
+            {% else %}
+            <span class="flex items-center py-3 px-4 rounded-xl cursor-not-allowed opacity-50" title="Complete verification to access your profile">
+              <i class="fas fa-user-circle mr-3 text-gray-400"></i>
+              <span class="font-medium text-gray-400">Profile</span>
+              <i class="fas fa-lock ml-auto text-gray-400 text-xs"></i>
+            </span>
+            {% endif %}
           </li>
           <li>
-            <a href="#" class="flex items-center py-3 hover:bg-gray-50 rounded-lg">
-              <i class="fas fa-cog mr-2 text-blue-600"></i>
-              Settings
+            <a href="#" class="flex items-center py-3 px-4 hover:bg-blue-50 rounded-xl transition-all duration-200 group">
+              <i class="fas fa-cog mr-3 text-blue-500 group-hover:text-blue-600 transition-colors"></i>
+              <span class="font-medium text-gray-700 group-hover:text-gray-900">Settings</span>
             </a>
           </li>
-          <li class="border-t border-gray-100 mt-1 pt-1"> {% endcomment %}
+          <li class="border-t border-gray-100 mt-2 pt-2">
             <form method="post" action="{% url 'account_logout' %}">
               {% csrf_token %}
               <button type="submit" class="flex items-center w-full text-left py-3 px-4 text-red-600 hover:bg-red-50 rounded-xl transition-all duration-200 group">

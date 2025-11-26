@@ -218,3 +218,34 @@ def delete_read_customer_notifications(request):
     return response
 
 
+# ============================================================
+# User Profile View
+# ============================================================
+
+@login_required
+def profile_view(request):
+    """
+    Displays the user's profile page.
+    Only accessible to verified users (enforced in template/nav).
+    """
+    user = request.user
+    profile = user.profile
+    
+    # Get Google profile picture if available
+    google_picture = None
+    try:
+        google_account = user.socialaccount_set.first()
+        if google_account and google_account.extra_data:
+            google_picture = google_account.extra_data.get('picture')
+    except Exception:
+        pass
+    
+    context = {
+        'user': user,
+        'profile': profile,
+        'google_picture': google_picture,
+    }
+    
+    return render(request, 'users/profile.html', context)
+
+

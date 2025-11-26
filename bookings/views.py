@@ -76,6 +76,10 @@ def booking_list(request):
         Displays the list of user bookings, handling filtering by tab (recent/history)
         and pagination. Responds with full page or partial content for HTMX requests.
         """
+        # Check and cancel any expired approved bookings before querying
+        from .helpers import check_and_cancel_expired_bookings
+        check_and_cancel_expired_bookings()
+        
         # Determine the requested tab (default to 'recent')
         tab = request.GET.get('tab', 'recent')
 
@@ -119,6 +123,7 @@ def booking_list(request):
         context = {
             'bookings': page_obj, # Pass the Page object
             'current_tab': tab,   # Pass the active tab name
+            'BOOKING_EXPIRY_SECONDS': settings.BOOKING_EXPIRY_SECONDS,  # Pass expiry seconds to template
         }
 
         return render(request, template_name, context)
