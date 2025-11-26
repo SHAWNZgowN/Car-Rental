@@ -587,6 +587,22 @@
                     
                     setTimeout(() => {
                         closeModal();
+                        // Trigger global toast system
+                        try {
+                            const toastEvent = new CustomEvent('showToast', {
+                                detail: {
+                                    message: `Penalties added to Booking #${state.bookingId}.`,
+                                    level: 'success'
+                                },
+                                bubbles: true,
+                                cancelable: false
+                            });
+                            document.body.dispatchEvent(toastEvent);
+                        } catch (e) {
+                            // Fallback for older browsers
+                            document.body.dispatchEvent(new Event('bookingListChanged', { bubbles: true }));
+                        }
+                        // Also notify parts of the app that booking list changed
                         document.body.dispatchEvent(new Event('bookingListChanged', { bubbles: true }));
                     }, 800);
                 } else {

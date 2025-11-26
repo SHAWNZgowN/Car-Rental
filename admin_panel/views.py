@@ -16,7 +16,7 @@ from django.db.models.functions import ExtractMonth, ExtractYear
 from django.shortcuts import get_object_or_404
 from django.core.paginator import Paginator
 from django.views.decorators.http import require_POST
-from rentals.models import Car, CarInstance
+from rentals.models import Car, CarInstance, Driver
 from django.db.models import Q 
 from django.db import transaction 
 from django.utils import timezone
@@ -1769,6 +1769,14 @@ def add_penalty(request, booking_pk):
         booking.penalty_status = 'unpaid'
         booking.status = Booking.Status.PENALTY
         booking.save(update_fields=['penalty_amount', 'penalty_status', 'status', 'updated_at'])
+        # If a driver was assigned to this booking, free them up
+        try:
+            if booking.driver:
+                booking.driver.status = Driver.Status.AVAILABLE
+                booking.driver.save(update_fields=['status'])
+        except Exception:
+            # Be defensive: don't fail the whole operation if driver update fails
+            pass
         add_message(request, f"Penalties totaling {total_penalty_amount} added to Booking #{booking.pk}.", level='success')
         # --- Customer notification: penalty added ---
         try:

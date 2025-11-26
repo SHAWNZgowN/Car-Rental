@@ -1034,9 +1034,17 @@ def payment_success(request):
                      logger.info(f"Booking {booking.id} was already PAID.")
 
                  add_message(request, "Payment successful! Your booking is confirmed.", level='success')
+                 
+                 # Calculate total extension cost
+                 total_extension_cost = Decimal('0.00')
+                 if booking.extensions.exists():
+                     for extension in booking.extensions.filter(status='paid'):
+                         total_extension_cost += extension.total
+                 
                  context = {
                     "payment": payment,
-                    "booking": booking
+                    "booking": booking,
+                    "total_extension_cost": total_extension_cost,
                  }
 
                  if booking.with_driver:

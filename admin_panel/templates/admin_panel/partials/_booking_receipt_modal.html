@@ -116,7 +116,7 @@
         <!-- Cost Breakdown Card -->
         <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200 mb-4">
             <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4 flex items-center">
-                <i class="fas fa-calculator text-blue-600 mr-2"></i> Cost Breakdown
+                <i class="fas fa-calculator text-blue-600 mr-2"></i> Initial Booking Breakdown
             </h3>
             <div class="space-y-3 text-sm">
                 <div class="flex justify-between items-center">
@@ -153,8 +153,8 @@
                 </div>
                 {% endif %}
 
-                <div class="flex justify-between items-center pt-3 border-t-2 border-gray-300">
-                    <span class="font-bold text-gray-900 text-base">Total Amount</span>
+                <div class="flex justify-between items-center pt-3 border-t-2 border-blue-200">
+                    <span class="font-bold text-gray-900 text-base">Initial Booking Total</span>
                     <span class="font-bold text-xl text-blue-600">₱{{ booking.grand_total|floatformat:2 }}</span>
                 </div>
             </div>
@@ -204,7 +204,7 @@
             </h3>
             <div class="space-y-2">
                 {% for penalty in booking.penalties.all %}
-                <div class="flex justify-between items-center bg-white p-3 rounded-lg shadow-sm">
+                <div class="flex justify-between items-center bg-white p-3 rounded-lg shadow-sm border border-red-100">
                     <div class="flex-1">
                         <p class="text-sm font-medium text-gray-800">{{ penalty.name }}</p>
                         {% if penalty.description %}
@@ -222,6 +222,60 @@
             </div>
         </div>
         {% endif %}
+
+        <!-- Payment Summary (Grand Total) -->
+        <div class="bg-gradient-to-br from-emerald-50 to-green-50 border-2 border-emerald-300 p-5 rounded-lg mb-4 shadow-md">
+            <h3 class="text-sm font-semibold text-emerald-800 uppercase tracking-wider mb-4 flex items-center">
+                <i class="fas fa-file-invoice-dollar text-emerald-600 mr-2"></i> Payment Summary
+            </h3>
+            <div class="space-y-3">
+                <!-- Initial Booking -->
+                <div class="flex justify-between items-center bg-white p-3 rounded-lg shadow-sm">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-car text-blue-600 text-sm"></i>
+                        </div>
+                        <span class="text-sm font-medium text-gray-700">Initial Booking Total</span>
+                    </div>
+                    <span class="font-semibold text-gray-800">₱{{ booking.grand_total|floatformat:2 }}</span>
+                </div>
+
+                <!-- Extensions -->
+                <div class="flex justify-between items-center bg-white p-3 rounded-lg shadow-sm">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-calendar-plus text-indigo-600 text-sm"></i>
+                        </div>
+                        <span class="text-sm font-medium text-gray-700">Total Extensions</span>
+                    </div>
+                    <span class="font-semibold text-gray-800">₱{{ total_extension_cost|floatformat:2 }}</span>
+                </div>
+
+                <!-- Penalties -->
+                <div class="flex justify-between items-center bg-white p-3 rounded-lg shadow-sm">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-exclamation-triangle text-red-600 text-sm"></i>
+                        </div>
+                        <span class="text-sm font-medium text-gray-700">Total Penalties</span>
+                    </div>
+                    <span class="font-semibold text-gray-800">₱{{ booking.penalty_amount|floatformat:2|default:"0.00" }}</span>
+                </div>
+
+                <!-- Grand Total -->
+                <div class="flex justify-between items-center pt-4 mt-2 border-t-2 border-emerald-400">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center mr-3 shadow-md">
+                            <i class="fas fa-coins text-white"></i>
+                        </div>
+                        <span class="font-bold text-lg text-gray-900">Grand Total</span>
+                    </div>
+                    {% with grand_total=booking.grand_total|add:total_extension_cost|add:booking.penalty_amount %}
+                    <span class="font-bold text-2xl text-emerald-600">₱{{ grand_total|floatformat:2 }}</span>
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
 
     </div>
 
