@@ -756,6 +756,14 @@ def cancel_booking(request, booking_id):
                 booking.car_instance.status = CarInstance.Status.AVAILABLE
                 booking.car_instance.save(update_fields=['status'])
                 logger.info(f"Freed CarInstance {booking.car_instance.plate_number} from cancelled booking {booking.id}")
+            
+            # 3. Free the assigned driver (if any)
+            if booking.driver:
+                try:
+                    booking.driver.status = Driver.Status.AVAILABLE
+                    booking.driver.save(update_fields=['status'])
+                except Exception:
+                    logger.exception("Failed to free driver for cancelled booking %s", booking.id)
                 
         add_message(request, f"Booking has been successfully cancelled.", level='success')
 

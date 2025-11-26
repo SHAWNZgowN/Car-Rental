@@ -4,7 +4,7 @@ from django.http import HttpResponse, JsonResponse
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from config.utils.messages import add_message
-from django.db.models import Sum, Count
+from django.db.models import Sum, Count, F
 from datetime import date, timedelta
 from decimal import Decimal
 from bookings.models import Booking, Penalty, BookingExtension
@@ -79,16 +79,22 @@ def adminReport(request):
     current_year = date.today().year
     current_month = date.today().month
 
+    # Sales filter: PAID, COMPLETED, or PENALTY with penalty_status='paid'
+    sales_filter = (
+        Q(status__in=['paid', 'completed']) |
+        Q(status='penalty', penalty_status='paid')
+    )
+
     total_sales_year = Booking.objects.filter(
+        sales_filter,
         created_at__year=current_year,
-        status__in=['paid', 'completed']
-    ).aggregate(total=Sum('grand_total'))['total'] or 0
+    ).aggregate(total=Sum(F('grand_total') + F('penalty_amount')))['total'] or 0
 
     total_sales_month = Booking.objects.filter(
+        sales_filter,
         created_at__year=current_year,
         created_at__month=current_month,
-        status__in=['paid', 'completed']
-    ).aggregate(total=Sum('grand_total'))['total'] or 0
+    ).aggregate(total=Sum(F('grand_total') + F('penalty_amount')))['total'] or 0
 
     total_bookings = Booking.objects.filter(status=Booking.Status.PENDING).count()
 
@@ -285,13 +291,19 @@ def export_bookings_xlsx(request):
     return resp
 
 def revenue_data(request):
+    # Sales filter: PAID, COMPLETED, or PENALTY with penalty_status='paid'
+    sales_filter = (
+        Q(status__in=["paid", "completed"]) |
+        Q(status="penalty", penalty_status="paid")
+    )
+
     # --- Monthly ---
     monthly_qs = (
         Booking.objects
-        .filter(status__in=["paid", "completed"])
+        .filter(sales_filter)
         .annotate(month=ExtractMonth("created_at"))
         .values("month")
-        .annotate(total=Sum("grand_total"))
+        .annotate(total=Sum(F("grand_total") + F("penalty_amount")))
         .order_by("month")
     )
     monthly_data = [0] * 12
@@ -301,10 +313,10 @@ def revenue_data(request):
     # --- Yearly ---
     yearly_qs = (
         Booking.objects
-        .filter(status__in=["paid", "completed"])
+        .filter(sales_filter)
         .annotate(year=ExtractYear("created_at"))
         .values("year")
-        .annotate(total=Sum("grand_total"))
+        .annotate(total=Sum(F("grand_total") + F("penalty_amount")))
         .order_by("year")
     )
     yearly_data = [{"year": y["year"], "total": float(y["total"])} for y in yearly_qs]
@@ -1230,8 +1242,23 @@ def assign_driver(request, pk):
     old_driver = booking.driver
     booking.driver = driver
     booking.save(update_fields=['driver', 'updated_at'])
-    
-    if old_driver:
+
+    # If there was a previous driver, mark them AVAILABLE
+    if old_driver and old_driver.pk != driver.pk:
+        try:
+            old_driver.status = Driver.Status.AVAILABLE
+            old_driver.save(update_fields=['status'])
+        except Exception:
+            pass
+
+    # Mark the newly assigned driver as UNAVAILABLE
+    try:
+        driver.status = Driver.Status.UNAVAILABLE
+        driver.save(update_fields=['status'])
+    except Exception:
+        pass
+
+    if old_driver and old_driver.pk != driver.pk:
         add_message(request, f"Driver changed from {old_driver.full_name} to {driver.full_name}.", level='success')
     else:
         add_message(request, f"Driver {driver.full_name} assigned to booking #{booking.pk}.", level='success')
@@ -1291,6 +1318,12 @@ def approve_booking_with_driver(request, pk):
     booking.status = Booking.Status.APPROVED
     booking.save(update_fields=['status', 'driver', 'updated_at'])
     
+    # Mark assigned driver as UNAVAILABLE
+    try:
+        driver.status = Driver.Status.UNAVAILABLE
+        driver.save(update_fields=['status'])
+    except Exception:
+        pass
     add_message(
         request, 
         f"Booking #{booking.pk} approved with driver {driver.full_name}. {message}", 
@@ -1332,7 +1365,7 @@ def decline_booking(request, pk):
     MODIFIED: Now accepts multiple decline reasons (checkboxes) from POST data.
     Declines the booking, frees assigned car instance, and saves decline metadata.
     """
-    from rentals.models import CarInstance
+    from rentals.models import CarInstance, Driver
     
     booking = get_object_or_404(Booking.objects.select_related('car'), pk=pk)
     
@@ -1362,6 +1395,14 @@ def decline_booking(request, pk):
     if booking.car_instance:
         booking.car_instance.status = CarInstance.Status.AVAILABLE
         booking.car_instance.save(update_fields=['status'])
+
+    # Free the assigned driver (if any)
+    if booking.driver:
+        try:
+            booking.driver.status = Driver.Status.AVAILABLE
+            booking.driver.save(update_fields=['status'])
+        except Exception:
+            pass
     
     # Update booking status and decline metadata
     booking.status = Booking.Status.DECLINED
@@ -1553,7 +1594,15 @@ def complete_rental(request, pk):
             pass
     else:
         return HttpResponse("Invalid action.", status=400)
-    
+    # Free assigned driver (if any) when rental completes
+    try:
+        from rentals.models import Driver
+        if booking.driver:
+            booking.driver.status = Driver.Status.AVAILABLE
+            booking.driver.save(update_fields=['status'])
+    except Exception:
+        pass
+
     response = HttpResponse(status=204)
     response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
     return response
@@ -1603,6 +1652,15 @@ def complete_booking_and_maintenance(request, pk):
             color='orange',
             priority=0,
         )
+    except Exception:
+        pass
+
+    # Free assigned driver (if any) when booking is completed
+    try:
+        from rentals.models import Driver
+        if booking.driver:
+            booking.driver.status = Driver.Status.AVAILABLE
+            booking.driver.save(update_fields=['status'])
     except Exception:
         pass
 

@@ -292,6 +292,15 @@ def cancel_booking_logic(booking, reason="Auto-cancelled due to payment timeout"
             booking.car_instance.save(update_fields=['status', 'updated_at'])
             logger.info(f"Freed CarInstance {booking.car_instance.plate_number} from cancelled booking {booking.id}")
         
+        # 3. Free the assigned driver (if any)
+        try:
+            from rentals.models import Driver
+            if booking.driver:
+                booking.driver.status = Driver.Status.AVAILABLE
+                booking.driver.save(update_fields=['status', 'updated_at'])
+        except Exception:
+            logger.exception("Failed to free driver for cancelled booking %s", booking.id)
+        
         # 3. Create Notification for Admins
         admins = User.objects.filter(is_staff=True)
         for admin in admins:

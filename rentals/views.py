@@ -2,7 +2,7 @@
 
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, get_object_or_404
-from .models import Car
+from .models import Car, Driver
 from bookings.models import PickupLocation
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.http import HttpRequest, HttpResponse 
@@ -231,6 +231,19 @@ def book_car(request, car_id):
         "pickup_locations": pickup_locations,
         "active_booking_return_date": active_booking_return_date
     }
+    # Driver service context required by booking_step_1.html
+    try:
+        total_driver_count = Driver.objects.filter(status=Driver.Status.AVAILABLE).count()
+    except Exception:
+        # Fallback: if Driver model or status not available, assume zero
+        total_driver_count = 0
+
+    driver_service_available = bool(getattr(car, 'driver_available', False))
+
+    context.update({
+        "total_driver_count": total_driver_count,
+        "driver_service_available": driver_service_available,
+    })
 
     # --- Render the initial booking form ---
     return render(request, "bookings/bookings.html", context)

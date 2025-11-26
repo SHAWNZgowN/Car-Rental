@@ -308,6 +308,7 @@ class Driver(models.Model):
     class Status(models.TextChoices):
         AVAILABLE = "available", "Available"
         UNAVAILABLE = "unavailable", "Unavailable"
+        LEAVE = "leave", "On Leave"
     
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
@@ -449,7 +450,11 @@ class Driver(models.Model):
         pending_with_driver = Booking.objects.filter(
             with_driver=True,
             driver__isnull=True,  # Not yet assigned
-            status=Booking.Status.PENDING,
+            status__in=[
+                Booking.Status.PENDING,
+                Booking.Status.APPROVED,
+                Booking.Status.PAID,
+            ],
             pickup_date__lt=return_date,
             return_date__gt=pickup_date
         )

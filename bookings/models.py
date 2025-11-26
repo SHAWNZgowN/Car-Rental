@@ -91,7 +91,24 @@ class Booking(models.Model):
         """
         Automatically calculates total_price, convenience_fee, and grand_total
         using Decimal for precision before saving.
+        
+        If update_fields is provided and contains only non-critical fields
+        (fields that don't affect pricing or availability), skip the heavy
+        validation and fee recalculation logic. This allows status-only
+        updates (e.g., marking as PAID) without re-checking driver availability.
         """
+        # Check if this is a partial update that doesn't affect pricing/availability
+        update_fields = kwargs.get('update_fields')
+        if update_fields:
+            # Fields that require recalculation/validation when changed
+            _critical_fields = {
+                'pickup_date', 'return_date', 'with_driver',
+                'car', 'daily_rate', 'number_of_days', 'payment_method'
+            }
+            # If none of the critical fields are being updated, skip recalculation
+            if not set(update_fields).intersection(_critical_fields):
+                return super().save(*args, **kwargs)
+        
         if not isinstance(self.daily_rate, Decimal):
              self.daily_rate = Decimal(str(self.daily_rate))
 
