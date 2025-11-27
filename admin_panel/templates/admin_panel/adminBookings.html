@@ -273,4 +273,23 @@ function handleBookingHighlight() {
 }
 </style>
 
+<script>
+// Prevent modal flashing by clearing modal content (or showing loader)
+// before HTMX swaps in new modal content.
+document.body.addEventListener('htmx:beforeRequest', function(evt) {
+    try {
+        var target = evt && evt.detail && evt.detail.target;
+        if (target && target.id === 'modal-content') {
+            target.innerHTML = `
+                <div class="flex justify-center items-center p-12">
+                    <div class="w-12 h-12 border-4 border-gray-200 rounded-full animate-spin border-t-primary"></div>
+                </div>
+            `;
+        }
+    } catch (e) {
+        // fail silently
+    }
+});
+</script>
+
 {% endblock %}

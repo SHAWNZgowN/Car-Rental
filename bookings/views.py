@@ -497,6 +497,7 @@ def booking_step_2(request):
             "driver_weekday_rate": costs["driver_weekday_rate"],
             "driver_weekend_rate": costs["driver_weekend_rate"],
             "is_verified": False,
+            "profile": request.user.profile,  # Pass profile for document validation
         }
         return render(request, "bookings/partials/booking_summary.html", summary_context)
 
@@ -645,6 +646,30 @@ def submit_booking(request, car_id):
                         profile.drivers_license_back = request.FILES['drivers_license_back']
 
                 profile.save()
+
+                # --- Document Validation: Check required documents before creating booking ---
+                # Valid ID (Front & Back) is ALWAYS required for all bookings
+                missing_docs = []
+                if not profile.valid_id_front:
+                    missing_docs.append("Valid ID (Front)")
+                if not profile.valid_id_back:
+                    missing_docs.append("Valid ID (Back)")
+                
+                # Driver's License (Front & Back) is required for Self-Drive bookings only
+                if not with_driver:
+                    if not profile.drivers_license_front:
+                        missing_docs.append("Driver's License (Front)")
+                    if not profile.drivers_license_back:
+                        missing_docs.append("Driver's License (Back)")
+                
+                if missing_docs:
+                    # Build error message listing missing documents
+                    missing_list = ", ".join(missing_docs)
+                    error_msg = f"Required documents are missing: {missing_list}. Please upload the required documents to proceed with your booking."
+                    add_message(request, error_msg, level='error')
+                    # Redirect to booking list so user can try again
+                    return redirect('booking_list')
+                # --- End Document Validation ---
 
                 # Create Booking (using server-side calculations where needed)
                 # We'll attempt to reserve a CarInstance immediately (atomic)

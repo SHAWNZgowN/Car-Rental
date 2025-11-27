@@ -225,17 +225,17 @@
                     <div class="form-control">
                         <label class="label font-medium flex items-center gap-2">
                             <span class="text-gray-700 font-semibold">Front Side</span>
-                            {% if not is_verified %}<span class="text-red-500 text-xs">*Required</span>{% endif %}
+                            {% if not profile.valid_id_front %}<span class="text-red-500 text-xs">*Required</span>{% endif %}
                         </label>
                         
                         <!-- Custom Upload Area -->
                         <div class="relative group">
                             <input type="file" 
-                                   name="valid_id_front" 
-                                   accept="image/*" 
-                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
-                                   {% if not is_verified %}required{% endif %} 
-                                   onChange="previewImage(event, 'front-preview')" />
+                                name="valid_id_front" 
+                                accept="image/*" 
+                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
+                                required
+                                onChange="previewImage(event, 'front-preview')" />
                             
                             <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center bg-gray-50/50 group-hover:border-blue-400 group-hover:bg-blue-50/30 transition-all duration-200 min-h-[180px] flex flex-col items-center justify-center">
                                 {% if is_verified and profile.valid_id_front %}
@@ -261,17 +261,17 @@
                     <div class="form-control">
                         <label class="label font-medium flex items-center gap-2">
                             <span class="text-gray-700 font-semibold">Back Side</span>
-                            {% if not is_verified %}<span class="text-red-500 text-xs">*Required</span>{% endif %}
+                            {% if not profile.valid_id_back %}<span class="text-red-500 text-xs">*Required</span>{% endif %}
                         </label>
                         
                         <!-- Custom Upload Area -->
                         <div class="relative group">
                             <input type="file" 
-                                   name="valid_id_back" 
-                                   accept="image/*" 
-                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
-                                   {% if not is_verified %}required{% endif %} 
-                                   onChange="previewImage(event, 'back-preview')" />
+                                name="valid_id_back" 
+                                accept="image/*" 
+                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
+                                required
+                                onChange="previewImage(event, 'back-preview')" />
                             
                             <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center bg-gray-50/50 group-hover:border-blue-400 group-hover:bg-blue-50/30 transition-all duration-200 min-h-[180px] flex flex-col items-center justify-center">
                                 {% if is_verified and profile.valid_id_back %}
@@ -333,16 +333,16 @@
                     <div class="form-control">
                         <label class="label font-medium flex items-center gap-2">
                             <span class="text-gray-700 font-semibold">Front Side</span>
-                            {% if not is_verified %}<span class="text-red-500 text-xs">*Required</span>{% endif %}
+                            {% if not profile.drivers_license_front %}<span class="text-red-500 text-xs">*Required</span>{% endif %}
                         </label>
                         
                         <div class="relative group">
                             <input type="file" 
-                                   name="drivers_license_front" 
-                                   accept="image/*" 
-                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
-                                   {% if not is_verified %}required{% endif %} 
-                                   onChange="previewImage(event, 'license-front-preview')" />
+                                name="drivers_license_front" 
+                                accept="image/*" 
+                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
+                                required
+                                onChange="previewImage(event, 'license-front-preview')" />
                             
                             <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center bg-gray-50/50 group-hover:border-purple-400 group-hover:bg-purple-50/30 transition-all duration-200 min-h-[180px] flex flex-col items-center justify-center">
                                 {% if is_verified and profile.drivers_license_front %}
@@ -368,16 +368,16 @@
                     <div class="form-control">
                         <label class="label font-medium flex items-center gap-2">
                             <span class="text-gray-700 font-semibold">Back Side</span>
-                            {% if not is_verified %}<span class="text-red-500 text-xs">*Required</span>{% endif %}
+                            {% if not profile.drivers_license_back %}<span class="text-red-500 text-xs">*Required</span>{% endif %}
                         </label>
                         
                         <div class="relative group">
                             <input type="file" 
-                                   name="drivers_license_back" 
-                                   accept="image/*" 
-                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
-                                   {% if not is_verified %}required{% endif %} 
-                                   onChange="previewImage(event, 'license-back-preview')" />
+                                name="drivers_license_back" 
+                                accept="image/*" 
+                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
+                                required
+                                onChange="previewImage(event, 'license-back-preview')" />
                             
                             <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center bg-gray-50/50 group-hover:border-purple-400 group-hover:bg-purple-50/30 transition-all duration-200 min-h-[180px] flex flex-col items-center justify-center">
                                 {% if is_verified and profile.drivers_license_back %}

@@ -90,7 +90,7 @@
                 <button
                     type="button"
                     hx-get="{% url 'booking_step_1' car_id=car.id %}"
-                    hx-target="#booking-form-container"
+                    hx-target="#booking-form"
                     hx-swap="innerHTML"
                     class="btn btn-lg btn-ghost gap-2 rounded-full"
                     @click="loading = true"
