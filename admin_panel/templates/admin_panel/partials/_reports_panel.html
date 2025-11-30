@@ -209,7 +209,7 @@
                         <th class="font-semibold text-sm py-4 px-6">
                             <div class="flex items-center gap-2">
                                 <i class="fas fa-calendar text-primary"></i>
-                                Created At
+                                Action Date
                             </div>
                         </th>
                     </tr>
@@ -264,7 +264,7 @@
                                 </span>
                             {% endif %}
                         </td>
-                        <td class="py-4 px-6 text-sm text-gray-600 font-medium">{{ booking.created_at|date:"M d, Y H:i" }}</td>
+                        <td class="py-4 px-6 text-sm text-gray-600 font-medium">{{ booking.get_action_date|date:"M d, Y g:i A" }}</td>
                     </tr>
                     {% empty %}
                     <tr>

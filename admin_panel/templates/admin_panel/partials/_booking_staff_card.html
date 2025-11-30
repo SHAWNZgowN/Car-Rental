@@ -86,6 +86,18 @@
                         <h3 class="text-xl font-bold text-gray-800 mb-1">
                             {{ booking.user.get_full_name|default:booking.user.username|title }}
                         </h3>
+                        <!-- Verification Status Indicator -->
+                        {% if booking.user.profile.status == 'Verified' %}
+                        <span class="badge badge-success badge-sm gap-1" title="Verified Customer">
+                            <i class="fas fa-check-circle text-xs"></i>
+                            <span class="font-semibold">Verified</span>
+                        </span>
+                        {% else %}
+                        <span class="badge badge-warning badge-sm gap-1" title="Unverified Customer">
+                            <i class="fas fa-exclamation-circle text-xs"></i>
+                            <span class="font-semibold">Unverified</span>
+                        </span>
+                        {% endif %}
                         {% if booking.extension_count > 0 %}
                         <span class="badge badge-info badge-sm gap-1" title="Extended {{ booking.extension_count }} time{{ booking.extension_count|pluralize }}">
                             <i class="fas fa-calendar-plus text-xs"></i>
@@ -122,7 +134,7 @@
                     <p class="text-xs text-gray-500 flex items-center">
                         <i class="fas fa-clock mr-1 text-blue-500"></i>Pick-up Time
                     </p>
-                    <p class="font-medium text-gray-800">{{ booking.pickup_time|time:"H:i" }}</p>
+                    <p class="font-medium text-gray-800">{{ booking.pickup_time|time:"g:i A" }}</p>
                 </div>
                 <div class="booking-detail bg-blue-50 p-3 rounded-lg">
                     <p class="text-xs text-gray-500 flex items-center">

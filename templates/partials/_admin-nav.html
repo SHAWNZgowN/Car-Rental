@@ -53,13 +53,11 @@
                 <li><a class="text-gray-700">Profile<span class="badge badge-primary ml-2">New</span></a></li>
                 <li><a class="text-gray-700">Settings</a></li>
                 <li class="border-t border-gray-100 mt-1 pt-1">
-                    <form method="post" action="{% url 'account_logout' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="flex items-center w-full text-left py-3 text-red-600">
+                    <button type="button" class="flex items-center w-full text-left py-3 text-red-600"
+                            onclick='showConfirmationModal({title: "Logout", message: "Are you sure you want to log out?", confirmUrl: "{% url "account_logout" %}", method: "POST", confirmText: "Logout", type: "danger"})'>
                         <i class="fas fa-sign-out-alt mr-2"></i>
                         Logout
                     </button>
-                    </form>
                 </li>
             </ul>
         </div>

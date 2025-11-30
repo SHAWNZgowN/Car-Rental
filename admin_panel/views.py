@@ -201,7 +201,7 @@ def export_bookings_xlsx(request):
     # Updated headers matching the new table structure
     headers = [
         "Customer", "Car", "Grand Total", "Penalty", 
-        "Status", "Created At"
+        "Status", "Action Date"
     ]
     ws.append(headers)
 
@@ -238,7 +238,7 @@ def export_bookings_xlsx(request):
             float(b.grand_total),
             penalty_amt,
             b.get_status_display(),
-            b.created_at.strftime("%Y-%m-%d %H:%M"),
+            timezone.localtime(b.get_action_date()).strftime("%Y-%m-%d %I:%M %p"),
         ])
         
         # Alternating row colors for readability

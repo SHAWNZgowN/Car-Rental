@@ -168,6 +168,52 @@ class Booking(models.Model):
 
         super().save(*args, **kwargs) # Call the original save method
 
+    def get_action_date(self):
+        """
+        Returns the most relevant timestamp for the booking's current status.
+        
+        Logic:
+        - PAID: Return payment.created_at (when payment was made)
+        - COMPLETED: Return updated_at (when marked completed)
+        - PENALTY: Return latest penalty created_at, else updated_at
+        - DECLINED: Return declined_at if available, else updated_at
+        - CANCELED: Return updated_at (when canceled)
+        - PENDING/APPROVED: Return created_at (when booking was made)
+        
+        Returns:
+            datetime: The most relevant action timestamp for the booking
+        """
+        if self.status == self.Status.PAID:
+            # Return payment timestamp if available
+            if hasattr(self, 'payment') and self.payment:
+                return self.payment.created_at
+            return self.updated_at
+        
+        elif self.status == self.Status.COMPLETED:
+            # Use updated_at as proxy for completion time
+            return self.updated_at
+        
+        elif self.status == self.Status.PENALTY:
+            # Return latest penalty timestamp if available
+            latest_penalty = self.penalties.order_by('-created_at').first()
+            if latest_penalty:
+                return latest_penalty.created_at
+            return self.updated_at
+        
+        elif self.status == self.Status.DECLINED:
+            # Return declined_at if available
+            if self.declined_at:
+                return self.declined_at
+            return self.updated_at
+        
+        elif self.status == self.Status.CANCELED:
+            # Return updated_at (when it was canceled)
+            return self.updated_at
+        
+        else:
+            # PENDING, APPROVED, or any other status: return created_at
+            return self.created_at
+
     def can_extend(self):
         """
         Check if this booking can be extended.

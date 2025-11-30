@@ -99,6 +99,7 @@ if (typeof window.BookingDatePicker === 'undefined') {
                 minDate: minDate,
                 disable: disabledPickupDates,  // Only disable specific pickup dates, not ranges
                 allowInput: true,  // Allow manual input
+                disableMobile: true,
                 onChange: (selectedDates, dateStr) => {
                     console.log('Pickup date selected:', dateStr);
                     
@@ -139,6 +140,7 @@ if (typeof window.BookingDatePicker === 'undefined') {
                 dateFormat: 'Y-m-d',
                 minDate: minDate,
                 allowInput: true,  // Allow manual input
+                disableMobile: true,
                 // Return date only disables past dates and today, not occupied dates
                 onChange: (selectedDates, dateStr) => {
                     console.log('Return date selected:', dateStr);

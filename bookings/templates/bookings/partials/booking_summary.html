@@ -234,7 +234,7 @@
                                 name="valid_id_front" 
                                 accept="image/*" 
                                 class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
-                                required
+                                {% if not profile.valid_id_front %}required{% endif %}
                                 onChange="previewImage(event, 'front-preview')" />
                             
                             <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center bg-gray-50/50 group-hover:border-blue-400 group-hover:bg-blue-50/30 transition-all duration-200 min-h-[180px] flex flex-col items-center justify-center">
@@ -270,7 +270,7 @@
                                 name="valid_id_back" 
                                 accept="image/*" 
                                 class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
-                                required
+                                {% if not profile.valid_id_back %}required{% endif %}
                                 onChange="previewImage(event, 'back-preview')" />
                             
                             <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center bg-gray-50/50 group-hover:border-blue-400 group-hover:bg-blue-50/30 transition-all duration-200 min-h-[180px] flex flex-col items-center justify-center">
@@ -341,7 +341,7 @@
                                 name="drivers_license_front" 
                                 accept="image/*" 
                                 class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
-                                required
+                                {% if not profile.drivers_license_front %}required{% endif %}
                                 onChange="previewImage(event, 'license-front-preview')" />
                             
                             <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center bg-gray-50/50 group-hover:border-purple-400 group-hover:bg-purple-50/30 transition-all duration-200 min-h-[180px] flex flex-col items-center justify-center">
@@ -376,7 +376,7 @@
                                 name="drivers_license_back" 
                                 accept="image/*" 
                                 class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
-                                required
+                                {% if not profile.drivers_license_back %}required{% endif %}
                                 onChange="previewImage(event, 'license-back-preview')" />
                             
                             <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center bg-gray-50/50 group-hover:border-purple-400 group-hover:bg-purple-50/30 transition-all duration-200 min-h-[180px] flex flex-col items-center justify-center">
@@ -407,7 +407,7 @@
         {% include 'bookings/partials/price_summary.html' %}
 
         <!-- Back and Submit Buttons -->
-        <div class="flex justify-between items-center mt-8 gap-4">
+        <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center mt-8 gap-3 lg:gap-4">
             <button type="button"
                 {% if is_verified %}
                 hx-get="{% url 'booking_step_1' car_id=car.id %}"
@@ -416,7 +416,7 @@
                 {% endif %}
                 hx-target="#booking-form"
                 hx-swap="innerHTML transition:true"
-                class="btn bg-white hover:bg-gray-50 text-gray-700 border-2 border-gray-200 hover:border-gray-300 gap-2 px-6 h-14 rounded-xl transition-all duration-200 font-semibold"
+                class="btn bg-white hover:bg-gray-50 text-gray-700 border-2 border-gray-200 hover:border-gray-300 gap-2 px-6 h-14 rounded-xl transition-all duration-200 font-semibold w-full lg:w-auto order-2 lg:order-1"
                 @click="loading = true"
                 :disabled="loading"
             >
@@ -424,7 +424,7 @@
                 <span>Back</span>
             </button>
 
-            <button type="submit" class="btn bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white border-none gap-3 px-8 h-14 rounded-xl shadow-lg shadow-green-500/30 hover:shadow-xl hover:shadow-green-500/40 transition-all duration-300 hover:scale-[1.02] text-base font-semibold">
+            <button type="submit" class="btn bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white border-none gap-3 px-8 h-14 rounded-xl shadow-lg shadow-green-500/30 hover:shadow-xl hover:shadow-green-500/40 transition-all duration-300 hover:scale-[1.02] text-base font-semibold w-full lg:w-auto order-1 lg:order-2">
                 <i class="fa-solid fa-check-circle"></i>
                 <span>Confirm & Submit Booking</span>
             </button>

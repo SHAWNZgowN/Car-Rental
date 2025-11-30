@@ -130,7 +130,7 @@
     <!-- Selected Car Details -->
     <div id="selected-car-details" class="card lg:card-side bg-white shadow-xl mb-10 overflow-hidden border border-blue-100/50 hover:shadow-2xl transition-all duration-500" style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);">
         <!-- Car Image with Overlay -->
-        <figure class="lg:w-2/5 relative group overflow-hidden">
+        <figure class="lg:w-2/5 h-full relative group overflow-hidden">
             {% if car.image %}
                 <img src="{{ car.image.url }}" alt="{{ car.name }}" class="object-cover h-full w-full min-h-[280px] aspect-auto group-hover:scale-110 transition-transform duration-700" />
             {% else %}
@@ -144,7 +144,7 @@
             <!-- Gradient overlay -->
             <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
             <!-- Category badge -->
-            <div class="absolute bottom-4 left-4 flex items-center gap-2">
+            <div class="absolute bottom-4 left-4 flex items-center gap-2 w-fit h-auto z-10">
                 <span class="px-3 py-1.5 rounded-full text-xs font-bold bg-blue-500 text-white shadow-lg">
                     {{ car.get_category_display }}
                 </span>

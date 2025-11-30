@@ -129,13 +129,11 @@
             </a>
           </li>
           <li class="border-t border-gray-100 mt-2 pt-2">
-            <form method="post" action="{% url 'account_logout' %}">
-              {% csrf_token %}
-              <button type="submit" class="flex items-center w-full text-left py-3 px-4 text-red-600 hover:bg-red-50 rounded-xl transition-all duration-200 group">
-                <i class="fas fa-sign-out-alt mr-3 group-hover:translate-x-1 transition-transform"></i>
-                <span class="font-medium">Logout</span>
-              </button>
-            </form>
+            <button type="button" class="flex items-center w-full text-left py-3 px-4 text-red-600 hover:bg-red-50 rounded-xl transition-all duration-200 group"
+                    onclick='showConfirmationModal({title: "Logout", message: "Are you sure you want to log out?", confirmUrl: "{% url "account_logout" %}", method: "POST", confirmText: "Logout", type: "danger"})'>
+              <i class="fas fa-sign-out-alt mr-3 group-hover:translate-x-1 transition-transform"></i>
+              <span class="font-medium">Logout</span>
+            </button>
           </li>
         </ul>
       </div>
@@ -210,13 +208,11 @@
             </a>
           </li>
           <li class="border-t border-gray-100 mt-2 pt-2">
-            <form method="post" action="{% url 'account_logout' %}">
-              {% csrf_token %}
-              <button type="submit" class="flex items-center w-full text-left py-3 px-4 text-red-600 hover:bg-red-50 rounded-xl transition-all duration-200 group">
-                <i class="fas fa-sign-out-alt mr-3 group-hover:translate-x-1 transition-transform"></i>
-                <span class="font-medium">Logout</span>
-              </button>
-            </form>
+            <button type="button" class="flex items-center w-full text-left py-3 px-4 text-red-600 hover:bg-red-50 rounded-xl transition-all duration-200 group"
+                    onclick='showConfirmationModal({title: "Logout", message: "Are you sure you want to log out?", confirmUrl: "{% url "account_logout" %}", method: "POST", confirmText: "Logout", type: "danger"})'>
+              <i class="fas fa-sign-out-alt mr-3 group-hover:translate-x-1 transition-transform"></i>
+              <span class="font-medium">Logout</span>
+            </button>
           </li>
         </ul>
       </div>

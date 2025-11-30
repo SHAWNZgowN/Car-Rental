@@ -1,0 +1,129 @@
+{% comment %}
+Generic Confirmation Modal
+==========================
+A reusable confirmation modal partial that matches the application's existing design (Tailwind CSS + DaisyUI).
+
+Context Variables:
+- title: Modal title (default: "Confirm Action")
+- message: Main confirmation text
+- confirm_url: URL to post to upon confirmation
+- action_method: HTTP method (POST/DELETE) - default POST
+- confirm_text: Text for the confirm button (default: "Confirm")
+- cancel_text: Text for the cancel button (default: "Cancel")
+- type: 'danger' (red), 'info' (blue), 'warning' (yellow) - determines styling
+- icon: FontAwesome icon class (e.g., fas fa-trash)
+
+Usage:
+1. Include a container in your page:
+   <dialog id="confirmation_modal" class="modal modal-bottom sm:modal-middle">
+       <div class="modal-box max-w-md w-full p-0">
+           <div id="confirmation-modal-content"></div>
+       </div>
+       <form method="dialog" class="modal-backdrop">
+           <button>close</button>
+       </form>
+   </dialog>
+
+2. Trigger via HTMX to load this partial into #confirmation-modal-content, then show the modal.
+{% endcomment %}
+
+{% comment %} Set defaults {% endcomment %}
+{% with modal_title=title|default:"Confirm Action" %}
+{% with modal_message=message|default:"Are you sure you want to proceed?" %}
+{% with modal_confirm_text=confirm_text|default:"Confirm" %}
+{% with modal_cancel_text=cancel_text|default:"Cancel" %}
+{% with modal_type=type|default:"info" %}
+{% with modal_method=action_method|default:"POST" %}
+
+<div class="confirmation-modal-wrapper">
+    <!-- Header -->
+    <div class="px-6 py-4 flex items-center justify-between
+        {% if modal_type == 'danger' %}
+            bg-gradient-to-r from-red-500 to-red-600
+        {% elif modal_type == 'warning' %}
+            bg-gradient-to-r from-yellow-500 to-yellow-600
+        {% else %}
+            bg-gradient-to-r from-blue-500 to-blue-600
+        {% endif %}
+    ">
+        <div class="flex items-center gap-3">
+            {% if icon %}
+                <span class="text-white text-xl">
+                    <i class="{{ icon }}"></i>
+                </span>
+            {% else %}
+                <span class="text-white text-xl">
+                    {% if modal_type == 'danger' %}
+                        <i class="fas fa-exclamation-triangle"></i>
+                    {% elif modal_type == 'warning' %}
+                        <i class="fas fa-exclamation-circle"></i>
+                    {% else %}
+                        <i class="fas fa-question-circle"></i>
+                    {% endif %}
+                </span>
+            {% endif %}
+            <h3 class="text-lg font-semibold text-white">{{ modal_title }}</h3>
+        </div>
+        <button type="button" 
+                onclick="document.getElementById('confirmation_modal').close()" 
+                class="btn btn-sm btn-circle btn-ghost text-white hover:bg-white/20">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <!-- Body -->
+    <div class="p-6 bg-white">
+        <p class="text-gray-700 text-base leading-relaxed">{{ modal_message }}</p>
+    </div>
+
+    <!-- Footer -->
+    <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+        <button type="button" 
+                onclick="document.getElementById('confirmation_modal').close()" 
+                class="btn btn-ghost">
+            {{ modal_cancel_text }}
+        </button>
+        
+        {% if confirm_url %}
+            <form method="post" action="{{ confirm_url }}" class="contents">
+                {% csrf_token %}
+                {% if modal_method == 'DELETE' %}
+                    <input type="hidden" name="_method" value="DELETE">
+                {% endif %}
+                <button type="submit" 
+                        class="btn 
+                            {% if modal_type == 'danger' %}
+                                btn-error
+                            {% elif modal_type == 'warning' %}
+                                btn-warning
+                            {% else %}
+                                btn-primary
+                            {% endif %}
+                        ">
+                    {{ modal_confirm_text }}
+                </button>
+            </form>
+        {% else %}
+            <button type="button" 
+                    id="confirmation-modal-confirm-btn"
+                    class="btn 
+                        {% if modal_type == 'danger' %}
+                            btn-error
+                        {% elif modal_type == 'warning' %}
+                            btn-warning
+                        {% else %}
+                            btn-primary
+                        {% endif %}
+                    ">
+                {{ modal_confirm_text }}
+            </button>
+        {% endif %}
+    </div>
+</div>
+
+{% endwith %}
+{% endwith %}
+{% endwith %}
+{% endwith %}
+{% endwith %}
+{% endwith %}
