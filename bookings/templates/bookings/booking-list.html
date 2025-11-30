@@ -2,6 +2,15 @@
 {% block title %}My Bookings{% endblock %}
 {% block content %}
 {% load static %}
+
+<style>
+/* Loading indicator active state */
+.htmx-indicator.htmx-request {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+</style>
+
 <!-- Booking List Header -->
 <div class="pt-16 pb-6 mt-6 mb-[20px]">
   <div class="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -48,11 +57,14 @@
     <!-- End Tabs -->
     {# Wrapper for Positioning Context #}
     <div class="relative">
-        {# Absolutely Positioned Loading Indicator - MODIFIED #}
+        {# Clean Loading Indicator (matches admin style) #}
         <div id="loading-overlay-indicator"
              x-cloak
-             class="htmx-indicator absolute inset-0 z-10 flex items-center justify-center bg-white bg-opacity-75 backdrop-blur-sm transition-opacity duration-200 ease-in-out opacity-0 pointer-events-none">
-            <span class="loading loading-spinner loading-lg text-primary"></span>
+             class="htmx-indicator absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm transition-all duration-300 ease-in-out opacity-0 pointer-events-none">
+            <div class="relative">
+                <div class="w-12 h-12 border-4 border-gray-200 rounded-full animate-spin border-t-primary"></div>
+            </div>
+            <p class="text-sm text-gray-600 mt-4 font-medium">Loading bookings...</p>
         </div>
         {# --- End Loading Indicator --- #}
         {# Booking Cards Container (Target for HTMX) #}

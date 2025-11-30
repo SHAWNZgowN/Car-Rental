@@ -702,7 +702,24 @@ if (typeof window.ExtensionModal === 'undefined') {
     },
 
     getCsrfToken() {
-        return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+        // First try to get from a form element
+        const formToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+        if (formToken) return formToken;
+        
+        // Fallback to getting from cookie (Django's standard approach)
+        const name = 'csrftoken';
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue || '';
     },
 
     closeModal() {

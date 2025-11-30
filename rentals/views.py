@@ -209,8 +209,8 @@ def book_car(request, car_id):
     }
     request.session.modified = True
 
-    # --- Get all pickup locations ---
-    pickup_locations = PickupLocation.objects.all().order_by('name')
+    # --- Get all pickup locations (excluding rental office - that's only for return) ---
+    pickup_locations = PickupLocation.objects.filter(is_rental_office=False).order_by('name')
 
     # --- Check for active rental to restrict date picker ---
     from bookings.models import Booking

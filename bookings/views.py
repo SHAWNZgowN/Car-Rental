@@ -170,8 +170,8 @@ def booking_step_1(request, car_id):
     # Get the car object
     car = get_object_or_404(Car, id=car_id)
     
-    # Get all pickup locations
-    pickup_locations = PickupLocation.objects.all().order_by('name')
+    # Get all pickup locations (excluding rental office - that's only for return)
+    pickup_locations = PickupLocation.objects.filter(is_rental_office=False).order_by('name')
     
     # Check for active rental to restrict date picker
     active_booking = Booking.objects.filter(

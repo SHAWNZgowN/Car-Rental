@@ -10,10 +10,32 @@
 
 <main class="container mx-auto pt-24 px-6" 
       x-data="{ 
-          activeTab: 'bookings', 
-          animateIn: false
-      }"
-      x-init="setTimeout(() => animateIn = true, 100)">
+          activeTab: new URLSearchParams(window.location.search).get('tab') || 'bookings', 
+          animateIn: false,
+          validTabs: ['bookings', 'pickups', 'returns', 'completed', 'penalty'],
+          init() {
+              // Validate the tab parameter
+              if (!this.validTabs.includes(this.activeTab)) {
+                  this.activeTab = 'bookings';
+              }
+              // Animate in
+              setTimeout(() => this.animateIn = true, 100);
+              // Trigger the initial tab load after DOM is ready
+              this.$nextTick(() => {
+                  const tabBtn = document.querySelector(`button[data-tab='${this.activeTab}']`);
+                  if (tabBtn) {
+                      tabBtn.click();
+                  }
+              });
+              // Watch for tab changes and update URL
+              this.$watch('activeTab', (newTab) => {
+                  const url = new URL(window.location);
+                  url.searchParams.set('tab', newTab);
+                  // Preserve highlight param if it exists
+                  history.pushState({}, '', url);
+              });
+          }
+      }">
 
     {% csrf_token %}
 
@@ -43,6 +65,7 @@
         <button @click="activeTab = 'bookings'"
                 :class="activeTab === 'bookings' ? 'btn-primary' : 'btn-ghost'"
                 class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+                data-tab="bookings"
                 hx-get="{% url 'booking_list_partial' 'bookings' %}"
                 hx-target="#booking-content-container"
                 hx-indicator="#loading-spinner">
@@ -53,6 +76,7 @@
         <button @click="activeTab = 'pickups'"
                 :class="activeTab === 'pickups' ? 'btn-primary' : 'btn-ghost'"
                 class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+                data-tab="pickups"
                 hx-get="{% url 'booking_list_partial' 'pickups' %}"
                 hx-target="#booking-content-container"
                 hx-indicator="#loading-spinner">
@@ -63,6 +87,7 @@
         <button @click="activeTab = 'returns'"
                 :class="activeTab === 'returns' ? 'btn-primary' : 'btn-ghost'"
                 class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+                data-tab="returns"
                 hx-get="{% url 'booking_list_partial' 'returns' %}"
                 hx-target="#booking-content-container"
                 hx-indicator="#loading-spinner">
@@ -73,6 +98,7 @@
         <button @click="activeTab = 'completed'"
                 :class="activeTab === 'completed' ? 'btn-primary' : 'btn-ghost'"
                 class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+                data-tab="completed"
                 hx-get="{% url 'booking_list_partial' 'completed' %}"
                 hx-target="#booking-content-container"
                 hx-indicator="#loading-spinner">
@@ -83,6 +109,7 @@
         <button @click="activeTab = 'penalty'"
                 :class="activeTab === 'penalty' ? 'btn-primary' : 'btn-ghost'"
                 class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+                data-tab="penalty"
                 hx-get="{% url 'booking_list_partial' 'penalty' %}"
                 hx-target="#booking-content-container"
                 hx-indicator="#loading-spinner">
@@ -117,12 +144,8 @@
             <p class="text-sm text-gray-600 mt-4 font-medium">Loading bookings...</p>
         </div>
 
-        <div id="booking-content-container"
-             hx-get="{% url 'booking_list_partial' 'bookings' %}"
-             hx-trigger="load"
-             hx-target="this"
-             hx-swap="innerHTML">
-            <!-- All content loads here -->
+        <div id="booking-content-container">
+            <!-- Tab content loads here via HTMX -->
         </div>
     </div>
 
