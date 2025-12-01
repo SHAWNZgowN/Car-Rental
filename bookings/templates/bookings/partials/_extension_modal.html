@@ -134,12 +134,31 @@
                 <!-- Driver Fee (if applicable) -->
                 <div id="driver-fee-row" 
                      style="display: none;"
-                     class="flex items-center justify-between py-2 sm:py-3 border-b border-gray-100">
-                    <div class="flex items-center gap-2">
-                        <i class="fas fa-user-tie text-gray-400 text-xs sm:text-sm"></i>
-                        <span class="text-gray-700 text-sm sm:text-base">Driver Service</span>
+                     class="py-2 sm:py-3 border-b border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-user-tie text-gray-400 text-xs sm:text-sm"></i>
+                            <span class="text-gray-700 text-sm sm:text-base font-medium">Driver Service</span>
+                        </div>
+                        <span class="font-semibold text-gray-800 text-sm sm:text-base" id="driver-fee-amount"></span>
                     </div>
-                    <span class="font-semibold text-gray-800 text-sm sm:text-base" id="driver-fee-amount"></span>
+                    <!-- Driver Fee Breakdown Details -->
+                    <div id="driver-fee-details" class="mt-2 ml-5 space-y-1 text-xs sm:text-sm text-gray-500">
+                        <div id="driver-weekday-row" style="display: none;" class="flex items-center justify-between">
+                            <span class="flex items-center gap-1">
+                                <i class="fas fa-briefcase text-gray-300 text-xs"></i>
+                                <span id="driver-weekday-label">Weekday</span>
+                            </span>
+                            <span id="driver-weekday-amount"></span>
+                        </div>
+                        <div id="driver-weekend-row" style="display: none;" class="flex items-center justify-between">
+                            <span class="flex items-center gap-1">
+                                <i class="fas fa-sun text-gray-300 text-xs"></i>
+                                <span id="driver-weekend-label">Weekend</span>
+                            </span>
+                            <span id="driver-weekend-amount"></span>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Convenience Fee -->
@@ -405,6 +424,7 @@ if (typeof window.ExtensionModal === 'undefined') {
                 this.priceBreakdown = {
                     subtotal: parseFloat(data.subtotal),
                     driver_fee: parseFloat(data.driver_fee),
+                    driver_fee_breakdown: data.driver_fee_breakdown,
                     convenience_fee: parseFloat(data.convenience_fee),
                     total: parseFloat(data.total)
                 };
@@ -444,11 +464,38 @@ if (typeof window.ExtensionModal === 'undefined') {
         document.getElementById('subtotal-amount').textContent = 
             `₱${this.formatNumber(this.priceBreakdown.subtotal)}`;
 
-        // Update driver fee
-        if (this.priceBreakdown.driver_fee > 0) {
-            document.getElementById('driver-fee-row').style.display = 'flex';
+        // Update driver fee with breakdown
+        if (this.priceBreakdown.driver_fee > 0 && this.priceBreakdown.driver_fee_breakdown) {
+            const breakdown = this.priceBreakdown.driver_fee_breakdown;
+            document.getElementById('driver-fee-row').style.display = 'block';
             document.getElementById('driver-fee-amount').textContent = 
                 `₱${this.formatNumber(this.priceBreakdown.driver_fee)}`;
+            
+            // Show weekday breakdown if applicable
+            if (breakdown.weekday_days > 0) {
+                const weekdayRate = parseFloat(breakdown.weekday_rate);
+                const weekdayTotal = breakdown.weekday_days * weekdayRate;
+                document.getElementById('driver-weekday-row').style.display = 'flex';
+                document.getElementById('driver-weekday-label').textContent = 
+                    `Weekday (${breakdown.weekday_days} day${breakdown.weekday_days > 1 ? 's' : ''} × ₱${this.formatNumber(weekdayRate)})`;
+                document.getElementById('driver-weekday-amount').textContent = 
+                    `₱${this.formatNumber(weekdayTotal)}`;
+            } else {
+                document.getElementById('driver-weekday-row').style.display = 'none';
+            }
+            
+            // Show weekend breakdown if applicable
+            if (breakdown.weekend_days > 0) {
+                const weekendRate = parseFloat(breakdown.weekend_rate);
+                const weekendTotal = breakdown.weekend_days * weekendRate;
+                document.getElementById('driver-weekend-row').style.display = 'flex';
+                document.getElementById('driver-weekend-label').textContent = 
+                    `Weekend (${breakdown.weekend_days} day${breakdown.weekend_days > 1 ? 's' : ''} × ₱${this.formatNumber(weekendRate)})`;
+                document.getElementById('driver-weekend-amount').textContent = 
+                    `₱${this.formatNumber(weekendTotal)}`;
+            } else {
+                document.getElementById('driver-weekend-row').style.display = 'none';
+            }
         } else {
             document.getElementById('driver-fee-row').style.display = 'none';
         }

@@ -4,6 +4,7 @@
 
 {% block content %}
 {% load static %}
+{% load humanize %}
 <main class="container mx-auto pt-24 px-4 pb-16">
     <!-- Checkout Header -->
     <div class="mb-8">
@@ -168,7 +169,7 @@
                     <div class="space-y-4">
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600">Daily Rate</span>
-                            <span class="font-medium">₱{{ booking.daily_rate|floatformat:2 }}</span>
+                            <span class="font-medium">₱{{ booking.daily_rate|floatformat:2|intcomma }}</span>
                         </div>
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600">Number of Days</span>
@@ -179,7 +180,7 @@
 
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600">Base Rental Fee</span>
-                            <span class="font-medium">₱{{ booking.total_price|floatformat:2 }}</span>
+                            <span class="font-medium">₱{{ booking.total_price|floatformat:2|intcomma }}</span>
                         </div>
 
                         {% if booking.with_driver %}
@@ -187,18 +188,18 @@
                         <div class="space-y-2 py-1">
                             <div class="flex justify-between items-center text-gray-600">
                                 <span class="font-semibold">Driver Service</span>
-                                <span class="font-medium">+ ₱{{ booking.driver_fee|floatformat:2 }}</span>
+                                <span class="font-medium">+ ₱{{ booking.driver_fee|floatformat:2|intcomma }}</span>
                             </div>
                             {% if weekday_days > 0 %}
                             <div class="flex justify-between items-center pl-4">
                                 <span class="text-gray-500 text-sm">Weekday Rate (x{{ weekday_days }} days)</span>
-                                <span class="text-sm font-mono">₱{{ driver_weekday_rate|floatformat:2 }}</span>
+                                <span class="text-sm font-mono">₱{{ driver_weekday_rate|floatformat:2|intcomma }}</span>
                             </div>
                             {% endif %}
                             {% if weekend_days > 0 %}
                             <div class="flex justify-between items-center pl-4">
                                 <span class="text-gray-500 text-sm">Weekend Rate (x{{ weekend_days }} days)</span>
-                                <span class="text-sm font-mono">₱{{ driver_weekend_rate|floatformat:2 }}</span>
+                                <span class="text-sm font-mono">₱{{ driver_weekend_rate|floatformat:2|intcomma }}</span>
                             </div>
                             {% endif %}
                         </div>
@@ -206,14 +207,14 @@
                         
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600">Convenience Fee (2.6%)</span>
-                            <span class="font-medium">+ ₱{{ booking.convenience_fee|floatformat:2 }}</span>
+                            <span class="font-medium">+ ₱{{ booking.convenience_fee|floatformat:2|intcomma }}</span>
                         </div>
                         
                         <div class="divider my-2"></div>
                         
                         <div class="flex justify-between items-center text-xl font-bold">
                             <span>Total</span>
-                            <span class="text-blue-600">₱{{ booking.grand_total|floatformat:2 }}</span>
+                            <span class="text-blue-600">₱{{ booking.grand_total|floatformat:2|intcomma }}</span>
                         </div>
                         
                         <button class="btn btn-primary w-full mt-4 text-lg py-3 h-auto" id="pay-button">

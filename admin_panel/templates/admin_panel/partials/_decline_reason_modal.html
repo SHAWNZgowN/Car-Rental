@@ -543,6 +543,21 @@
                     
                     setTimeout(() => {
                         closeModal();
+                        // Trigger global toast system for flash message
+                        try {
+                            const toastEvent = new CustomEvent('showToast', {
+                                detail: {
+                                    message: `Booking #${state.bookingId} has been declined successfully.`,
+                                    level: 'error'
+                                },
+                                bubbles: true,
+                                cancelable: false
+                            });
+                            document.body.dispatchEvent(toastEvent);
+                        } catch (e) {
+                            console.error('Failed to show toast:', e);
+                        }
+                        // Notify parts of the app that booking list changed
                         document.body.dispatchEvent(new Event('bookingListChanged', { bubbles: true }));
                     }, 800);
                 } else {

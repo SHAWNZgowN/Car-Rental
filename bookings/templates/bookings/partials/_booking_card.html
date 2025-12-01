@@ -1,5 +1,6 @@
 {% load static %}
 {% load i18n %}
+{% load humanize %}
 
 <div
     class="booking-card mb-6 last:mb-0 bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-1"
@@ -247,13 +248,13 @@
                         <!-- Rental Total Column -->
                         <div class="bg-gray-50 px-3 py-2 rounded-lg">
                             <p class="text-xs text-gray-500 mb-0.5">Rental Total</p>
-                            <p class="text-lg font-bold text-gray-700">₱{{ booking.grand_total|floatformat:2 }}</p>
+                            <p class="text-lg font-bold text-gray-700">₱{{ booking.grand_total|floatformat:2|intcomma }}</p>
                         </div>
 
                         <!-- Penalty Column -->
                         <div class="bg-red-50 px-3 py-2 rounded-lg border border-red-100">
                             <p class="text-xs text-red-600 mb-0.5">Penalty</p>
-                            <p class="text-lg font-bold text-red-600">₱{{ booking.penalty_amount|floatformat:2 }}</p>
+                            <p class="text-lg font-bold text-red-600">₱{{ booking.penalty_amount|floatformat:2|intcomma }}</p>
                         </div>
 
                     </div>
@@ -262,7 +263,7 @@
                         <p class="text-xs text-gray-500 flex items-center mb-0.5">
                             <i class="fas fa-receipt mr-1.5 text-blue-500"></i>Total Price
                         </p>
-                        <p class="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">₱{{ booking.grand_total|floatformat:2 }}</p>
+                        <p class="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">₱{{ booking.grand_total|floatformat:2|intcomma }}</p>
                     </div>
                     {% endif %}
                 </div>

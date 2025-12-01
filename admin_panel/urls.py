@@ -58,6 +58,11 @@ urlpatterns = [
     path('revenue_data/', views.revenue_data, name='revenue_data'),
     path('revenue_panel/', views.revenue_panel, name='revenue_panel'),
     path('reports_panel/', views.reports_panel, name='reports_panel'),
+    
+    # --- Operations Calendar URLs ---
+    path('calendar_panel/', views.calendar_panel, name='calendar_panel'),
+    path('calendar_events/', views.calendar_events, name='calendar_events'),
+    
     path('htmx-messages/', views.htmx_messages, name='htmx_messages'),
 
      # Notification Management URLs

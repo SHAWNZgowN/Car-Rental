@@ -1,3 +1,4 @@
+{% load humanize %}
 <div class="card glass w-full max-w-sm shadow-xl hover:shadow-2xl transition-all duration-300" x-data="{ hover: false }">
   <!-- Car Image with Consistent Height -->
   <figure class="relative h-48 w-full overflow-hidden">
@@ -93,7 +94,7 @@
     <div class="divider my-2"></div>
     <div class="text-center">
       <p class="text-2xl font-bold text-blue-700 flex items-center justify-center">
-        ₱{{ car.price }}
+        ₱{{ car.price|intcomma }}
         <span class="text-lg font-normal text-gray-600 ml-1">/day</span>
       </p>
       

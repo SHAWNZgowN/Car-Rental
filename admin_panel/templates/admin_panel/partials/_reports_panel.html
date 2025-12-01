@@ -1,3 +1,4 @@
+{% load humanize %}
 <!-- Enhanced Reports Table Panel with Filters, Pagination, and Modal Integration -->
 <div class="p-8" x-data="{ showFilters: false }">
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
@@ -15,7 +16,7 @@
                 <i class="fas fa-filter mr-2"></i>
                 <span x-text="showFilters ? 'Hide Filters' : 'Show Filters'"></span>
             </button>
-            <a href="{% url 'export_bookings_xlsx' %}?status={{ filters.status }}&date_range={{ filters.date_range }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}" 
+            <a href="{% url 'export_bookings_xlsx' %}?status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}" 
                class="btn btn-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5">
                 <i class="fas fa-file-export mr-2"></i>
                 Export to Excel
@@ -39,7 +40,7 @@
               hx-indicator="#filter-loading"
               class="space-y-4">
             
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <!-- Booking Status Filter -->
                 <div class="form-control">
                     <label class="label">
@@ -71,6 +72,36 @@
                         <option value="month" {% if filters.date_range == 'month' %}selected{% endif %}>This Month</option>
                         <option value="year" {% if filters.date_range == 'year' %}selected{% endif %}>This Year</option>
                     </select>
+                </div>
+
+                <!-- Start Date Filter -->
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold text-gray-700">
+                            <i class="fas fa-calendar-alt text-primary mr-1"></i>
+                            Start Date
+                        </span>
+                    </label>
+                    <input type="date" 
+                           name="start_date" 
+                           value="{{ filters.start_date }}"
+                           placeholder="Start date..."
+                           class="input input-bordered w-full rounded-xl">
+                </div>
+
+                <!-- End Date Filter -->
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold text-gray-700">
+                            <i class="fas fa-calendar-check text-primary mr-1"></i>
+                            End Date
+                        </span>
+                    </label>
+                    <input type="date" 
+                           name="end_date" 
+                           value="{{ filters.end_date }}"
+                           placeholder="End date..."
+                           class="input input-bordered w-full rounded-xl">
                 </div>
 
                 <!-- Service Type Filter -->
@@ -225,12 +256,12 @@
                             {{ booking.user.get_full_name|default:booking.user.username }}
                         </td>
                         <td class="py-4 px-6 text-gray-700">{{ booking.car.name }}</td>
-                        <td class="py-4 px-6 font-semibold text-primary">₱{{ booking.grand_total|floatformat:2 }}</td>
+                        <td class="py-4 px-6 font-semibold text-primary">₱{{ booking.grand_total|floatformat:2|intcomma }}</td>
                         <td class="py-4 px-6">
                             {% if booking.penalty_total and booking.penalty_total > 0 %}
                                 <span class="font-semibold text-red-600 flex items-center gap-1">
                                     <i class="fas fa-exclamation-triangle text-xs"></i>
-                                    ₱{{ booking.penalty_total|floatformat:2 }}
+                                    ₱{{ booking.penalty_total|floatformat:2|intcomma }}
                                 </span>
                             {% else %}
                                 <span class="text-gray-400 text-sm">—</span>
@@ -294,13 +325,13 @@
         <div class="join">
             {% if page_obj.has_previous %}
                 <button class="join-item btn btn-sm rounded-l-xl"
-                        hx-get="{% url 'reports_panel' %}?page=1&status={{ filters.status }}&date_range={{ filters.date_range }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
+                        hx-get="{% url 'reports_panel' %}?page=1&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
                         hx-target="#reportsPanel"
                         hx-swap="innerHTML">
                     <i class="fas fa-angle-double-left"></i>
                 </button>
                 <button class="join-item btn btn-sm"
-                        hx-get="{% url 'reports_panel' %}?page={{ page_obj.previous_page_number }}&status={{ filters.status }}&date_range={{ filters.date_range }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
+                        hx-get="{% url 'reports_panel' %}?page={{ page_obj.previous_page_number }}&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
                         hx-target="#reportsPanel"
                         hx-swap="innerHTML">
                     <i class="fas fa-angle-left"></i>
@@ -319,7 +350,7 @@
                     <button class="join-item btn btn-sm btn-active">{{ num }}</button>
                 {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
                     <button class="join-item btn btn-sm"
-                            hx-get="{% url 'reports_panel' %}?page={{ num }}&status={{ filters.status }}&date_range={{ filters.date_range }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
+                            hx-get="{% url 'reports_panel' %}?page={{ num }}&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
                             hx-target="#reportsPanel"
                             hx-swap="innerHTML">
                         {{ num }}
@@ -329,13 +360,13 @@
 
             {% if page_obj.has_next %}
                 <button class="join-item btn btn-sm"
-                        hx-get="{% url 'reports_panel' %}?page={{ page_obj.next_page_number }}&status={{ filters.status }}&date_range={{ filters.date_range }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
+                        hx-get="{% url 'reports_panel' %}?page={{ page_obj.next_page_number }}&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
                         hx-target="#reportsPanel"
                         hx-swap="innerHTML">
                     <i class="fas fa-angle-right"></i>
                 </button>
                 <button class="join-item btn btn-sm rounded-r-xl"
-                        hx-get="{% url 'reports_panel' %}?page={{ page_obj.paginator.num_pages }}&status={{ filters.status }}&date_range={{ filters.date_range }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
+                        hx-get="{% url 'reports_panel' %}?page={{ page_obj.paginator.num_pages }}&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
                         hx-target="#reportsPanel"
                         hx-swap="innerHTML">
                     <i class="fas fa-angle-double-right"></i>

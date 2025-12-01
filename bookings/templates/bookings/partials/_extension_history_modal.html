@@ -1,3 +1,4 @@
+{% load humanize %}
 <!-- Extension History Modal -->
 <div id="extension-history-container" 
      class="modal-content bg-white rounded-2xl shadow-2xl max-w-4xl mx-auto overflow-hidden">
@@ -87,7 +88,7 @@
                         <div class="text-left sm:text-right flex-shrink-0 sm:ml-4 flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2">
                             <div>
                                 <p class="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wide mb-0.5 sm:mb-1 font-medium">Extension Cost</p>
-                                <p class="text-lg sm:text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">₱{{ extension.total|floatformat:2 }}</p>
+                                <p class="text-lg sm:text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">₱{{ extension.total|floatformat:2|intcomma }}</p>
                             </div>
                             <button type="button"
                                     onclick="toggleBreakdown({{ forloop.counter }})"
@@ -104,17 +105,17 @@
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-sm">
                             <div class="bg-white/80 p-2 sm:p-3 rounded-lg">
                                 <p class="text-[10px] sm:text-xs text-gray-500 font-medium">Rental</p>
-                                <p class="font-semibold text-gray-800 text-xs sm:text-sm">₱{{ extension.subtotal|floatformat:2 }}</p>
+                                <p class="font-semibold text-gray-800 text-xs sm:text-sm">₱{{ extension.subtotal|floatformat:2|intcomma }}</p>
                             </div>
                             {% if extension.driver_fee > 0 %}
                             <div class="bg-white/80 p-2 sm:p-3 rounded-lg">
                                 <p class="text-[10px] sm:text-xs text-gray-500 font-medium">Driver</p>
-                                <p class="font-semibold text-gray-800 text-xs sm:text-sm">₱{{ extension.driver_fee|floatformat:2 }}</p>
+                                <p class="font-semibold text-gray-800 text-xs sm:text-sm">₱{{ extension.driver_fee|floatformat:2|intcomma }}</p>
                             </div>
                             {% endif %}
                             <div class="bg-white/80 p-2 sm:p-3 rounded-lg">
                                 <p class="text-[10px] sm:text-xs text-gray-500 font-medium">Conv. Fee</p>
-                                <p class="font-semibold text-gray-800 text-xs sm:text-sm">₱{{ extension.convenience_fee|floatformat:2 }}</p>
+                                <p class="font-semibold text-gray-800 text-xs sm:text-sm">₱{{ extension.convenience_fee|floatformat:2|intcomma }}</p>
                             </div>
                             <div class="bg-white/80 p-2 sm:p-3 rounded-lg">
                                 <p class="text-[10px] sm:text-xs text-gray-500 font-medium">Receipt #</p>
@@ -137,7 +138,7 @@
                     <div>
                         <p class="text-xs sm:text-sm text-gray-600 font-medium">Total Extension Charges</p>
                         <p class="text-xl sm:text-3xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
-                            ₱{{ total_extension_cost|floatformat:2 }}
+                            ₱{{ total_extension_cost|floatformat:2|intcomma }}
                         </p>
                     </div>
                 </div>

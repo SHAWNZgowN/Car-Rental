@@ -270,20 +270,20 @@
                             <!-- Rental Total Column -->
                             <div>
                                 <p class="text-xs text-gray-500">Rental Total</p>
-                                <p class="text-lg font-bold text-gray-700">₱{{ booking.grand_total|floatformat:2 }}</p>
+                                <p class="text-lg font-bold text-gray-700">₱{{ booking.grand_total|floatformat:2|intcomma }}</p>
                             </div>
                             
                             <!-- Penalty Column -->
                             <div>
                                 <p class="text-xs text-orange-600">Penalty</p>
-                                <p class="text-lg font-bold text-orange-600">₱{{ booking.penalty_amount|floatformat:2 }}</p>
+                                <p class="text-lg font-bold text-orange-600">₱{{ booking.penalty_amount|floatformat:2|intcomma }}</p>
                             </div>
                         </div>
                     {% else %}
                         <p class="text-xs text-gray-500 flex items-center">
                             <i class="fas fa-receipt mr-1 text-blue-500"></i>Total Price
                         </p>
-                        <p class="text-xl font-bold text-blue-700">₱{{ booking.grand_total|floatformat:2 }}</p>
+                        <p class="text-xl font-bold text-blue-700">₱{{ booking.grand_total|floatformat:2|intcomma }}</p>
                     {% endif %}
                     <p class="text-xs text-gray-500 mt-1">
                         <i class="fas fa-credit-card mr-1"></i>{{ booking.get_payment_method_display }}

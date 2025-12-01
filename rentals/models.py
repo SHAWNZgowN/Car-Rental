@@ -129,8 +129,9 @@ class Car(models.Model):
         verbose_name="Driver Service Notes"
     )
     
-    # Vehicle Details
+    # Vehicle Details (Legacy - use CarInstance for individual vehicles)
     mileage = models.PositiveIntegerField(
+        default=0,
         validators=[MinValueValidator(0), MaxValueValidator(1_000_000)]
     )
     seats = models.PositiveIntegerField(

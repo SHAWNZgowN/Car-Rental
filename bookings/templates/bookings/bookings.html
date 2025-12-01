@@ -2,6 +2,7 @@
 {% block title %}Vehicle Booking{% endblock %}
 {% block content %}
 {% load static %}
+{% load humanize %}
 
 <!-- HTMX Animation Styles -->
 <style>
@@ -166,7 +167,7 @@
                     <p class="text-gray-500 mt-1">{{ car.get_brand_display }}</p>
                 </div>
                 <div class="flex items-baseline bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-xl shadow-lg shadow-blue-500/25">
-                    <span class="text-2xl md:text-3xl font-bold">₱{{ car.price }}</span>
+                    <span class="text-2xl md:text-3xl font-bold">₱{{ car.price|intcomma }}</span>
                     <span class="text-blue-100 ml-1 text-sm">/day</span>
                 </div>
             </div>

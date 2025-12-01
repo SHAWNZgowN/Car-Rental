@@ -6,6 +6,8 @@
     {% include "partials/_admin-nav.html" %}
 {% endblock %}
 
+{% block footer %}{% endblock %}
+
 {% block content %}
 
 <main class="container mx-auto pt-24 px-6" 
@@ -13,6 +15,7 @@
           activeTab: new URLSearchParams(window.location.search).get('tab') || 'bookings', 
           animateIn: false,
           validTabs: ['bookings', 'pickups', 'returns', 'completed', 'penalty'],
+          fromCalendar: new URLSearchParams(window.location.search).get('from_calendar') === 'true',
           init() {
               // Validate the tab parameter
               if (!this.validTabs.includes(this.activeTab)) {
@@ -24,7 +27,19 @@
               this.$nextTick(() => {
                   const tabBtn = document.querySelector(`button[data-tab='${this.activeTab}']`);
                   if (tabBtn) {
+                      // If coming from calendar, append from_calendar param to HTMX request
+                      if (this.fromCalendar) {
+                          const currentUrl = tabBtn.getAttribute('hx-get');
+                          tabBtn.setAttribute('hx-get', currentUrl + '?from_calendar=true');
+                      }
                       tabBtn.click();
+                      // Reset the HTMX URL after click (for subsequent clicks)
+                      if (this.fromCalendar) {
+                          setTimeout(() => {
+                              const originalUrl = tabBtn.getAttribute('hx-get').replace('?from_calendar=true', '');
+                              tabBtn.setAttribute('hx-get', originalUrl);
+                          }, 100);
+                      }
                   }
               });
               // Watch for tab changes and update URL
@@ -70,7 +85,7 @@
                 hx-target="#booking-content-container"
                 hx-indicator="#loading-spinner">
             <i class="fas fa-book text-sm mr-2"></i>
-            BOOKINGS
+            INBOX
         </button>
         
         <button @click="activeTab = 'pickups'"
@@ -81,7 +96,7 @@
                 hx-target="#booking-content-container"
                 hx-indicator="#loading-spinner">
             <i class="fas fa-car-side text-sm mr-2"></i>
-            PICKUPS
+            SCHEDULED PICKUPS
         </button>
         
         <button @click="activeTab = 'returns'"
@@ -92,7 +107,7 @@
                 hx-target="#booking-content-container"
                 hx-indicator="#loading-spinner">
             <i class="fas fa-undo-alt text-sm mr-2"></i>
-            RETURNS
+            EXPECTED RETURNS
         </button>
 
         <button @click="activeTab = 'completed'"

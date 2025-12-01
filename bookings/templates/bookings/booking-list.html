@@ -4,8 +4,9 @@
 {% load static %}
 
 <style>
-/* Loading indicator active state */
-.htmx-indicator.htmx-request {
+/* Loading indicator active state - shown when parent/sibling has htmx-request */
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
     opacity: 1 !important;
     pointer-events: auto !important;
 }

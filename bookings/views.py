@@ -95,7 +95,9 @@ def booking_list(request):
         # Filter based on the selected tab
         if tab == 'history':
             statuses = [Booking.Status.DECLINED, Booking.Status.COMPLETED]
-            queryset = base_queryset.filter(status__in=statuses).order_by('-return_date', '-created_at')
+            # Order by updated_at descending so most recently changed bookings appear first
+            # This makes declined bookings immediately visible at the top
+            queryset = base_queryset.filter(status__in=statuses).order_by('-updated_at', '-created_at')
         else: # Default to 'recent'
             tab = 'recent' # Ensure tab variable is explicitly 'recent' for context
             statuses = [Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PAID, Booking.Status.PENALTY]
@@ -1488,23 +1490,26 @@ def request_extension(request, booking_id):
     
     # Driver fee calculation (if with_driver)
     driver_fee = Decimal('0.00')
+    driver_weekday_days = 0
+    driver_weekend_days = 0
+    driver_weekday_rate = Decimal('0.00')
+    driver_weekend_rate = Decimal('0.00')
+    
     if booking.with_driver:
         current_date = booking.return_date
-        weekday_days = 0
-        weekend_days = 0
         
         for i in range(extension_days):
             check_date = current_date + timedelta(days=i)
             if check_date.weekday() >= 5:  # Sat/Sun (5=Saturday, 6=Sunday)
-                weekend_days += 1
+                driver_weekend_days += 1
             else:
-                weekday_days += 1
+                driver_weekday_days += 1
         
-        driver_weekday = booking.car.driver_price_per_day
-        driver_weekend = booking.car.driver_weekend_rate
+        driver_weekday_rate = booking.car.driver_price_per_day or Decimal('1500.00')
+        driver_weekend_rate = booking.car.driver_weekend_rate or Decimal('2000.00')
         driver_fee = (
-            Decimal(weekday_days) * driver_weekday + 
-            Decimal(weekend_days) * driver_weekend
+            Decimal(driver_weekday_days) * driver_weekday_rate + 
+            Decimal(driver_weekend_days) * driver_weekend_rate
         ).quantize(Decimal('0.01'))
     
     # Convenience fee (2.6%)
@@ -1535,6 +1540,12 @@ def request_extension(request, booking_id):
         "days": extension_days,
         "subtotal": str(subtotal),
         "driver_fee": str(driver_fee),
+        "driver_fee_breakdown": {
+            "weekday_days": driver_weekday_days,
+            "weekend_days": driver_weekend_days,
+            "weekday_rate": str(driver_weekday_rate),
+            "weekend_rate": str(driver_weekend_rate),
+        } if booking.with_driver else None,
         "convenience_fee": str(convenience_fee),
         "total": str(total),
         "new_return_date": new_return_date.strftime("%B %d, %Y"),
@@ -1651,10 +1662,15 @@ def finalize_extension(extension_id, payment_intent_id):
     booking.convenience_fee = (booking.convenience_fee + extension.convenience_fee).quantize(Decimal('0.01'))
     booking.grand_total = (booking.grand_total + extension.total).quantize(Decimal('0.01'))
     
-    booking.save(update_fields=[
-        'return_date', 'number_of_days', 'total_price',
-        'driver_fee', 'convenience_fee', 'grand_total', 'updated_at'
-    ])
+    # Use skip_driver_validation=True since driver is already assigned to this booking
+    # and we pre-validated availability in check_extension_feasibility
+    booking.save(
+        update_fields=[
+            'return_date', 'number_of_days', 'total_price',
+            'driver_fee', 'convenience_fee', 'grand_total', 'updated_at'
+        ],
+        skip_driver_validation=True
+    )
     
     # Notify all staff
     staff_users = User.objects.filter(is_staff=True)

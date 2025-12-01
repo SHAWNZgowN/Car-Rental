@@ -1,0 +1,372 @@
+<!-- Operations Calendar Panel - Pickups & Returns -->
+<div class="p-8" x-data="calendarPanel()">
+    <!-- Header with Toggle -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                <i class="fas fa-calendar-alt text-primary"></i>
+            </div>
+            <h2 class="text-xl font-bold text-gray-800">Operations Calendar</h2>
+        </div>
+        
+        <!-- Toggle Switch for Pickups/Returns -->
+        <div class="flex items-center gap-4 bg-gray-100 rounded-full p-1">
+            <button 
+                @click="setMode('pickups')"
+                :class="mode === 'pickups' ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-200' : 'text-gray-600 hover:text-emerald-600'"
+                class="px-5 py-2 rounded-full font-medium transition-all duration-300 flex items-center gap-2"
+            >
+                <i class="fas fa-car-side text-sm"></i>
+                <span>Pickups</span>
+            </button>
+            <button 
+                @click="setMode('returns')"
+                :class="mode === 'returns' ? 'bg-red-500 text-white shadow-lg shadow-red-200' : 'text-gray-600 hover:text-red-600'"
+                class="px-5 py-2 rounded-full font-medium transition-all duration-300 flex items-center gap-2"
+            >
+                <i class="fas fa-undo-alt text-sm"></i>
+                <span>Returns</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="flex flex-wrap gap-4 mb-6 text-sm">
+        <template x-if="mode === 'pickups'">
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded bg-emerald-500"></span>
+                <span class="text-gray-600">Scheduled Pickups (Paid bookings awaiting pickup)</span>
+            </div>
+        </template>
+        <template x-if="mode === 'returns'">
+            <div class="flex flex-wrap gap-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-4 rounded bg-orange-500"></span>
+                    <span class="text-gray-600">Scheduled Returns (In-Use bookings)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-4 rounded bg-red-500"></span>
+                    <span class="text-gray-600">Overdue Returns</span>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <!-- Calendar Container -->
+    <div class="bg-gray-50/50 rounded-2xl p-6 border border-gray-100">
+        <div id="operationsCalendar" class="min-h-[500px]"></div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div x-show="loading" 
+         class="fixed inset-0 bg-white/50 backdrop-blur-sm z-50 flex items-center justify-center"
+         x-transition>
+        <div class="bg-white rounded-2xl p-8 shadow-xl flex flex-col items-center gap-4">
+            <div class="w-12 h-12 border-4 border-gray-200 rounded-full animate-spin border-t-primary"></div>
+            <p class="text-gray-600 font-medium">Loading calendar...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+// Prevent multiple calendar instances - use global tracking with mutex
+if (typeof window._calendarState === 'undefined') {
+    window._calendarState = {
+        instance: null,
+        initializing: false,
+        initialized: false
+    };
+}
+
+// Cleanup function for when the panel is removed from DOM
+function cleanupCalendar() {
+    if (window._calendarState.instance) {
+        try {
+            window._calendarState.instance.destroy();
+        } catch (e) {
+            // Silent fail - calendar may already be destroyed
+        }
+        window._calendarState.instance = null;
+        window._calendarState.initialized = false;
+        window._calendarState.initializing = false;
+    }
+}
+
+// Listen for HTMX before swap to cleanup before DOM replacement
+document.body.addEventListener('htmx:beforeSwap', function(event) {
+    if (event.detail.target && event.detail.target.id === 'reportsPanel') {
+        cleanupCalendar();
+    }
+}, { once: false });
+
+function calendarPanel() {
+    return {
+        mode: 'pickups',
+        calendar: null,
+        loading: false,
+        
+        init() {
+            // Use $nextTick with additional delay to ensure DOM is ready
+            this.$nextTick(() => {
+                // Small delay to prevent race conditions
+                setTimeout(() => this.initCalendar(), 50);
+            });
+        },
+        
+        destroy() {
+            // Called when Alpine component is destroyed
+            cleanupCalendar();
+        },
+        
+        initCalendar() {
+            // Mutex check - prevent concurrent initialization
+            if (window._calendarState.initializing) {
+                console.log('Calendar initialization already in progress, skipping...');
+                return;
+            }
+            
+            const calendarEl = document.getElementById('operationsCalendar');
+            
+            // Verify element exists and is in the document
+            if (!calendarEl || !document.body.contains(calendarEl)) {
+                console.warn('Calendar element not found or not in DOM');
+                return;
+            }
+            
+            // Set mutex lock
+            window._calendarState.initializing = true;
+            
+            // Destroy any existing instance
+            if (window._calendarState.instance) {
+                try {
+                    window._calendarState.instance.destroy();
+                } catch (e) {
+                    // Silent fail
+                }
+                window._calendarState.instance = null;
+            }
+            
+            const self = this;
+            
+            try {
+                this.calendar = new FullCalendar.Calendar(calendarEl, {
+                    initialView: 'dayGridMonth',
+                    headerToolbar: {
+                        left: 'prev,next today',
+                        center: 'title',
+                        right: 'dayGridMonth,dayGridWeek'
+                    },
+                    height: 'auto',
+                    events: (info, successCallback, failureCallback) => {
+                        self.fetchEvents(info, successCallback, failureCallback);
+                    },
+                    eventClick: (info) => {
+                        self.handleEventClick(info);
+                    },
+                    eventContent: (arg) => {
+                        return self.renderEventContent(arg);
+                    },
+                    loading: (isLoading) => {
+                        self.loading = isLoading;
+                    },
+                    eventDidMount: (info) => {
+                        // Add tooltip
+                        info.el.title = info.event.extendedProps.tooltip || info.event.title;
+                    },
+                    dayMaxEvents: 3,
+                    moreLinkClick: 'popover',
+                    nowIndicator: true,
+                    buttonText: {
+                        today: 'Today',
+                        month: 'Month',
+                        week: 'Week'
+                    }
+                });
+                
+                // Verify element still exists before rendering
+                if (document.body.contains(calendarEl)) {
+                    this.calendar.render();
+                    
+                    // Store globally
+                    window._calendarState.instance = this.calendar;
+                    window._calendarState.initialized = true;
+                }
+            } catch (e) {
+                console.error('Failed to initialize calendar:', e);
+            } finally {
+                // Release mutex
+                window._calendarState.initializing = false;
+            }
+        },
+        
+        setMode(newMode) {
+            if (this.mode === newMode) return;
+            this.mode = newMode;
+            if (this.calendar) {
+                this.calendar.refetchEvents();
+            }
+        },
+        
+        fetchEvents(info, successCallback, failureCallback) {
+            const startDate = info.startStr.split('T')[0];
+            const endDate = info.endStr.split('T')[0];
+            const url = `{% url 'calendar_events' %}?mode=${this.mode}&start=${startDate}&end=${endDate}`;
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    successCallback(data.events || []);
+                })
+                .catch(error => {
+                    console.error('Error fetching calendar events:', error);
+                    failureCallback(error);
+                });
+        },
+        
+        handleEventClick(info) {
+            const event = info.event;
+            const bookingId = event.extendedProps.bookingId;
+            const tab = this.mode; // 'pickups' or 'returns'
+            
+            // Navigate to adminBookings with the correct tab and highlight
+            const url = `{% url 'adminBookings' %}?tab=${tab}&highlight=${bookingId}&from_calendar=true`;
+            window.location.href = url;
+        },
+        
+        renderEventContent(arg) {
+            const event = arg.event;
+            const isOverdue = event.extendedProps.isOverdue;
+            const carName = event.extendedProps.carName || '';
+            const customerName = event.extendedProps.customerName || '';
+            const time = event.extendedProps.time || '';
+            
+            // Create custom event HTML
+            let html = document.createElement('div');
+            html.className = 'fc-event-custom p-1.5 rounded text-xs overflow-hidden';
+            
+            // Add icon based on mode
+            const icon = this.mode === 'pickups' ? 'fa-car-side' : 'fa-undo-alt';
+            const bgClass = isOverdue ? 'bg-red-100 text-red-800' : 
+                           (this.mode === 'pickups' ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-orange-800');
+            
+            html.innerHTML = `
+                <div class="${bgClass} p-1 rounded">
+                    <div class="flex items-center gap-1 font-semibold truncate">
+                        <i class="fas ${icon} text-[10px]"></i>
+                        <span class="truncate">${carName}</span>
+                    </div>
+                    <div class="text-[10px] opacity-75 truncate">${customerName}</div>
+                    ${time ? `<div class="text-[10px] opacity-60"><i class="fas fa-clock mr-1"></i>${time}</div>` : ''}
+                </div>
+            `;
+            
+            return { domNodes: [html] };
+        }
+    };
+}
+</script>
+
+<style>
+/* FullCalendar Custom Styles */
+#operationsCalendar {
+    --fc-border-color: #e5e7eb;
+    --fc-button-bg-color: #3b82f6;
+    --fc-button-border-color: #3b82f6;
+    --fc-button-hover-bg-color: #2563eb;
+    --fc-button-hover-border-color: #2563eb;
+    --fc-button-active-bg-color: #1d4ed8;
+    --fc-button-active-border-color: #1d4ed8;
+    --fc-today-bg-color: rgba(59, 130, 246, 0.1);
+}
+
+#operationsCalendar .fc-toolbar-title {
+    font-size: 1.25rem !important;
+    font-weight: 700;
+    color: #1f2937;
+}
+
+#operationsCalendar .fc-button {
+    border-radius: 0.75rem !important;
+    padding: 0.5rem 1rem !important;
+    font-weight: 500 !important;
+    text-transform: capitalize !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+#operationsCalendar .fc-button-group .fc-button {
+    border-radius: 0 !important;
+}
+
+#operationsCalendar .fc-button-group .fc-button:first-child {
+    border-radius: 0.75rem 0 0 0.75rem !important;
+}
+
+#operationsCalendar .fc-button-group .fc-button:last-child {
+    border-radius: 0 0.75rem 0.75rem 0 !important;
+}
+
+#operationsCalendar .fc-daygrid-day {
+    transition: background-color 0.2s ease;
+}
+
+#operationsCalendar .fc-daygrid-day:hover {
+    background-color: rgba(59, 130, 246, 0.05);
+}
+
+#operationsCalendar .fc-daygrid-day-number {
+    font-weight: 600;
+    color: #374151;
+    padding: 8px;
+}
+
+#operationsCalendar .fc-day-today .fc-daygrid-day-number {
+    background: #3b82f6;
+    color: white;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#operationsCalendar .fc-event {
+    cursor: pointer;
+    border: none !important;
+    background: transparent !important;
+    margin: 2px 4px;
+}
+
+#operationsCalendar .fc-event:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+#operationsCalendar .fc-more-link {
+    color: #3b82f6;
+    font-weight: 600;
+    font-size: 0.75rem;
+}
+
+#operationsCalendar .fc-popover {
+    border-radius: 1rem;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+    border: 1px solid #e5e7eb;
+}
+
+#operationsCalendar .fc-popover-header {
+    background: #f9fafb;
+    border-radius: 1rem 1rem 0 0;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+}
+
+/* Event hover effects */
+.fc-event-custom {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fc-event:hover .fc-event-custom {
+    transform: scale(1.02);
+}
+</style>

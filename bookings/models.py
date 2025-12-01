@@ -96,7 +96,13 @@ class Booking(models.Model):
         (fields that don't affect pricing or availability), skip the heavy
         validation and fee recalculation logic. This allows status-only
         updates (e.g., marking as PAID) without re-checking driver availability.
+        
+        Special flag: skip_driver_validation=True can be passed to skip driver
+        availability checks (used for extensions where driver is already assigned).
         """
+        # Extract custom flag before passing to parent save
+        skip_driver_validation = kwargs.pop('skip_driver_validation', False)
+        
         # Check if this is a partial update that doesn't affect pricing/availability
         update_fields = kwargs.get('update_fields')
         if update_fields:
@@ -107,6 +113,11 @@ class Booking(models.Model):
             }
             # If none of the critical fields are being updated, skip recalculation
             if not set(update_fields).intersection(_critical_fields):
+                return super().save(*args, **kwargs)
+            
+            # For extension updates (return_date, number_of_days changes with skip flag),
+            # skip driver validation but allow the save to proceed
+            if skip_driver_validation:
                 return super().save(*args, **kwargs)
         
         if not isinstance(self.daily_rate, Decimal):

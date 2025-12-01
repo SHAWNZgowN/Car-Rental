@@ -97,6 +97,21 @@ def adminReport(request):
     ).aggregate(total=Sum(F('grand_total') + F('penalty_amount')))['total'] or 0
 
     total_bookings = Booking.objects.filter(status=Booking.Status.PENDING).count()
+    
+    # Pickups: Booking status = paid AND car_instance status = booked
+    pickups_count = Booking.objects.filter(
+        status=Booking.Status.PAID,
+        car_instance__status='booked'
+    ).count()
+    
+    # Returns: Booking status = paid AND car_instance status = in_use
+    returns_count = Booking.objects.filter(
+        status=Booking.Status.PAID,
+        car_instance__status='in_use'
+    ).count()
+    
+    # Penalty: Booking status = penalty
+    penalty_count = Booking.objects.filter(status=Booking.Status.PENALTY).count()
 
     # Report table bookings - optimized with select_related
     bookings = Booking.objects.select_related("user", "car", "car_instance").order_by("-created_at")
@@ -105,6 +120,9 @@ def adminReport(request):
         "total_sales_year": total_sales_year,
         "total_sales_month": total_sales_month,
         "total_bookings": total_bookings,
+        "pickups_count": pickups_count,
+        "returns_count": returns_count,
+        "penalty_count": penalty_count,
         "bookings": bookings,
     }
     return render(request, "admin_panel/adminReport.html", context)
@@ -120,17 +138,36 @@ def export_bookings_xlsx(request):
     """
     Export bookings to Excel with professional formatting.
     Matches the Reports Table structure and respects active filters.
+    Supports custom date range filtering with Start Date and End Date.
     """
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
     from django.db.models import Sum
+    from datetime import datetime, timedelta
     
     # Apply same filters as reports_panel
     status_filter = request.GET.get('status', 'all')
     date_range = request.GET.get('date_range', 'all')
+    start_date_str = request.GET.get('start_date', '').strip()
+    end_date_str = request.GET.get('end_date', '').strip()
     service_type = request.GET.get('service_type', 'all')
     car_category = request.GET.get('car_category', 'all')
     has_penalty = request.GET.get('has_penalty', 'all')
     search_query = request.GET.get('search', '').strip()
+    
+    # Parse custom date range
+    start_date = None
+    end_date = None
+    try:
+        if start_date_str:
+            start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
+    except ValueError:
+        start_date = None
+    
+    try:
+        if end_date_str:
+            end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
+    except ValueError:
+        end_date = None
     
     # Build queryset with same filters
     qs = Booking.objects.select_related(
@@ -156,11 +193,19 @@ def export_bookings_xlsx(request):
             qs = qs.filter(status=Booking.Status.PENALTY)
     
     # Apply date range filter
+    # Custom dates take priority over preset date range
     now = timezone.now()
-    if date_range == 'today':
+    if start_date or end_date:
+        # Custom date range filter
+        if start_date and end_date:
+            qs = qs.filter(created_at__date__gte=start_date, created_at__date__lte=end_date)
+        elif start_date:
+            qs = qs.filter(created_at__date__gte=start_date)
+        elif end_date:
+            qs = qs.filter(created_at__date__lte=end_date)
+    elif date_range == 'today':
         qs = qs.filter(created_at__date=now.date())
     elif date_range == 'week':
-        from datetime import timedelta
         week_start = now - timedelta(days=now.weekday())
         qs = qs.filter(created_at__gte=week_start)
     elif date_range == 'month':
@@ -282,7 +327,17 @@ def export_bookings_xlsx(request):
     bio = BytesIO()
     wb.save(bio)
     bio.seek(0)
-    filename = f"booking_reports_{date.today().isoformat()}.xlsx"
+    
+    # Generate filename with custom date range if provided
+    if start_date and end_date:
+        filename = f"booking_reports_{start_date.isoformat()}_to_{end_date.isoformat()}.xlsx"
+    elif start_date:
+        filename = f"booking_reports_from_{start_date.isoformat()}.xlsx"
+    elif end_date:
+        filename = f"booking_reports_until_{end_date.isoformat()}.xlsx"
+    else:
+        filename = f"booking_reports_{date.today().isoformat()}.xlsx"
+    
     resp = HttpResponse(
         bio.getvalue(),
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -332,6 +387,7 @@ def revenue_panel(request):
 def reports_panel(request):
     """
     Enhanced reports panel with filtering, search, and pagination.
+    Supports custom date range filtering with Start Date and End Date.
     """
     from datetime import datetime, timedelta
     from django.db.models import Q, Sum
@@ -339,10 +395,27 @@ def reports_panel(request):
     # Get filter parameters
     status_filter = request.GET.get('status', 'all')
     date_range = request.GET.get('date_range', 'all')
+    start_date_str = request.GET.get('start_date', '').strip()
+    end_date_str = request.GET.get('end_date', '').strip()
     service_type = request.GET.get('service_type', 'all')
     car_category = request.GET.get('car_category', 'all')
     has_penalty = request.GET.get('has_penalty', 'all')
     search_query = request.GET.get('search', '').strip()
+    
+    # Parse custom date range
+    start_date = None
+    end_date = None
+    try:
+        if start_date_str:
+            start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
+    except ValueError:
+        start_date = None
+    
+    try:
+        if end_date_str:
+            end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
+    except ValueError:
+        end_date = None
     
     # Start with base queryset - optimize with select_related and prefetch_related
     bookings = Booking.objects.select_related(
@@ -368,8 +441,17 @@ def reports_panel(request):
             bookings = bookings.filter(status=Booking.Status.PENALTY)
     
     # Apply date range filter
+    # Custom dates take priority over preset date range
     now = timezone.now()
-    if date_range == 'today':
+    if start_date or end_date:
+        # Custom date range filter
+        if start_date and end_date:
+            bookings = bookings.filter(created_at__date__gte=start_date, created_at__date__lte=end_date)
+        elif start_date:
+            bookings = bookings.filter(created_at__date__gte=start_date)
+        elif end_date:
+            bookings = bookings.filter(created_at__date__lte=end_date)
+    elif date_range == 'today':
         bookings = bookings.filter(created_at__date=now.date())
     elif date_range == 'week':
         week_start = now - timedelta(days=now.weekday())
@@ -421,6 +503,8 @@ def reports_panel(request):
         'filters': {
             'status': status_filter,
             'date_range': date_range,
+            'start_date': start_date_str,
+            'end_date': end_date_str,
             'service_type': service_type,
             'car_category': car_category,
             'has_penalty': has_penalty,
@@ -428,6 +512,139 @@ def reports_panel(request):
         }
     }
     return render(request, "admin_panel/partials/_reports_panel.html", context)
+
+
+# ===================================================================
+# === OPERATIONS CALENDAR VIEWS =====================================
+# ===================================================================
+
+def calendar_panel(request):
+    """
+    Renders the Operations Calendar panel partial template.
+    The actual event data is fetched via AJAX from calendar_events.
+    """
+    return render(request, "admin_panel/partials/_calendar_panel.html")
+
+
+def calendar_events(request):
+    """
+    API endpoint that returns calendar events for pickups or returns.
+    
+    Query Parameters:
+    - mode: 'pickups' or 'returns'
+    - start: Start date (YYYY-MM-DD)
+    - end: End date (YYYY-MM-DD)
+    
+    Returns JSON with events array for FullCalendar.
+    """
+    mode = request.GET.get('mode', 'pickups')
+    start_date_str = request.GET.get('start', '')
+    end_date_str = request.GET.get('end', '')
+    
+    events = []
+    today = date.today()
+    
+    try:
+        # Parse dates
+        if start_date_str:
+            start_date = date.fromisoformat(start_date_str)
+        else:
+            start_date = today - timedelta(days=30)
+        
+        if end_date_str:
+            end_date = date.fromisoformat(end_date_str)
+        else:
+            end_date = today + timedelta(days=60)
+    except ValueError:
+        start_date = today - timedelta(days=30)
+        end_date = today + timedelta(days=60)
+    
+    if mode == 'pickups':
+        # Pickups: PAID bookings with assigned instance, awaiting pickup
+        # These are bookings with status=PAID and car_instance with BOOKED status
+        bookings = Booking.objects.select_related(
+            'user', 'car', 'car_instance'
+        ).filter(
+            status=Booking.Status.PAID,
+            car_instance__isnull=False,
+            car_instance__status=CarInstance.Status.BOOKED,
+            pickup_date__gte=start_date,
+            pickup_date__lte=end_date
+        )
+        
+        for booking in bookings:
+            customer_name = f"{booking.user.first_name} {booking.user.last_name}".strip()
+            if not customer_name:
+                customer_name = booking.user.username
+            
+            time_str = booking.pickup_time.strftime('%I:%M %p') if booking.pickup_time else ''
+            
+            events.append({
+                'id': f'pickup-{booking.id}',
+                'title': booking.car.name,
+                'start': booking.pickup_date.isoformat(),
+                'allDay': True,
+                'backgroundColor': '#10b981',  # Emerald-500
+                'borderColor': '#10b981',
+                'textColor': '#ffffff',
+                'extendedProps': {
+                    'bookingId': booking.id,
+                    'carName': booking.car.name,
+                    'customerName': customer_name,
+                    'time': time_str,
+                    'plateNumber': booking.car_instance.plate_number if booking.car_instance else '',
+                    'isOverdue': False,
+                    'tooltip': f"Pickup: {booking.car.name}\nCustomer: {customer_name}\nTime: {time_str}"
+                }
+            })
+    
+    elif mode == 'returns':
+        # Returns: Bookings that are "In Use" (PAID with IN_USE instance)
+        # Also include overdue returns (return_date < today)
+        bookings = Booking.objects.select_related(
+            'user', 'car', 'car_instance'
+        ).filter(
+            status=Booking.Status.PAID,
+            car_instance__isnull=False,
+            car_instance__status=CarInstance.Status.IN_USE
+        ).filter(
+            Q(return_date__gte=start_date, return_date__lte=end_date) |
+            Q(return_date__lt=today)  # Include overdue
+        )
+        
+        for booking in bookings:
+            customer_name = f"{booking.user.first_name} {booking.user.last_name}".strip()
+            if not customer_name:
+                customer_name = booking.user.username
+            
+            is_overdue = booking.return_date < today
+            
+            # For overdue bookings, show on today's date
+            event_date = today if is_overdue else booking.return_date
+            
+            events.append({
+                'id': f'return-{booking.id}',
+                'title': booking.car.name,
+                'start': event_date.isoformat(),
+                'allDay': True,
+                'backgroundColor': '#f97316' if is_overdue else '#ef4444',  # Orange-500 or Red-500
+                'borderColor': '#f97316' if is_overdue else '#ef4444',
+                'textColor': '#ffffff',
+                'extendedProps': {
+                    'bookingId': booking.id,
+                    'carName': booking.car.name,
+                    'customerName': customer_name,
+                    'time': '',
+                    'plateNumber': booking.car_instance.plate_number if booking.car_instance else '',
+                    'isOverdue': is_overdue,
+                    'originalReturnDate': booking.return_date.isoformat() if is_overdue else None,
+                    'tooltip': f"{'OVERDUE ' if is_overdue else ''}Return: {booking.car.name}\nCustomer: {customer_name}" + 
+                              (f"\nOriginal Due: {booking.return_date.strftime('%b %d, %Y')}" if is_overdue else '')
+                }
+            })
+    
+    return JsonResponse({'events': events})
+
 
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')
@@ -808,8 +1025,11 @@ def booking_list_partial(request, tab):
             ],
         }
         
+        # Check if coming from calendar (Smart Default: show all time to ensure highlighted booking is visible)
+        from_calendar = request.GET.get('from_calendar') == 'true'
+        
         # Apply filters
-        selected_date_range = request.GET.get('date_range')
+        selected_date_range = request.GET.get('date_range') if not from_calendar else None
         selected_profile_status = request.GET.get('profile_status')
         selected_service_type = request.GET.get('service_type')
         search_query = request.GET.get('search', '')
@@ -875,8 +1095,11 @@ def booking_list_partial(request, tab):
             ],
         }
         
+        # Check if coming from calendar (Smart Default: show all time to ensure highlighted booking is visible)
+        from_calendar = request.GET.get('from_calendar') == 'true'
+        
         # Apply filters
-        selected_date_range = request.GET.get('date_range')
+        selected_date_range = request.GET.get('date_range') if not from_calendar else None
         selected_profile_status = request.GET.get('profile_status')
         selected_service_type = request.GET.get('service_type')
         search_query = request.GET.get('search', '')
@@ -1417,7 +1640,8 @@ def decline_booking(request, pk):
     # --- Customer notification: booking declined ---
     try:
         base = reverse('booking_list')
-        link = f"{base}?tab=recent"
+        # Redirect to history tab since declined bookings appear there
+        link = f"{base}?tab=history"
         
         # Format reasons for notification message
         reasons_message = "; ".join(decline_reasons_list)
