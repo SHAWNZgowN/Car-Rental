@@ -213,7 +213,7 @@ ACCOUNT_LOGOUT_ON_GET = True
 # Time in seconds before an approved booking is auto-cancelled if not paid.
 # DEMO: 60 seconds (1 minute)
 # PRODUCTION: 86400 seconds (24 hours)
-BOOKING_EXPIRY_SECONDS = 60
+BOOKING_EXPIRY_SECONDS = 300
 
 
 # Default primary key field type
