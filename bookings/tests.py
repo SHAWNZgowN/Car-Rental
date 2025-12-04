@@ -63,7 +63,7 @@ class BookingModelTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -87,7 +87,7 @@ class BookingModelTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -107,7 +107,7 @@ class BookingModelTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -117,10 +117,10 @@ class BookingModelTests(TestCase):
         statuses = [
             Booking.Status.PENDING,
             Booking.Status.APPROVED,
-            Booking.Status.PICKED_UP,
-            Booking.Status.RETURNED,
+            Booking.Status.PAID,
             Booking.Status.COMPLETED,
-            Booking.Status.CANCELLED,
+            Booking.Status.COMPLETED,
+            Booking.Status.CANCELED,
             Booking.Status.DECLINED
         ]
         
@@ -204,7 +204,7 @@ class InstanceAssignmentTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -239,7 +239,7 @@ class InstanceAssignmentTests(TestCase):
             return_date=date.today() + timedelta(days=2),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -248,7 +248,7 @@ class InstanceAssignmentTests(TestCase):
         )
         
         # Simulate pickup
-        booking.status = Booking.Status.PICKED_UP
+        booking.status = Booking.Status.PAID
         booking.save()
         
         self.instance1.status = CarInstance.Status.IN_USE
@@ -258,7 +258,7 @@ class InstanceAssignmentTests(TestCase):
         booking.refresh_from_db()
         self.instance1.refresh_from_db()
         
-        self.assertEqual(booking.status, Booking.Status.PICKED_UP)
+        self.assertEqual(booking.status, Booking.Status.PAID)
         self.assertEqual(self.instance1.status, CarInstance.Status.IN_USE)
     
     def test_instance_status_on_return(self):
@@ -271,12 +271,12 @@ class InstanceAssignmentTests(TestCase):
             return_date=date.today(),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
             grand_total=Decimal('5000.00'),
-            status=Booking.Status.PICKED_UP
+            status=Booking.Status.PAID
         )
         
         # Mark instance as in use
@@ -284,7 +284,7 @@ class InstanceAssignmentTests(TestCase):
         self.instance1.save()
         
         # Simulate return
-        booking.status = Booking.Status.RETURNED
+        booking.status = Booking.Status.COMPLETED
         booking.save()
         
         self.instance1.status = CarInstance.Status.AVAILABLE
@@ -294,7 +294,7 @@ class InstanceAssignmentTests(TestCase):
         booking.refresh_from_db()
         self.instance1.refresh_from_db()
         
-        self.assertEqual(booking.status, Booking.Status.RETURNED)
+        self.assertEqual(booking.status, Booking.Status.COMPLETED)
         self.assertEqual(self.instance1.status, CarInstance.Status.AVAILABLE)
     
     def test_instance_released_on_cancellation(self):
@@ -307,7 +307,7 @@ class InstanceAssignmentTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -320,7 +320,7 @@ class InstanceAssignmentTests(TestCase):
         self.instance1.save()
         
         # Cancel booking
-        booking.status = Booking.Status.CANCELLED
+        booking.status = Booking.Status.CANCELED
         booking.save()
         
         # Release instance
@@ -331,7 +331,7 @@ class InstanceAssignmentTests(TestCase):
         booking.refresh_from_db()
         self.instance1.refresh_from_db()
         
-        self.assertEqual(booking.status, Booking.Status.CANCELLED)
+        self.assertEqual(booking.status, Booking.Status.CANCELED)
         self.assertEqual(self.instance1.status, CarInstance.Status.AVAILABLE)
 
 
@@ -378,7 +378,7 @@ class ConcurrencyTests(TransactionTestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -393,7 +393,7 @@ class ConcurrencyTests(TransactionTestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -435,7 +435,7 @@ class ConcurrencyTests(TransactionTestCase):
             return_date=date(2025, 1, 3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -455,7 +455,7 @@ class ConcurrencyTests(TransactionTestCase):
             return_date=date(2025, 1, 7),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -485,6 +485,9 @@ class ConcurrencyTests(TransactionTestCase):
         self.assertEqual(booking2.car_instance, self.instance)
 
 
+from django.test import TestCase, override_settings
+
+@override_settings(BOOKING_EXPIRY_SECONDS=60)
 class AutoCancellationTests(TestCase):
     """Test auto-cancellation of expired approved bookings."""
     

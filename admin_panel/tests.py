@@ -67,7 +67,6 @@ class AdminBookingWorkflowTests(TestCase):
         
         self.location = PickupLocation.objects.create(
             name="Main Office",
-            address="123 Main St",
             latitude=14.5995,
             longitude=120.9842
         )
@@ -85,7 +84,7 @@ class AdminBookingWorkflowTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -121,7 +120,7 @@ class AdminBookingWorkflowTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -147,7 +146,7 @@ class AdminBookingWorkflowTests(TestCase):
         self.assertEqual(booking.car_instance, self.instance1)
         
         # Step 3: Staff marks as picked up
-        booking.status = Booking.Status.PICKED_UP
+        booking.status = Booking.Status.PAID
         booking.save()
         
         self.instance1.status = CarInstance.Status.IN_USE
@@ -155,11 +154,11 @@ class AdminBookingWorkflowTests(TestCase):
         
         booking.refresh_from_db()
         self.instance1.refresh_from_db()
-        self.assertEqual(booking.status, Booking.Status.PICKED_UP)
+        self.assertEqual(booking.status, Booking.Status.PAID)
         self.assertEqual(self.instance1.status, CarInstance.Status.IN_USE)
         
         # Step 4: Staff marks as returned
-        booking.status = Booking.Status.RETURNED
+        booking.status = Booking.Status.COMPLETED
         booking.save()
         
         self.instance1.status = CarInstance.Status.AVAILABLE
@@ -167,7 +166,7 @@ class AdminBookingWorkflowTests(TestCase):
         
         booking.refresh_from_db()
         self.instance1.refresh_from_db()
-        self.assertEqual(booking.status, Booking.Status.RETURNED)
+        self.assertEqual(booking.status, Booking.Status.COMPLETED)
         self.assertEqual(self.instance1.status, CarInstance.Status.AVAILABLE)
         
         # Step 5: Staff marks as completed
@@ -194,7 +193,7 @@ class AdminBookingWorkflowTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -208,7 +207,7 @@ class AdminBookingWorkflowTests(TestCase):
         # Cancel booking
         self.client.login(username='customer', password='customerpass')
         
-        booking.status = Booking.Status.CANCELLED
+        booking.status = Booking.Status.CANCELED
         booking.is_active = False
         booking.save()
         
@@ -220,7 +219,7 @@ class AdminBookingWorkflowTests(TestCase):
         booking.refresh_from_db()
         self.instance1.refresh_from_db()
         
-        self.assertEqual(booking.status, Booking.Status.CANCELLED)
+        self.assertEqual(booking.status, Booking.Status.CANCELED)
         self.assertFalse(booking.is_active)
         self.assertEqual(self.instance1.status, CarInstance.Status.AVAILABLE)
     
@@ -233,7 +232,7 @@ class AdminBookingWorkflowTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -267,7 +266,7 @@ class AdminBookingWorkflowTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -284,7 +283,7 @@ class AdminBookingWorkflowTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -355,7 +354,6 @@ class AdminExportTests(TestCase):
         
         self.location = PickupLocation.objects.create(
             name="Main Office",
-            address="123 Main St",
             latitude=14.5995,
             longitude=120.9842
         )
@@ -373,7 +371,7 @@ class AdminExportTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -384,7 +382,7 @@ class AdminExportTests(TestCase):
         # Login and export
         self.client.login(username='staffuser', password='staffpass123')
         
-        response = self.client.get(reverse('export_bookings'))
+        response = self.client.get(reverse('export_bookings_xlsx'))
         
         # Verify response is Excel file
         self.assertEqual(response.status_code, 200)
@@ -403,7 +401,7 @@ class AdminExportTests(TestCase):
             return_date=date.today() + timedelta(days=3),
             pickup_time=time(10, 0),
             pickup_location=self.location,
-            payment_method=Booking.PaymentMethod.CREDIT_CARD,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
             daily_rate=Decimal('2500.00'),
             number_of_days=2,
             total_price=Decimal('5000.00'),
@@ -417,7 +415,7 @@ class AdminExportTests(TestCase):
         # Login and export
         self.client.login(username='staffuser', password='staffpass123')
         
-        response = self.client.get(reverse('export_bookings'))
+        response = self.client.get(reverse('export_bookings_xlsx'))
         
         # Verify response
         self.assertEqual(response.status_code, 200)

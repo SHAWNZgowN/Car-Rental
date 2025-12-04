@@ -29,7 +29,7 @@ def create_car_instances(apps, schema_editor):
                 notes=f"Migrated from Car #{car.id} on 2025-11-11"
             )
             total_created += 1
-            print(f"✓ Created instance for {car.brand} {car.name} - {car.plate_number}")
+            print(f"Created instance for {car.brand} {car.name} - {car.plate_number}")
         
         # Case 2: Car has quantity > 1 but no plate_number
         elif car.quantity > 1:
@@ -52,7 +52,7 @@ def create_car_instances(apps, schema_editor):
                     notes=f"Auto-generated during migration (instance {i} of {car.quantity})"
                 )
                 total_created += 1
-            print(f"✓ Created {car.quantity} instances for {car.brand} {car.name}")
+            print(f"Created {car.quantity} instances for {car.brand} {car.name}")
         
         # Case 3: Car has quantity=1 but no plate_number
         else:
@@ -73,9 +73,9 @@ def create_car_instances(apps, schema_editor):
                 notes=f"Auto-generated during migration"
             )
             total_created += 1
-            print(f"✓ Created instance for {car.brand} {car.name} - {plate}")
+            print(f"Created instance for {car.brand} {car.name} - {plate}")
     
-    print(f"\n✅ Migration complete: Created {total_created} CarInstance records")
+    print(f"\nMigration complete: Created {total_created} CarInstance records")
 
 
 def reverse_backfill(apps, schema_editor):
@@ -88,7 +88,7 @@ def reverse_backfill(apps, schema_editor):
     CarInstance = apps.get_model('rentals', 'CarInstance')
     count = CarInstance.objects.count()
     CarInstance.objects.all().delete()
-    print(f"✓ Deleted {count} CarInstance records (rollback)")
+    print(f"Deleted {count} CarInstance records (rollback)")
 
 
 class Migration(migrations.Migration):
