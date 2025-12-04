@@ -8,3 +8,6 @@ django-tailwind
 django-browser-reload
 django-htmx
 psycopg2-binary
+whitenoise
+openpyxl
+pillow

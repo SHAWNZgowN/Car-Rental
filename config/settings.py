@@ -101,6 +101,7 @@ SOCIALACCOUNT_PROVIDERS = {
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -202,6 +203,21 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# Where collectstatic gathers all static files for production
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# Additional locations of static files (project-level)
+# App-level static folders (bookings/static, rentals/static) are auto-discovered
+STATICFILES_DIRS = [
+    BASE_DIR / 'static',           # Project-wide static files
+    BASE_DIR / 'theme' / 'static', # Tailwind compiled CSS
+]
+
+# WhiteNoise: Compress and cache static files for performance
+# Only enable in production (when DEBUG=False)
+if not DEBUG:
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 LOGIN_REDIRECT_URL = '/rentals/home/' 
 LOGOUT_REDIRECT_URL = '/users/login/'
