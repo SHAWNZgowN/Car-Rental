@@ -139,25 +139,17 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
-# DATABASES = {
-#     'default': dj_database_url.config(default=os.getenv('DATABASE_URL'))
-# }
+# Database
+# https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
-if os.getenv('USE_RAILWAY') == 'True':
-    DATABASES = {
-        'default': dj_database_url.config(default=os.getenv('DATABASE_URL'))
-    }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': 'car_rental_db',
-            'USER': 'shawn',
-            'PASSWORD': '151815',
-            'HOST': 'localhost',
-            'PORT': '5432',
-        }
-    }
+DATABASES = {
+    'default': dj_database_url.config(
+        # Fallback to local database if DATABASE_URL is not set in .env
+        default='postgresql://shawn:151815@localhost:5432/car_rental_db',
+        conn_max_age=600,
+        conn_health_checks=True,
+    )
+}
 
 
 
@@ -210,8 +202,8 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Additional locations of static files (project-level)
 # App-level static folders (bookings/static, rentals/static) are auto-discovered
 STATICFILES_DIRS = [
-    BASE_DIR / 'static',           # Project-wide static files
     BASE_DIR / 'theme' / 'static', # Tailwind compiled CSS
+    BASE_DIR / 'static',           # Project-wide static files
 ]
 
 # WhiteNoise: Compress and cache static files for performance
