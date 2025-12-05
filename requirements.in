@@ -12,3 +12,4 @@ whitenoise
 openpyxl
 pillow
 gunicorn
+pyjwt
