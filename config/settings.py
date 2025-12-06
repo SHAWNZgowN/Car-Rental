@@ -14,7 +14,6 @@ import os
 from pathlib import Path
 import dj_database_url
 from dotenv import load_dotenv
-import paymongo
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -51,6 +50,8 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MEDIA_URL = '/media/'
 
 PAYMONGO_SECRET_KEY = os.environ.get("PAYMONGO_SECRET_KEY")
+PAYMONGO_PUBLIC_KEY = os.environ.get("PAYMONGO_PUBLIC_KEY")
+PAYMONGO_WEBHOOK_SECRET = os.environ.get("PAYMONGO_WEBHOOK_SECRET")
 
 
 # Application definition

@@ -586,7 +586,7 @@ if (typeof window.ExtensionModal === 'undefined') {
         
         try {
             // Use the same approach as checkout.html - create payment method then redirect
-            const paymongo = new Paymongo('pk_test_W4WRsHhZ2WRoFeVFjvR4nG5K'); // Public Key
+            const paymongo = new Paymongo('{{ PAYMONGO_PUBLIC_KEY }}'); // Public Key
             
             const billingInfo = {
                 name: "{{ request.user.get_full_name|escapejs }}",

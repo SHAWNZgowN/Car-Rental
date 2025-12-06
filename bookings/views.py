@@ -14,7 +14,7 @@ from django.utils.dateparse import parse_date
 from django.db import transaction
 from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse
-import paymongo
+from .services.paymongo_service import paymongo, PayMongoError
 from django.conf import settings
 from django.views.decorators.http import require_POST
 import json
@@ -136,6 +136,7 @@ def checkout(request, booking_id):
     
     context = {
         'booking': booking,
+        'PAYMONGO_PUBLIC_KEY': settings.PAYMONGO_PUBLIC_KEY,
     }
 
     if booking.with_driver:
@@ -804,7 +805,6 @@ def cancel_booking(request, booking_id):
 
     return redirect('booking_list') # Redirect back to the list
 
-paymongo.api_key = settings.PAYMONGO_SECRET_KEY
 
 @csrf_exempt # Keep csrf_exempt if requests are coming directly from JS without a form
 @require_POST # Ensure this view only accepts POST requests
@@ -833,32 +833,23 @@ def create_payment_intent(request, booking_id):
         logger.info(f"Attempting to create PaymentIntent with amount: {amount}, booking ID: {booking.id}")
         # logger.debug(f"Using PayMongo Key: {settings.PAYMONGO_SECRET_KEY[:10]}...")
 
-        intent_payload = {
-            'amount': amount,
-            'currency': 'PHP',
-            'description': f"Rental Booking #{booking.id} - {booking.car.name}",
-            'payment_method_allowed': ['gcash'],
-            'statement_descriptor': 'YourRentalCoName',
-            # --- Adjust Metadata ---
-            # Ensure all values are strings
-            'metadata': {
+        intent_result = paymongo.create_payment_intent(
+            amount=amount,
+            description=f"Rental Booking #{booking.id} - {booking.car.name}",
+            payment_methods=['gcash'],
+            statement_descriptor='YourRentalCoName',
+            metadata={
                 'booking_id': str(booking.id),
                 'user_id': str(request.user.id),
                 'car_id': str(booking.car.id),
             }
-        }
-        logger.debug(f"Intent Payload with string metadata: {intent_payload}")
+        )
 
-        intent_object = paymongo.PaymentIntent.create(intent_payload)
-
-        intent_object = paymongo.PaymentIntent.create(intent_payload) # Pass the flat dictionary
-
-        # --- Access attributes directly ---
-        payment_intent_id = intent_object.id
-        client_key = intent_object.client_key
-        # Use getattr for optional attributes like next_action
-        next_action = getattr(intent_object, 'next_action', None)
-        status = getattr(intent_object, 'status', 'unknown') # Get status if available
+        # Access result attributes from dict
+        payment_intent_id = intent_result['id']
+        client_key = intent_result['client_key']
+        next_action = intent_result.get('next_action')
+        status = intent_result.get('status', 'unknown')
 
         logger.info(f"PaymentIntent created successfully: ID={payment_intent_id}, Status={status}, ClientKey={client_key}")
         if next_action:
@@ -885,10 +876,10 @@ def create_payment_intent(request, booking_id):
     except Booking.DoesNotExist:
         logger.error(f"Booking not found for ID: {booking_id} or user mismatch.")
         return JsonResponse({"error": "Booking not found or access denied."}, status=404)
-    except paymongo.StandardException as e:
-         # Log PayMongo specific errors
-         logger.error(f"PayMongo API Error creating intent for booking {booking_id}: Code={e.errors[0].code}, Detail={e.errors[0].detail}", exc_info=True)
-         return JsonResponse({"error": f"Payment Gateway Error: {e.errors[0].detail}"}, status=400)
+    except PayMongoError as e:
+        # Log PayMongo specific errors
+        logger.error(f"PayMongo API Error creating intent for booking {booking_id}: {e}", exc_info=True)
+        return JsonResponse({"error": f"Payment Gateway Error: {e.message}"}, status=400)
     except Exception as e:
         # Log any other unexpected errors
         logger.error(f"Unexpected Error creating intent for booking {booking_id}: {e}", exc_info=True)
@@ -924,20 +915,17 @@ def attach_payment_method(request):
         logger.info(f"Using return URL: {return_url} (is_extension={is_extension})")
         # --- END RETURN URL LOGIC ---
 
-        attach_payload = {
-            'payment_method': payment_method_id,
-            'return_url': return_url
-        }
-        logger.info(f"Attempting to attach PM {payment_method_id} to PI {payment_intent_id} with payload: {attach_payload}")
+        logger.info(f"Attempting to attach PM {payment_method_id} to PI {payment_intent_id}")
 
-        attached_intent = paymongo.PaymentIntent.attach(
-            payment_intent_id,
-            attach_payload # Pass the dictionary payload
+        attach_result = paymongo.attach_payment_method(
+            payment_intent_id=payment_intent_id,
+            payment_method_id=payment_method_id,
+            return_url=return_url
         )
 
-        # Access attributes directly
-        next_action = getattr(attached_intent, 'next_action', None)
-        status = getattr(attached_intent, 'status', 'unknown')
+        # Access result attributes from dict
+        next_action = attach_result.get('next_action')
+        status = attach_result.get('status', 'unknown')
 
         logger.info(f"Attach successful for PI {payment_intent_id}. Status: {status}")
         if next_action:
@@ -965,11 +953,10 @@ def attach_payment_method(request):
     except json.JSONDecodeError:
         logger.error("Invalid JSON received in attach_payment_method request body", exc_info=True)
         return JsonResponse({"error": "Invalid request data format."}, status=400)
-    except paymongo.StandardException as e:
-         # Log PayMongo specific errors
-         error_detail = e.errors[0].detail if e.errors else "Unknown PayMongo error"
-         logger.error(f"PayMongo API Error attaching PM to PI {payment_intent_id}: Detail={error_detail}", exc_info=True)
-         return JsonResponse({"error": f"Payment Gateway Error: {error_detail}"}, status=400) # Return specific detail
+    except PayMongoError as e:
+        # Log PayMongo specific errors
+        logger.error(f"PayMongo API Error attaching PM to PI {payment_intent_id}: {e}", exc_info=True)
+        return JsonResponse({"error": f"Payment Gateway Error: {e.message}"}, status=400)
     except Exception as e:
         # Log any other unexpected errors
         logger.error(f"Unexpected Error in attach_payment_method for PI {payment_intent_id}: {e}", exc_info=True)
@@ -994,8 +981,8 @@ def payment_success(request):
     try:
         # 🔍 Retrieve the payment intent from PayMongo
         logger.info(f"Retrieving Payment Intent {payment_intent_id} from PayMongo.")
-        intent = paymongo.PaymentIntent.retrieve(payment_intent_id)
-        status = intent.status
+        intent_result = paymongo.retrieve_payment_intent(payment_intent_id)
+        status = intent_result['status']
         logger.info(f"Retrieved PI {payment_intent_id} status: {status}")
 
         # 🔍 Get or update the payment object locally
@@ -1144,19 +1131,13 @@ def payment_success(request):
          return render(request, "bookings/partials/payment_failed.html", {
             "message": "Payment record not found."
          })
-    except paymongo.ResourceNotFoundException:
-        logger.error(f"Payment Intent {payment_intent_id} not found on PayMongo.")
-        add_message(request, "Invalid payment session.", level='error')
+    except PayMongoError as e:
+        # Handle PayMongo API errors (includes not found, validation errors, etc.)
+        logger.error(f"PayMongo Error retrieving PI {payment_intent_id}: {e}", exc_info=True)
+        add_message(request, f"Error verifying payment: {e.message}", level='error')
         return render(request, "bookings/partials/payment_failed.html", {
-            "message": "Invalid payment session details."
-        })
-    except paymongo.StandardException as e:
-        error_detail = e.errors[0].detail if e.errors else "Unknown PayMongo error"
-        logger.error(f"PayMongo Error retrieving PI {payment_intent_id}: Detail={error_detail}", exc_info=True)
-        add_message(request, f"Error verifying payment: {error_detail}", level='error')
-        return render(request, "bookings/partials/payment_failed.html", {
-            "message": f"Error from Payment Gateway: {error_detail}",
-            "payment": payment # Pass payment if available
+            "message": f"Error from Payment Gateway: {e.message}",
+            "payment": payment
         })
     except Exception as e:
         logger.error(f"Unexpected Error in payment_success for PI {payment_intent_id}: {e}", exc_info=True)
@@ -1340,7 +1321,10 @@ def extension_modal(request, booking_id):
             'error': 'Car must be in use to extend booking'
         }, status=400)
     
-    context = {'booking': booking}
+    context = {
+        'booking': booking,
+        'PAYMONGO_PUBLIC_KEY': settings.PAYMONGO_PUBLIC_KEY
+    }
     return render(request, 'bookings/partials/_extension_modal.html', context)
 
 
@@ -1582,37 +1566,34 @@ def create_extension_payment_intent(request, extension_id):
         amount_centavos = int(extension.total * 100)
         
         try:
-            # Create payment intent payload (flat dictionary, no 'data' wrapper)
-            intent_payload = {
-                'amount': amount_centavos,
-                'currency': 'PHP',
-                'description': f"Booking Extension #{extension.id} - {extension.number_of_days} days",
-                'payment_method_allowed': ['gcash', 'paymaya', 'card'],
-                'statement_descriptor': 'Car Rental Extension',
-                'metadata': {
+            # Create payment intent using service
+            intent_result = paymongo.create_payment_intent(
+                amount=amount_centavos,
+                description=f"Booking Extension #{extension.id} - {extension.number_of_days} days",
+                payment_methods=['gcash', 'paymaya', 'card'],
+                statement_descriptor='Car Rental Extension',
+                metadata={
                     'extension_id': str(extension.id),
                     'booking_id': str(extension.booking.id),
                     'user_id': str(request.user.id),
                 }
-            }
-            
-            payment_intent = paymongo.PaymentIntent.create(intent_payload)
+            )
             
             # Store payment_intent_id
-            extension.payment_intent_id = payment_intent.id
+            extension.payment_intent_id = intent_result['id']
             extension.save(update_fields=['payment_intent_id', 'updated_at'])
             
-            logger.info(f"Payment intent {payment_intent.id} created for Extension #{extension.id}")
+            logger.info(f"Payment intent {intent_result['id']} created for Extension #{extension.id}")
             
             return JsonResponse({
                 "success": True,
-                "client_key": payment_intent.client_key,
-                "payment_intent_id": payment_intent.id,
+                "client_key": intent_result['client_key'],
+                "payment_intent_id": intent_result['id'],
             })
             
-        except Exception as e:
+        except PayMongoError as e:
             logger.error(f"PayMongo extension payment intent error: {e}")
-            return JsonResponse({"error": "Payment initialization failed."}, status=500)
+            return JsonResponse({"error": f"Payment initialization failed: {e.message}"}, status=500)
             
     except Exception as e:
         logger.error(f"Error creating extension payment intent: {e}", exc_info=True)
@@ -1716,8 +1697,8 @@ def extension_payment_success(request):
         
         # Verify with PayMongo
         logger.info(f"Retrieving Payment Intent {payment_intent_id} for extension #{extension.id}")
-        payment_intent = paymongo.PaymentIntent.retrieve(payment_intent_id)
-        status = payment_intent.status  # Access status directly, not via attributes
+        intent_result = paymongo.retrieve_payment_intent(payment_intent_id)
+        status = intent_result['status']
         logger.info(f"Extension PI {payment_intent_id} status: {status}")
         
         if status == 'succeeded':
@@ -1736,10 +1717,185 @@ def extension_payment_success(request):
     except BookingExtension.DoesNotExist:
         add_message(request, "Extension record not found.", level='error')
         return redirect('booking_list')
+    except PayMongoError as e:
+        logger.error(f"PayMongo error verifying extension payment: {e}", exc_info=True)
+        add_message(request, f"Payment verification error: {e.message}. Please contact support.", level='error')
+        return redirect('booking_list')
     except Exception as e:
         logger.error(f"Extension payment confirmation error: {e}", exc_info=True)
         add_message(request, "An error occurred. Please contact support if payment was deducted.", level='error')
         return redirect('booking_list')
+
+
+# =============================================================================
+# PAYMONGO WEBHOOK ENDPOINT
+# =============================================================================
+
+from django.http import HttpResponse
+
+@csrf_exempt
+@require_POST
+def paymongo_webhook(request):
+    """
+    PayMongo webhook endpoint.
+    
+    Handles events:
+    - payment.paid: Update payment and booking status
+    - payment.failed: Log and update payment status
+    
+    SECURITY: Verifies webhook signature before processing.
+    IDEMPOTENT: Safe to receive duplicate events.
+    """
+    # Get signature header and raw body
+    signature_header = request.headers.get('Paymongo-Signature', '')
+    raw_body = request.body
+    
+    # Debug logging
+    logger.info(f"Webhook received - Signature header: {signature_header[:100]}...")
+    logger.info(f"Webhook received - Body length: {len(raw_body)} bytes")
+    
+    # Verify signature
+    try:
+        paymongo.verify_webhook_signature(
+            payload=raw_body,
+            signature_header=signature_header,
+            webhook_secret=settings.PAYMONGO_WEBHOOK_SECRET
+        )
+    except PayMongoError as e:
+        logger.warning(f"Webhook signature verification failed: {e}")
+        return HttpResponse(status=401)
+    
+    # Parse the event
+    try:
+        event_data = json.loads(raw_body)
+        event_type = event_data.get('data', {}).get('attributes', {}).get('type')
+        event_id = event_data.get('data', {}).get('id')
+        
+        # Extract payment data
+        payment_data = event_data.get('data', {}).get('attributes', {}).get('data', {})
+        payment_attributes = payment_data.get('attributes', {})
+        payment_intent_id = payment_attributes.get('payment_intent_id')
+        payment_status = payment_attributes.get('status')
+        
+        logger.info(f"Webhook received: {event_type} (event_id={event_id}, pi={payment_intent_id})")
+        
+        if not payment_intent_id:
+            logger.warning(f"Webhook event {event_id} has no payment_intent_id, skipping")
+            return HttpResponse(status=200)
+        
+        # Handle different event types
+        if event_type == 'payment.paid':
+            _handle_payment_paid(payment_intent_id, payment_attributes)
+        elif event_type == 'payment.failed':
+            _handle_payment_failed(payment_intent_id, payment_attributes)
+        else:
+            logger.info(f"Unhandled webhook event type: {event_type}")
+        
+        # Always return 200 to acknowledge receipt
+        return HttpResponse(status=200)
+        
+    except json.JSONDecodeError as e:
+        logger.error(f"Webhook JSON parse error: {e}")
+        return HttpResponse(status=400)
+    except Exception as e:
+        logger.error(f"Webhook processing error: {e}", exc_info=True)
+        # Return 200 anyway to prevent PayMongo from retrying
+        return HttpResponse(status=200)
+
+
+def _handle_payment_paid(payment_intent_id: str, payment_attributes: dict):
+    """
+    Handle payment.paid webhook event.
+    Updates Payment and Booking status to reflect successful payment.
+    """
+    logger.info(f"Processing payment.paid for PI: {payment_intent_id}")
+    
+    # Check if this is a booking payment or extension payment
+    try:
+        # Try booking payment first
+        payment = Payment.objects.select_related('booking').get(
+            payment_intent_id=payment_intent_id
+        )
+        
+        # Idempotency check
+        if payment.status == Payment.PaymentStatus.SUCCEEDED:
+            logger.info(f"Payment {payment.id} already succeeded, skipping")
+            return
+        
+        with transaction.atomic():
+            # Update payment status
+            payment.status = Payment.PaymentStatus.SUCCEEDED
+            payment.receipt_number = uuid.uuid4()
+            payment.save(update_fields=['status', 'receipt_number', 'updated_at'])
+            
+            # Update booking status
+            booking = payment.booking
+            if booking.status != Booking.Status.PAID:
+                booking.status = Booking.Status.PAID
+                booking.save(update_fields=['status', 'updated_at'])
+                
+                # Create notification for admins
+                admin_users = User.objects.filter(is_staff=True)
+                for admin in admin_users:
+                    Notification.objects.create(
+                        user=admin,
+                        notification_type='booking_paid',
+                        message=f"Payment confirmed for Booking #{booking.id} (via webhook)",
+                        link=reverse('adminBookings')
+                    )
+                
+                logger.info(f"Booking {booking.id} updated to PAID via webhook")
+        
+        return
+        
+    except Payment.DoesNotExist:
+        pass  # Try extension payment
+    
+    # Try extension payment
+    try:
+        extension = BookingExtension.objects.get(payment_intent_id=payment_intent_id)
+        
+        # Idempotency check
+        if extension.status == BookingExtension.Status.PAID:
+            logger.info(f"Extension {extension.id} already paid, skipping")
+            return
+        
+        # Finalize extension
+        from .views import finalize_extension
+        finalize_extension(extension.id, payment_intent_id)
+        logger.info(f"Extension {extension.id} finalized via webhook")
+        
+    except BookingExtension.DoesNotExist:
+        logger.warning(f"No Payment or Extension found for PI: {payment_intent_id}")
+
+
+def _handle_payment_failed(payment_intent_id: str, payment_attributes: dict):
+    """
+    Handle payment.failed webhook event.
+    Updates Payment status to failed.
+    """
+    logger.info(f"Processing payment.failed for PI: {payment_intent_id}")
+    
+    try:
+        payment = Payment.objects.get(payment_intent_id=payment_intent_id)
+        
+        if payment.status != Payment.PaymentStatus.FAILED:
+            payment.status = Payment.PaymentStatus.FAILED
+            payment.save(update_fields=['status', 'updated_at'])
+            logger.info(f"Payment {payment.id} marked as FAILED via webhook")
+        
+    except Payment.DoesNotExist:
+        logger.warning(f"No Payment found for failed PI: {payment_intent_id}")
+    
+    # Also check for extensions
+    try:
+        extension = BookingExtension.objects.get(payment_intent_id=payment_intent_id)
+        if extension.status != BookingExtension.Status.FAILED:
+            extension.status = BookingExtension.Status.FAILED
+            extension.save(update_fields=['status', 'updated_at'])
+            logger.info(f"Extension {extension.id} marked as FAILED via webhook")
+    except BookingExtension.DoesNotExist:
+        pass
 
 
 def get_occupied_dates(request, car_id):

@@ -327,67 +327,58 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 // --- 1. Create Payment Intent (Backend Call) ---
                 console.log("Attempting to create Payment Intent for booking:", bookingId);
-                const intentResponse = await fetch(`/bookings/create-payment-intent/${bookingId}/`, { // Use template tag or construct URL carefully
+                const intentResponse = await fetch(`/bookings/create-payment-intent/${bookingId}/`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRFToken': '{{ csrf_token }}',
                     },
-                    body: JSON.stringify({}) // Empty body if no extra data needed
+                    body: JSON.stringify({})
                 });
 
                 console.log("Create Intent Response Status:", intentResponse.status);
 
-                // --- CRITICAL: Check if the backend call was successful ---
                 if (!intentResponse.ok) {
-                    // Try to get error details from backend response if possible
                     let errorMsg = `Failed to create Payment Intent. Status: ${intentResponse.status}`;
                     try {
                         const errorData = await intentResponse.json();
-                        errorMsg = errorData.error || errorMsg; // Use backend error message if available
+                        errorMsg = errorData.error || errorMsg;
                     } catch (jsonError) {
                         console.error("Could not parse error response JSON:", jsonError);
                     }
-                    throw new Error(errorMsg); // Throw an error to stop execution
+                    throw new Error(errorMsg);
                 }
 
                 const intentData = await intentResponse.json();
                 console.log("Create Intent Response Data:", intentData);
 
-                // Ensure needed data exists
                 if (!intentData.payment_intent_id || !intentData.client_key) {
                      throw new Error("Missing payment_intent_id or client_key from server response.");
                 }
                 const paymentIntentId = intentData.payment_intent_id;
-                const clientKey = intentData.client_key; // We still need this, likely for redirection handling later
+                const clientKey = intentData.client_key;
 
                 // --- 2. Create Payment Method (Client-Side to PayMongo) ---
-                const paymongoPM = new Paymongo('pk_test_W4WRsHhZ2WRoFeVFjvR4nG5K'); // Correct: Use Public Key
+                const paymongoPM = new Paymongo('{{ PAYMONGO_PUBLIC_KEY }}');
 
                 const billingInfo = {
-                    // Use escapejs for safety, especially with names
                     name: "{{ request.user.get_full_name|escapejs }}",
                     email: "{{ request.user.email|escapejs }}",
-                    // Make sure this renders a valid phone number from your backend!
-                    // Add server-side validation/formatting if needed.
                     phone: "{{ request.user.profile.phone|escapejs }}"
                 };
                 console.log("Attempting to create Payment Method with billing:", billingInfo);
 
-                // Check if phone number is present (basic client-side check)
                 if (!billingInfo.phone) {
                     throw new Error("Billing phone number is missing. Please update your profile.");
                 }
 
                 const method = await paymongoPM.createPaymentMethod({
-                    type: "gcash", // Specific to GCash
+                    type: "gcash",
                     billing: billingInfo
                 });
                 console.log("Created Payment Method:", method);
 
-                // Ensure method creation was successful and we have an ID
                 if (!method || !method.id) {
-                    // Check method.errors if available from PayMongo.js
                      const errorDetail = method?.errors?.[0]?.detail || "Unknown error";
                      throw new Error(`Failed to create Payment Method client-side. ${errorDetail}`);
                 }
@@ -404,7 +395,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     },
                     body: JSON.stringify({
                         payment_intent_id: paymentIntentId,
-                        payment_method_id: paymentMethodId // Use the obtained ID
+                        payment_method_id: paymentMethodId
                     })
                 });
 
@@ -426,28 +417,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
                 // --- 4. Handle Next Action (Redirect for GCash) ---
-                // PayMongo often returns next_action for methods like GCash
                 if (attachData.next_action?.redirect?.url) {
                     console.log("Redirecting to:", attachData.next_action.redirect.url);
                     window.location.href = attachData.next_action.redirect.url;
                 } else {
-                    // This might happen if payment succeeded immediately or if there's an issue
                     console.warn("No redirect URL found in attach response. Checking status or showing message.");
-                    // You might want to redirect to a success/pending page or check PI status here
                      alert("Payment attachment processed. Check status or redirecting (if configured)...");
-                     // Example: window.location.href = "{% url 'payment_confirmation' %}?payment_intent_id=" + paymentIntentId;
                 }
 
             } catch (err) {
                 console.error("Payment error:", err);
                 alert(`An error occurred during payment: ${err.message}. Please check the console or contact support.`);
-                confirmBtn.disabled = false; // Re-enable button on error
-                confirmBtn.textContent = 'Confirm Payment'; // Reset button text
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'Confirm Payment';
             }
         } else {
-             // Handle 'pay on pick-up' or other methods if necessary
              console.log("Payment method is not 'online payment'. No action taken.");
-             // Maybe submit the form differently or show a message
         }
     });
 });

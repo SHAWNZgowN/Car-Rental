@@ -6,7 +6,7 @@ from .views import (
     user_booking_detail_modal, user_declined_booking_modal, request_extension, 
     create_extension_payment_intent, extension_payment_success,
     extension_modal, user_booking_extensions, locate_return,
-    get_occupied_dates
+    get_occupied_dates, paymongo_webhook
 )
 
 urlpatterns = [
@@ -35,4 +35,7 @@ urlpatterns = [
     
     # API endpoints
     path('api/occupied-dates/<int:car_id>/', get_occupied_dates, name='get_occupied_dates'),
+    
+    # Webhook endpoints
+    path('webhooks/paymongo/', paymongo_webhook, name='paymongo_webhook'),
 ]
