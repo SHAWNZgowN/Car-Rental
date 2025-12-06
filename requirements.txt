@@ -11,11 +11,17 @@ asgiref==3.10.0
     #   django-browser-reload
     #   django-htmx
 certifi==2025.10.5
-    # via requests
+    # via
+    #   cloudinary
+    #   requests
 cffi==2.0.0
     # via cryptography
 charset-normalizer==3.4.4
     # via requests
+cloudinary==1.44.1
+    # via
+    #   -r requirements.in
+    #   django-cloudinary-storage
 cryptography==46.0.3
     # via pyjwt
 dj-database-url==3.0.1
@@ -32,6 +38,8 @@ django==5.2.8
 django-allauth[socialaccount]==65.13.0
     # via -r requirements.in
 django-browser-reload==1.21.0
+    # via -r requirements.in
+django-cloudinary-storage==0.3.0
     # via -r requirements.in
 django-htmx==1.26.0
     # via -r requirements.in
@@ -70,12 +78,17 @@ python-dotenv==1.2.1
 requests==2.32.5
     # via
     #   django-allauth
+    #   django-cloudinary-storage
     #   paymongo
+six==1.17.0
+    # via cloudinary
 sqlparse==0.5.3
     # via django
 tzdata==2025.2
     # via django
 urllib3==2.5.0
-    # via requests
+    # via
+    #   cloudinary
+    #   requests
 whitenoise==6.11.0
     # via -r requirements.in

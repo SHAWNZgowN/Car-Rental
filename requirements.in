@@ -13,3 +13,5 @@ openpyxl
 pillow
 gunicorn
 pyjwt[crypto]
+cloudinary
+django-cloudinary-storage
