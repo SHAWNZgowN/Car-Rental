@@ -14,27 +14,45 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def find_available_instance(car, for_update=False):
+def find_available_instance(car, for_update=False, pickup_date=None, return_date=None):
     """
     Find an available instance for a given car type.
 
     By default this is a read-only lookup and does not acquire database locks.
     If ``for_update=True`` the query will use select_for_update(skip_locked=True)
     and therefore must be executed inside a transaction.atomic() block.
+    
+    If pickup_date and return_date are provided, the function also excludes
+    instances that are "shadow-locked" by PENDING_CONFIRMATION advance bookings
+    for overlapping dates, preventing standard bookings from stealing reserved slots.
 
     Args:
         car: Car object to find instance for
         for_update (bool): Whether to lock the selected row for update
+        pickup_date (date, optional): Requested pickup date for overlap check
+        return_date (date, optional): Requested return date for overlap check
 
     Returns:
         CarInstance or None: First available instance, or None if none available
     """
     from rentals.models import CarInstance
+    from bookings.models import Booking
 
     qs = CarInstance.objects.filter(
         car=car,
         status=CarInstance.Status.AVAILABLE
     ).order_by('mileage')
+    
+    # Exclude instances shadow-locked by advance bookings (if dates provided)
+    if pickup_date and return_date:
+        shadow_locked_ids = Booking.objects.filter(
+            blocks_car_instance__car=car,
+            status=Booking.Status.PENDING_CONFIRMATION,
+            pickup_date__lt=return_date,
+            return_date__gt=pickup_date
+        ).values_list('blocks_car_instance_id', flat=True)
+        
+        qs = qs.exclude(pk__in=shadow_locked_ids)
 
     if for_update:
         # Caller is responsible for wrapping this in transaction.atomic()
@@ -366,3 +384,96 @@ def check_and_cancel_expired_bookings():
     
     return cancelled_count
 
+
+# =============================================================================
+# Form Validation Helpers
+# =============================================================================
+
+import re
+
+def validate_ph_phone(phone):
+    """
+    Validate and normalize Philippines mobile phone number.
+    
+    Accepted formats:
+    - 09XXXXXXXXX (11 digits starting with 09)
+    - +639XXXXXXXXX (13 chars starting with +639)
+    - 639XXXXXXXXX (12 digits starting with 639)
+    
+    Args:
+        phone: Raw phone input string
+        
+    Returns:
+        tuple: (is_valid: bool, normalized: str or None, error_msg: str or None)
+        - normalized format is always 09XXXXXXXXX (11 digits)
+    """
+    if not phone:
+        return (False, None, "Phone number is required.")
+    
+    # Remove spaces, dashes, parentheses
+    cleaned = re.sub(r'[\s\-\(\)]+', '', phone.strip())
+    
+    # Pattern matching with normalization
+    patterns = [
+        (r'^09\d{9}$', lambda p: p),                      # 09XXXXXXXXX -> as-is
+        (r'^\+639\d{9}$', lambda p: '0' + p[3:]),         # +639XXXXXXXXX -> 09XXXXXXXXX
+        (r'^639\d{9}$', lambda p: '0' + p[2:]),           # 639XXXXXXXXX -> 09XXXXXXXXX
+    ]
+    
+    for pattern, normalizer in patterns:
+        if re.match(pattern, cleaned):
+            return (True, normalizer(cleaned), None)
+    
+    return (
+        False, 
+        None, 
+        "Enter a valid PH mobile number (e.g., 09171234567)"
+    )
+
+
+def validate_name(name, field_label="Name"):
+    """
+    Validate name field for booking forms.
+    
+    Rules:
+    - Required (min 2 characters)
+    - Max 50 characters
+    - Only letters, spaces, hyphens, and apostrophes allowed
+    - No numbers or special characters
+    
+    Args:
+        name: Raw name input string
+        field_label: Label for error messages (e.g., "First Name", "Last Name")
+        
+    Returns:
+        tuple: (is_valid: bool, error_msg: str or None)
+    """
+    if not name or len(name.strip()) < 2:
+        return (False, f"{field_label} must be at least 2 characters.")
+    
+    name = name.strip()
+    
+    if len(name) > 50:
+        return (False, f"{field_label} must be less than 50 characters.")
+    
+    # Allow letters (including accented), spaces, hyphens, apostrophes
+    if not re.match(r"^[a-zA-ZÀ-ÿ\s\-']+$", name):
+        return (False, f"{field_label} can only contain letters, spaces, and hyphens.")
+    
+    return (True, None)
+
+
+def format_ph_phone_display(phone):
+    """
+    Format a normalized PH phone number for display.
+    
+    Args:
+        phone: Normalized phone (09XXXXXXXXX format)
+        
+    Returns:
+        str: Formatted as 0917-123-4567
+    """
+    if not phone or len(phone) != 11:
+        return phone
+    
+    return f"{phone[:4]}-{phone[4:7]}-{phone[7:]}"

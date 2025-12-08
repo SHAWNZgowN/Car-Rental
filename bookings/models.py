@@ -15,6 +15,7 @@ class Booking(models.Model):
         PAID = "paid", "Paid"
         UNPAID = "unpaid", "Unpaid"
         PENALTY = "penalty", "Penalty"
+        PENDING_CONFIRMATION = "pending_confirmation", "Pending Confirmation"
 
     class PaymentMethod(models.TextChoices):
         ONLINE_PAYMENT = "online payment", "Online Payment"
@@ -43,7 +44,7 @@ class Booking(models.Model):
     driver_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     grand_total = models.DecimalField(max_digits=10, decimal_places=2, editable=False)
     penalty_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(max_length=25, choices=Status.choices, default=Status.PENDING)
     penalty_status = models.CharField(max_length=10, choices=[('none', 'None'), ('unpaid', 'Unpaid'), ('paid', 'Paid')], default='none')
     is_active = models.BooleanField(default=True)  
     created_at = models.DateTimeField(auto_now_add=True)
@@ -85,6 +86,37 @@ class Booking(models.Model):
         blank=True,
         related_name='bookings',
         help_text="Assigned driver from the global driver pool"
+    )
+
+    # --- Advance Booking Fields ---
+    is_advance_booking = models.BooleanField(
+        default=False,
+        help_text="True if this booking was made while the target vehicle was in use"
+    )
+    blocks_car_instance = models.ForeignKey(
+        CarInstance,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='blocked_by_bookings',
+        help_text="Specific instance 'shadow locked' for this advance booking (instance status unchanged)"
+    )
+    grace_period_expires = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Deadline for active renter confirmation or auto-transition"
+    )
+    notification_sent_to_active_renter = models.BooleanField(
+        default=False,
+        help_text="True if the active renter has been notified of this advance request"
+    )
+    conflicting_with_active_booking = models.ForeignKey(
+        'self',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='advance_requests',
+        help_text="The active rental that this advance booking is waiting on"
     )
 
     def save(self, *args, **kwargs):
@@ -232,10 +264,13 @@ class Booking(models.Model):
         Extension Rules:
         1. Booking must have status='paid' AND car_instance__status='in_use'
         2. User must NOT have any future bookings (pickup_date > current_booking.return_date)
+        3. NEW: No advance booking must be 'shadow locking' this car instance
         
         Returns:
             bool: True if booking can be extended, False otherwise
         """
+        from datetime import timedelta
+        
         # Check if this booking is currently active (PAID and IN_USE)
         if self.status != self.Status.PAID or not self.car_instance or self.car_instance.status != 'in_use':
             return False
@@ -247,8 +282,25 @@ class Booking(models.Model):
             status__in=[self.Status.PENDING, self.Status.APPROVED, self.Status.PAID]
         ).exists()
         
-        # If there are future bookings, user cannot extend
-        return not future_bookings
+        if future_bookings:
+            return False
+        
+        # NEW: Check for advance bookings "shadow locking" this specific car instance
+        # Look for any booking that has locked this instance for pickup within 30 days
+        advance_booking_blocking = Booking.objects.filter(
+            blocks_car_instance=self.car_instance,
+            pickup_date__lte=self.return_date + timedelta(days=30),
+            status__in=[
+                self.Status.PENDING_CONFIRMATION,
+                self.Status.PENDING,
+                self.Status.APPROVED
+            ]
+        ).exclude(pk=self.pk).exists()
+        
+        if advance_booking_blocking:
+            return False
+        
+        return True
 
     def __str__(self):
         return f"Booking {self.id} - {self.user.username} - {self.car.name}"
@@ -475,4 +527,55 @@ class BookingExtension(models.Model):
             f"{self.new_return_date.strftime('%b %d, %Y')} "
             f"({self.number_of_days} days) - ₱{self.total:,.2f}"
         )
+
+
+class AdvanceBookingRequest(models.Model):
+    """
+    Audit trail model for the Advance Booking negotiation process.
     
+    Tracks communication between the system and the active renter
+    when an advance booking request is made for their vehicle.
+    """
+    
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        NOTIFIED = 'notified', 'Renter Notified'
+        CONFIRMED = 'confirmed', 'Renter Confirmed Return'
+        AUTO_CONFIRMED = 'auto_confirmed', 'Auto-Confirmed (Grace Expired)'
+        CANCELED = 'canceled', 'Canceled'
+    
+    booking = models.OneToOneField(
+        Booking,
+        on_delete=models.CASCADE,
+        related_name='advance_request',
+        help_text="The advance booking this request is for"
+    )
+    active_renter_booking = models.ForeignKey(
+        Booking,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='received_advance_requests',
+        help_text="The active rental whose return this advance booking is waiting on"
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True
+    )
+    
+    # Notification tracking
+    notification_sent_at = models.DateTimeField(null=True, blank=True)
+    renter_response_at = models.DateTimeField(null=True, blank=True)
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Advance Booking Request'
+        verbose_name_plural = 'Advance Booking Requests'
+    
+    def __str__(self):
+        return f"AdvanceRequest #{self.id} for Booking #{self.booking_id} ({self.get_status_display()})"

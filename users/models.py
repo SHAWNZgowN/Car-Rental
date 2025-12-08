@@ -48,7 +48,7 @@ class Profile(models.Model):
             status=Booking.Status.PAID,
             car_instance__status='in_use'
         ).exists()
-    def can_book(self):
+    def can_book(self, target_pickup_date=None):
         """
         Check if user can make a new booking.
         
@@ -59,13 +59,22 @@ class Profile(models.Model):
            - Must have at least one PAID booking in history
            - Must NOT have any active blocking bookings (PENDING, APPROVED, PENALTY, or currently active PAID)
         
+        Advance Booking Override:
+        If target_pickup_date is provided and the user has an active rental (PAID + IN_USE),
+        booking is allowed if target_pickup_date is AFTER the active rental's return date.
+        This enables customers to book their next car while still driving their current one.
+        
         This ensures:
         - First-time users can book without restrictions
         - Repeat customers must be verified and have paid before
-        - Users cannot have multiple active bookings at once
+        - Users cannot have multiple active bookings at once (unless advance booking)
         
         Note: Cancelled and Declined bookings do not count as "history" that triggers verification requirements.
         Users with only cancelled/declined bookings are treated as first-time users.
+        
+        Args:
+            target_pickup_date: Optional date object for the intended pickup date.
+                               If provided, allows advance booking logic.
         """
         from bookings.models import Booking
         
@@ -96,11 +105,28 @@ class Profile(models.Model):
         # Special handling for PAID bookings:
         # - If the user has a PAID booking whose assigned car instance is still in 'booked'
         #   status (reserved but not yet picked up), block new bookings.
-        # - If the PAID booking's car instance is 'in_use' (customer already driving), allow booking.
+        # - If the PAID booking's car instance is 'in_use' (customer already driving), 
+        #   check if this is an advance booking request.
         paid_bookings = Booking.objects.filter(user=self.user, status=Booking.Status.PAID)
         for pb in paid_bookings:
-            if pb.car_instance and getattr(pb.car_instance, 'status', None) == 'booked':
-                return False
+            if pb.car_instance:
+                instance_status = getattr(pb.car_instance, 'status', None)
+                
+                if instance_status == 'booked':
+                    # Reserved but not picked up - block all new bookings
+                    return False
+                
+                if instance_status == 'in_use':
+                    # Customer is currently driving - check for advance booking eligibility
+                    if target_pickup_date:
+                        # Allow if target pickup is AFTER the current rental's return date
+                        if target_pickup_date > pb.return_date:
+                            continue  # This active rental doesn't block the advance booking
+                        else:
+                            return False  # Pickup date overlaps with current rental
+                    else:
+                        # No target date provided, don't block (legacy behavior)
+                        continue
 
         # No active bookings - check if they're verified (completed at least one booking)
         # Users must be verified to make subsequent bookings

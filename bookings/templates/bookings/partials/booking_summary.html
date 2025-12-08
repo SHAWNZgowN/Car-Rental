@@ -28,7 +28,27 @@
             </div>
         </div>
         
-        <!-- Parent Container with Two Columns -->
+        <!-- Advance Booking Alert Banner -->
+        {% if is_advance_booking %}
+        <div class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 rounded-xl p-4 mb-6 shadow-sm">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-clock text-white"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-indigo-800 text-lg">Advance Booking Request</h3>
+                    <p class="text-indigo-700 text-sm mt-1">
+                        This car is currently in use. Your booking will be placed on hold until the current rental ends.
+                    </p>
+                    <p class="text-indigo-600 text-xs mt-2">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        You'll receive a confirmation once the car becomes available.
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- Left Column - Booking Details -->
             <div class="h-full">

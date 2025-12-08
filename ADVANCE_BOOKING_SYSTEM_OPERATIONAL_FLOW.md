@@ -1,6 +1,7 @@
 # Detailed Operational Flow - Advance Booking System
 
 ## Table of Contents
+
 1. [Normal Booking Flow (Existing)](#normal-booking-flow-existing)
 2. [Advance Booking Creation Flow](#advance-booking-creation-flow)
 3. [Grace Period Management](#grace-period-management)
@@ -16,11 +17,13 @@
 **Baseline flow for comparison**
 
 ### Step 1: Customer Searches for Cars
+
 ```
 User visits home page → Applies filters (brand, category, etc.) → Views available cars
 ```
 
 **System Actions**:
+
 - Query: `Car.objects.filter(instances__status='available').distinct()`
 - Display: Only cars with at least one available instance
 - UI shows: Price, image, specifications
@@ -28,11 +31,13 @@ User visits home page → Applies filters (brand, category, etc.) → Views avai
 ---
 
 ### Step 2: Customer Selects Car & Dates
+
 ```
 Click "Book Now" → Select dates (pickup/return) → Select time → Choose location
 ```
 
 **System Validations**:
+
 1. Check: `pickup_date >= today`
 2. Check: `return_date >= pickup_date`
 3. Check: User has no active rental blocking this date (if `has_active_rental()`)
@@ -42,6 +47,7 @@ Click "Book Now" → Select dates (pickup/return) → Select time → Choose loc
    - If count = 0 → Show error (currently)
 
 **Database Queries**:
+
 ```sql
 -- Availability check
 SELECT COUNT(*) FROM rentals_carinstance 
@@ -52,11 +58,13 @@ MINUS overlapping bookings count
 ---
 
 ### Step 3: Booking Submission
+
 ```
 Fill personal info → Upload documents → Review summary → Submit
 ```
 
 **System Actions**:
+
 1. Validate documents (Valid ID required, Driver's License for self-drive)
 2. Calculate costs (base price + driver fee + convenience fee)
 3. **Transaction Start**:
@@ -68,6 +76,7 @@ Fill personal info → Upload documents → Review summary → Submit
 5. Redirect to booking list
 
 **Database Changes**:
+
 - `INSERT INTO bookings_booking (...) VALUES (...)`
 - `UPDATE rentals_carinstance SET status='booked' WHERE id=X`
 - `INSERT INTO admin_panel_notification (...) FOR each admin`
@@ -75,11 +84,13 @@ Fill personal info → Upload documents → Review summary → Submit
 ---
 
 ### Step 4: Admin Approval
+
 ```
 Admin views "Bookings" tab → Reviews booking → Clicks "Approve"
 ```
 
 **System Actions**:
+
 1. Update booking status: `PENDING` → `APPROVED`
 2. Set `grace_period_expires` = now + BOOKING_EXPIRY_SECONDS
 3. Notify customer: "Booking approved, please pay within X hours"
@@ -88,11 +99,13 @@ Admin views "Bookings" tab → Reviews booking → Clicks "Approve"
 ---
 
 ### Step 5: Payment
+
 ```
 Customer clicks "Pay Now" → PayMongo checkout → Payment succeeds
 ```
 
 **System Actions**:
+
 1. Create `Payment` record with payment_intent_id
 2. Update booking status: `APPROVED` → `PAID`
 3. Update instance status: `BOOKED` → remains `BOOKED` (until pickup)
@@ -102,11 +115,13 @@ Customer clicks "Pay Now" → PayMongo checkout → Payment succeeds
 ---
 
 ### Step 6: Pickup
+
 ```
 Customer arrives → Admin marks "Picked Up" → Customer drives away
 ```
 
 **System Actions**:
+
 1. Admin action: Mark pickup complete
 2. Update instance status: `BOOKED` → `IN_USE`
 3. Record pickup timestamp
@@ -115,11 +130,13 @@ Customer arrives → Admin marks "Picked Up" → Customer drives away
 ---
 
 ### Step 7: Return
+
 ```
 Customer returns car → Admin inspects → Marks "Returned"
 ```
 
 **System Actions**:
+
 1. Admin checks for penalties (late, damage, fuel)
 2. If penalties: Create `Penalty` records, status → `PENALTY`
 3. If clean: Update status → `COMPLETED`
@@ -134,19 +151,26 @@ Customer returns car → Admin inspects → Marks "Returned"
 **New flow when car is in use but available later**
 
 ### Step 1: Customer Searches During In-Use Period
+
 ```
 User searches cars → Some cars show "In Use - Available from [DATE]"
 ```
 
 **System Changes**:
+
 - Modified query in `filter_cars()` view:
+
   ```
   Display cars that:
   - Have instances with status='available' OR
-  - Have instances with status='in_use' AND earliest_return_date < user's_pickup_date
+  - Have instances with status='in_use' AND earliest_return_date + 48h_BUFFER < user's_pickup_date
   ```
 
 **UI Changes**:
+
+- **Date Picker Logic**:
+  - Disable dates: `active_return_date` + 1 day + 2 days
+  - Minimum selectable date = `active_return_date` + 3 days (Maintenance Buffer)
 - Available cars: Green badge "Available Now"
 - In-use cars: Orange badge "Available from Dec 15"
 - Clicking in-use car shows advance booking option
@@ -154,11 +178,13 @@ User searches cars → Some cars show "In Use - Available from [DATE]"
 ---
 
 ### Step 2: Customer Initiates Advance Booking
+
 ```
 Click "Book in Advance" → System displays advance booking modal
 ```
 
 **Modal Content**:
+
 ```
 ⚠️ ADVANCE BOOKING
 
@@ -179,7 +205,9 @@ Grace period: 48 hours
 ```
 
 **System Actions**:
+
 - Query active rentals on this car:
+
   ```sql
   SELECT * FROM bookings_booking 
   WHERE car_id = X 
@@ -191,12 +219,15 @@ Grace period: 48 hours
 ---
 
 ### Step 3: Advance Booking Submission
+
 ```
 Customer fills dates → Submits booking
 ```
 
 **System Actions (Modified `submit_booking()` view)**:
+
 1. **Detect advance booking scenario**:
+
    ```python
    # Check if car has in-use instances
    active_rentals = get_active_rentals_for_car(car)
@@ -204,6 +235,12 @@ Customer fills dates → Submits booking
    if active_rentals.exists():
        latest_return = active_rentals.first().return_date
        
+       # MANDATORY BUFFER CHECK
+       min_pickup_date = latest_return + timedelta(days=2) # 48h buffer
+       
+       if pickup_date < min_pickup_date:
+           raise ValidationError("Minimum 48h buffer required for maintenance")
+           
        if pickup_date > latest_return:
            is_advance_booking = True
    ```
@@ -214,8 +251,9 @@ Customer fills dates → Submits booking
      - is_advance_booking = `True`
      - grace_period_expires = now + 48 hours
      - conflicting_with_booking = active_rental.id
-   
+
    - Find and **reserve specific instance**:
+
      ```python
      # Find the instance currently in use
      instance = active_rental.car_instance
@@ -223,7 +261,7 @@ Customer fills dates → Submits booking
      # Reserve it for advance booking
      booking.blocks_car_instance = instance
      ```
-   
+
    - Create `AdvanceBookingRequest`:
      - booking = new_booking
      - conflicting_booking = active_rental
@@ -232,6 +270,7 @@ Customer fills dates → Submits booking
 
 3. **Notifications**:
    - **To Customer A (Active Renter)**:
+
      ```
      🚗 Advance Booking Request
      
@@ -245,8 +284,9 @@ Customer fills dates → Submits booking
      
      [View Details] [Extend Rental]
      ```
-   
+
    - **To Customer B (Advance Booker)**:
+
      ```
      ⏳ Advance Booking Submitted
      
@@ -261,8 +301,9 @@ Customer fills dates → Submits booking
      
      Status: PENDING CONFIRMATION
      ```
-   
+
    - **To Admin Staff**:
+
      ```
      📋 New Advance Booking
      
@@ -278,6 +319,7 @@ Customer fills dates → Submits booking
 4. **Transaction Commit**
 
 **Database Changes**:
+
 ```sql
 INSERT INTO bookings_booking (
     status = 'pending_confirmation',
@@ -305,6 +347,7 @@ INSERT INTO admin_panel_notification (...) -- 3 notifications
 **48-hour window for conflict resolution**
 
 ### Timeline Example
+
 ```
 Day 1, 1:00 PM: Advance booking submitted → Grace period starts
 Day 1-3: Active renter can extend, cancel, or do nothing
@@ -314,22 +357,26 @@ Day 3, 1:00 PM: Grace period expires → Auto-confirmation triggered
 ### During Grace Period - Active Renter Actions
 
 #### Action A: Does Nothing
+
 ```
 No action from Customer A
 ```
 
 **System Actions**:
+
 - Wait for grace period expiration
 - Cron job will auto-confirm (see Automated Processes below)
 
 ---
 
 #### Action B: Confirms Return Date
+
 ```
 Customer A clicks "Confirm Return" in notification
 ```
 
 **System Actions**:
+
 1. Mark active rental as "return confirmed"
 2. Update `AdvanceBookingRequest.resolution` = `CONFIRMED`
 3. Immediately transition advance booking:
@@ -338,6 +385,7 @@ Customer A clicks "Confirm Return" in notification
 5. Notify admin: "Advance booking confirmed, proceed with approval"
 
 **Database Updates**:
+
 ```sql
 UPDATE bookings_booking 
 SET status = 'pending' 
@@ -352,12 +400,15 @@ WHERE booking_id = 145;
 ---
 
 #### Action C: Requests Extension
+
 ```
 Customer A clicks "Extend Rental" → Selects new return date
 ```
 
 **System Validation**:
+
 1. Check if new_return_date conflicts with advance booking:
+
    ```python
    advance_bookings = Booking.objects.filter(
        blocks_car_instance = active_rental.car_instance,
@@ -374,6 +425,7 @@ Customer A clicks "Extend Rental" → Selects new return date
 2. **If conflict detected** (new return date >= advance booking pickup):
    - **Block extension**
    - Show modal:
+
      ```
      ❌ Extension Unavailable
      
@@ -437,6 +489,7 @@ for request in expired_grace_periods:
 ```
 
 **Cron Schedule**:
+
 ```bash
 */15 * * * * cd /path/to/project && python manage.py process_advance_bookings
 # Runs every 15 minutes
@@ -449,12 +502,15 @@ for request in expired_grace_periods:
 **Modified flow with advance booking detection**
 
 ### Step 1: Customer Clicks "Extend"
+
 ```
 Booking detail page → "Extend Rental" button → Extension modal opens
 ```
 
 **System Actions (Modified `extension_modal()` view)**:
+
 1. Check `can_extend()` method:
+
    ```python
    # Current checks:
    if booking.status != 'paid':
@@ -482,6 +538,7 @@ Booking detail page → "Extend Rental" button → Extension modal opens
    ```
 
 **Modal Display**:
+
 ```
 🔧 Extend Your Rental
 
@@ -502,11 +559,13 @@ New return date: [Date Picker - max: Dec 12]
 ### Step 2: Customer Selects Extension Date
 
 #### Scenario A: Extension Within Limit
+
 ```
 Customer selects Dec 12 (before advance booking) → Can proceed
 ```
 
 **System Actions**:
+
 - Normal extension flow
 - Calculate costs
 - Create `BookingExtension` record
@@ -515,13 +574,16 @@ Customer selects Dec 12 (before advance booking) → Can proceed
 ---
 
 #### Scenario B: Extension Conflicts
+
 ```
 Customer tries to select Dec 14 (after advance booking starts) → Blocked
 ```
 
 **System Actions**:
+
 1. Date picker prevents selection (disabled in UI)
 2. If somehow bypassed (API call), backend validation:
+
    ```python
    if new_return_date >= earliest_advance_booking.pickup_date:
        return {
@@ -532,6 +594,7 @@ Customer tries to select Dec 14 (after advance booking starts) → Blocked
    ```
 
 3. **Redirect to alternatives**:
+
    ```
    ❌ Extension Unavailable
    
@@ -550,6 +613,7 @@ Customer tries to select Dec 14 (after advance booking starts) → Blocked
    ```
 
 4. **System queries**:
+
    ```sql
    SELECT * FROM rentals_car c
    JOIN rentals_carinstance ci ON c.id = ci.car_id
@@ -576,6 +640,7 @@ Customer tries to select Dec 14 (after advance booking starts) → Blocked
 **Navigation**: Admin Panel → Bookings → Tab: "Advance Bookings"
 
 **Display**:
+
 ```
 ╔════════════════════════════════════════════════════╗
 ║ ADVANCE BOOKINGS (3 Pending Confirmation)         ║
@@ -588,6 +653,7 @@ Customer tries to select Dec 14 (after advance booking starts) → Blocked
 ```
 
 **Query**:
+
 ```sql
 SELECT b.*, 
        c.name as car_name,
@@ -602,6 +668,22 @@ WHERE b.status = 'pending_confirmation'
 ORDER BY abr.grace_period_ends ASC;
 ```
 
+### New Admin Dashboard: "Instance Readiness"
+
+**Display**:
+
+```
+╔═════════════════════════════════════════════════════════════════╗
+║ URGENT PREPARATION (Advance Bookings in < 72h)                  ║
+╠═════════════════════════════════════════════════════════════════╣
+║ Car       | Instance | Status      | Pickup In | Action         ║
+║ Vios      | ABC-123  | MAINTENANCE | 14h 20m   | [Mark Ready]   ║
+║ Altis     | XYZ-789  | IN_USE      | 46h 10m   | [Monitor]      ║
+╚═════════════════════════════════════════════════════════════════╝
+```
+
+```
+
 ---
 
 ### Admin Action: "Confirm Now" (Bypass Grace Period)
@@ -610,6 +692,7 @@ ORDER BY abr.grace_period_ends ASC;
 
 **Modal**:
 ```
+
 ⚠️ Bypass Grace Period
 
 Are you sure you want to confirm this advance booking immediately?
@@ -624,6 +707,7 @@ Reason (required): [Textbox]
 Example: "Customer A contacted us to confirm return date"
 
 [Confirm] [Cancel]
+
 ```
 
 **System Actions**:
@@ -634,13 +718,16 @@ Example: "Customer A contacted us to confirm return date"
    booking.grace_period_expires = None
    booking.save()
    ```
+
 3. Update advance request:
+
    ```python
    request.resolution = 'confirmed'
    request.resolution_notes = f'Admin bypass: {reason}'
    request.admin_notified = True
    request.save()
    ```
+
 4. Notifications:
    - Customer B: "Great news! Admin confirmed your booking early"
    - Active renter (Customer A): "Advance booking confirmed, no extensions allowed"
@@ -653,6 +740,7 @@ Example: "Customer A contacted us to confirm return date"
 **Trigger**: Admin clicks "Resolve Conflict"
 
 **Modal**:
+
 ```
 🔧 Conflict Resolution - Booking #148
 
@@ -681,6 +769,7 @@ Notes: [Textbox for admin notes]
 ```
 
 **System Actions** (depends on selection):
+
 - If "Contact Customer A": Log action, send manual notification
 - If "Offer alternative": Generate list of similar cars, send to Customer B
 - If "Cancel": Update status to `CANCELED`, release blocked instance
@@ -699,6 +788,7 @@ Notes: [Textbox for admin notes]
 **Schedule**: Every 15 minutes
 
 **Pseudocode**:
+
 ```python
 class Command(BaseCommand):
     def handle(self):
@@ -746,6 +836,7 @@ class Command(BaseCommand):
 ```
 
 **Logs**:
+
 ```
 [2025-12-03 13:00:15] INFO: Starting advance booking processor
 [2025-12-03 13:00:16] INFO: Found 5 expired grace periods
@@ -764,6 +855,7 @@ class Command(BaseCommand):
 **Purpose**: Cancel advance bookings that weren't paid after confirmation
 
 **Pseudocode**:
+
 ```python
 # Find advance bookings that:
 # - Status: PENDING (confirmed but not approved)
@@ -795,6 +887,7 @@ for booking in stale_bookings:
 ### Scenario 1: Happy Path - No Conflicts
 
 **Timeline**:
+
 ```
 Dec 1, 10:00 AM: Customer A picks up Vios (Return: Dec 12)
 Dec 3, 2:00 PM:  Customer B creates advance booking (Pickup: Dec 13)
@@ -808,6 +901,7 @@ Dec 13, 10:00 AM: Customer B picks up Vios
 ```
 
 **Data Flow**:
+
 1. Booking #142: Customer A, Status: PAID, Instance: IN_USE
 2. Booking #145: Customer B, Status: PENDING_CONFIRMATION, blocks same instance
 3. Grace period: 48 hours
@@ -824,6 +918,7 @@ Dec 13, 10:00 AM: Customer B picks up Vios
 ### Scenario 2: Extension Request During Grace Period (Blocked)
 
 **Timeline**:
+
 ```
 Dec 1: Customer A picks up Vios (Return: Dec 12)
 Dec 3: Customer B creates advance booking (Pickup: Dec 13, Grace ends: Dec 5)
@@ -831,8 +926,10 @@ Dec 4: Customer A tries to extend to Dec 15 ❌
 ```
 
 **Resolution Steps**:
+
 1. Customer A clicks "Extend Rental"
 2. System checks:
+
    ```python
    can_extend() → {
        'allowed': False,
@@ -841,10 +938,11 @@ Dec 4: Customer A tries to extend to Dec 15 ❌
        'alternatives': True
    }
    ```
+
 3. Display block message with alternatives
 4. Customer A books alternative car (Honda Civic Dec 13-15)
 5. Advance booking proceeds normally
-6. **Outcome**: 
+6. **Outcome**:
    - Customer A: Vios until Dec 12 + Civic Dec 13-15 (2 bookings)
    - Customer B: Vios Dec 13-20 (advance booking confirmed)
    - Revenue: Higher (two bookings instead of one extension)
@@ -854,6 +952,7 @@ Dec 4: Customer A tries to extend to Dec 15 ❌
 ### Scenario 3: Multiple Advance Bookings on Same Car
 
 **Timeline**:
+
 ```
 Dec 1: Customer A picks up Vios (Return: Dec 12)
 Dec 3: Customer B books Dec 13-17 (Advance #1)
@@ -861,19 +960,23 @@ Dec 4: Customer C books Dec 18-22 (Advance #2)
 ```
 
 **System Handling**:
+
 1. Both advances accepted (different date ranges)
 2. Booking #145 (Customer B): blocks instance for Dec 13-17
 3. Booking #150 (Customer C): blocks same instance for Dec 18-22
 4. Instance reservation queue:
+
    ```
    Dec 1-12:  Customer A (Active)
    Dec 13-17: Customer B (Advance #1)
    Dec 18-22: Customer C (Advance #2)
    ```
+
 5. Grace periods handled separately
 6. Both auto-confirm if no conflicts
 
 **Database**:
+
 ```sql
 -- Booking #142: Active
 blocks_car_instance_id = 5, status = 'paid', dates = Dec 1-12
@@ -886,6 +989,7 @@ blocks_car_instance_id = 5, status = 'pending_confirmation', dates = Dec 18-22
 ```
 
 **Validation**:
+
 - When Customer B tries to extend beyond Dec 17 → Blocked by Customer C's advance booking
 - When Customer A tries to extend beyond Dec 12 → Blocked by Customer B's advance booking
 
@@ -894,6 +998,7 @@ blocks_car_instance_id = 5, status = 'pending_confirmation', dates = Dec 18-22
 ### Scenario 4: Admin Manual Intervention
 
 **Timeline**:
+
 ```
 Dec 1: Customer A picks up Vios (Return: Dec 12)
 Dec 3: Customer B books advance Dec 13-20
@@ -901,6 +1006,7 @@ Dec 4: Customer A calls support: "I need to extend to Dec 15"
 ```
 
 **Resolution Steps**:
+
 1. Admin receives call from Customer A
 2. Admin opens "Advance Bookings" tab
 3. Sees conflict: Booking #145 (Customer B)
@@ -909,18 +1015,21 @@ Dec 4: Customer A calls support: "I need to extend to Dec 15"
    - Option 2: Call Customer B → Reschedule to Dec 16-23
 5. Customer B accepts Camry upgrade
 6. Admin actions:
+
    ```
    - Cancel Booking #145 (Vios advance)
    - Create Booking #152 (Camry Dec 13-20) for Customer B
    - Allow Customer A to extend Vios to Dec 15
    - Send notifications to both
    ```
+
 7. **Outcome**:
    - Customer A: Extended as requested
    - Customer B: Upgraded car (happy)
    - Admin: Manual resolution logged
 
 **Admin Log**:
+
 ```
 [Admin: Sarah] Resolved conflict for Booking #145
 - Original: Vios Dec 13-20 (Customer B)  
@@ -936,6 +1045,7 @@ Dec 4: Customer A calls support: "I need to extend to Dec 15"
 **Dashboard metrics for system health**
 
 ### Advance Booking Metrics
+
 - Total advance bookings created
 - Grace period confirmation rate (should be > 90%)
 - Average grace period duration before confirmation
@@ -943,11 +1053,13 @@ Dec 4: Customer A calls support: "I need to extend to Dec 15"
 - Manual admin interventions (should be < 10%)
 
 ### Revenue Impact
+
 - Revenue from blocked extensions → new bookings
 - Advance booking conversion rate (submission → payment)
 - Average advance booking window (days ahead)
 
 ### Customer Satisfaction
+
 - Advance booking cancellation rate
 - Extension block → alternative booking rate
 - Support ticket volume related to advance bookings

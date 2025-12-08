@@ -98,6 +98,10 @@ def booking_list(request):
             # Order by updated_at descending so most recently changed bookings appear first
             # This makes declined bookings immediately visible at the top
             queryset = base_queryset.filter(status__in=statuses).order_by('-updated_at', '-created_at')
+        elif tab == 'advance':
+            # NEW: Filter for Advance Bookings (waiting for return)
+            statuses = [Booking.Status.PENDING_CONFIRMATION]
+            queryset = base_queryset.filter(status__in=statuses).order_by('pickup_date', 'created_at')
         else: # Default to 'recent'
             tab = 'recent' # Ensure tab variable is explicitly 'recent' for context
             statuses = [Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PAID, Booking.Status.PENALTY]
@@ -258,12 +262,17 @@ def booking_step_1(request, car_id):
             ).first()
             
             if active_booking:
-                # User has an active rental, new booking must be after return date
-                if pickup_dt.date() <= active_booking.return_date:
+                # User has an active rental, new booking must respect the maintenance buffer
+                from django.conf import settings
+                buffer_days = getattr(settings, 'ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS', 2)
+                earliest_allowed = active_booking.return_date + timezone.timedelta(days=buffer_days)
+                
+                if pickup_dt.date() < earliest_allowed:
                     add_message(
                         request,
                         f"You have an ongoing rental until {active_booking.return_date.strftime('%b %d, %Y')}. "
-                        f"You can only book a new car starting from {(active_booking.return_date + timezone.timedelta(days=1)).strftime('%b %d, %Y')}.",
+                        f"You can only book a new car starting from {earliest_allowed.strftime('%b %d, %Y')} "
+                        f"(includes {buffer_days}-day maintenance buffer).",
                         level='error'
                     )
                     validation_passed = False
@@ -289,21 +298,70 @@ def booking_step_1(request, car_id):
                     )
                     validation_passed = False
 
-            # Check if car has available instances for the selected dates
+            # Check if an instance is immediately available for Standard Booking
             if validation_passed:
-                available_count = car.get_available_count_for_dates(
+                # Use find_available_instance to see if we can perform a Standard Booking
+                # (Requires an instance with status=AVAILABLE)
+                from bookings.helpers import find_available_instance
+                standard_instance = find_available_instance(
+                    car, 
                     pickup_date=pickup_dt.date(),
                     return_date=return_dt.date()
                 )
                 
-                if available_count <= 0:
-                    add_message(
-                        request, 
-                        f"Sorry, {car.name} is not available for the selected dates. "
-                        "Please choose different dates or select another car.",
-                        level='error'
+                if not standard_instance:
+                    # No standard instance available (either all booked, or only IN_USE cars available)
+                    # --- NEW: Check for Advance Booking eligibility ---
+                    from bookings.services import AdvanceBookingService
+                    advance_eligibility = AdvanceBookingService.check_advance_eligibility(
+                        car=car,
+                        pickup_date=pickup_dt.date(),
+                        return_date=return_dt.date()
                     )
-                    validation_passed = False
+                    
+                    if advance_eligibility['is_eligible']:
+                        # --- NEW: Validate buffer for advance bookings ---
+                        # Ensure pickup date respects the maintenance buffer after active renter's return
+                        active_bookings = advance_eligibility.get('active_bookings', [])
+                        if active_bookings:
+                            from django.conf import settings
+                            buffer_days = getattr(settings, 'ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS', 2)
+                            active_return = active_bookings[0].return_date
+                            earliest_allowed = active_return + timezone.timedelta(days=buffer_days + 1)
+                            
+                            if pickup_dt.date() <= active_return + timezone.timedelta(days=buffer_days):
+                                add_message(
+                                    request,
+                                    f"This car is in use until {active_return.strftime('%b %d, %Y')}. "
+                                    f"Please select a pickup date on or after {earliest_allowed.strftime('%b %d, %Y')} "
+                                    f"(includes {buffer_days}-day maintenance buffer).",
+                                    level='error'
+                                )
+                                validation_passed = False
+                        
+                        # If buffer validation passed, show advance booking UI
+                        if validation_passed:
+                            context['is_advance_booking_possible'] = True
+                            context['advance_eligible_instances'] = advance_eligibility['eligible_instances']
+                            context['advance_active_bookings'] = advance_eligibility['active_bookings']
+                            context['advance_earliest_available'] = advance_eligibility['earliest_available']
+                            
+                            # Don't fail validation, but show advance booking UI instead
+                            add_message(
+                                request,
+                                f"This car is currently in use but will be available for your dates. "
+                                f"You can request an Advance Booking.",
+                                level='info'
+                            )
+                    else:
+                        # No standard or advance availability
+                        add_message(
+                            request, 
+                            f"Sorry, {car.name} is not available for the selected dates. "
+                            "Please choose different dates or select another car.",
+                            level='error'
+                        )
+                        validation_passed = False
             
             # --- NEW: Driver availability check ---
             if validation_passed and with_driver:
@@ -340,6 +398,8 @@ def booking_step_1(request, car_id):
             return render(request, "bookings/partials/booking_step_1.html", context)
         else:
             # --- If validation passes, save to session ---
+            is_advance = context.get('is_advance_booking_possible', False)
+            
             request.session["booking_details"] = {
                 "pickup_date": pickup_date_str,
                 "return_date": return_date_str,
@@ -348,6 +408,7 @@ def booking_step_1(request, car_id):
                 "pickup_location": pickup_location,
                 "payment_method": payment_method,
                 "with_driver": with_driver,
+                "is_advance_booking": is_advance,  # NEW: Track if this is an advance booking
             }
             request.session.modified = True
 
@@ -401,6 +462,7 @@ def booking_step_1(request, car_id):
                     "driver_weekend_rate": costs["driver_weekend_rate"],
                     "is_verified": True,
                     "profile": user_profile,
+                    "is_advance_booking": is_advance,
                 }
                 return render(request, "bookings/partials/booking_summary.html", summary_context)
             else:
@@ -433,34 +495,56 @@ def booking_step_2(request):
 
     if request.method == "POST":
         # Get data
-        first_name = request.POST.get("first_name")
-        last_name = request.POST.get("last_name")
-        fb_username = request.POST.get("fb_username")
-        phone = request.POST.get("phone")
+        first_name = request.POST.get("first_name", "").strip()
+        last_name = request.POST.get("last_name", "").strip()
+        fb_username = request.POST.get("fb_username", "").strip()
+        phone = request.POST.get("phone", "").strip()
 
         # --- Store raw POST data for re-rendering form on error ---
         context['submitted_data'] = request.POST
+        
+        # --- Field-specific errors for inline display ---
+        field_errors = {}
 
-        # --- Server-side validation (basic example) ---
+        # --- Server-side validation using helpers ---
+        from bookings.helpers import validate_ph_phone, validate_name
+        
         validation_passed = True
-        if not first_name or not last_name:
-            add_message(request, "First and Last name are required.", level='error')
+        
+        # Validate first name
+        first_valid, first_error = validate_name(first_name, "First name")
+        if not first_valid:
+            field_errors['first_name'] = first_error
             validation_passed = False
-        if not phone:
-            add_message(request, "Phone number is required.", level='error')
+        
+        # Validate last name
+        last_valid, last_error = validate_name(last_name, "Last name")
+        if not last_valid:
+            field_errors['last_name'] = last_error
             validation_passed = False
-        # Add more validation? (phone format, etc.)
+        
+        # Validate phone number (PH format)
+        phone_valid, phone_normalized, phone_error = validate_ph_phone(phone)
+        if not phone_valid:
+            field_errors['phone'] = phone_error
+            validation_passed = False
+
+        # Pass field errors to template for inline display
+        context['field_errors'] = field_errors
 
         if not validation_passed:
-             # Re-render the same partial with error messages and submitted data
-             return render(request, "bookings/partials/booking_step_2.html", context)
+            # Show summary message
+            add_message(request, "Please correct the errors below.", level='error')
+            # Re-render the same partial with error messages and submitted data
+            return render(request, "bookings/partials/booking_step_2.html", context)
 
         # --- If validation passes, save to session ---
+        # Store NORMALIZED phone number
         request.session["personal_info"] = {
             "first_name": first_name,
             "last_name": last_name,
             "fb_username": fb_username,
-            "phone": phone,
+            "phone": phone_normalized,  # Normalized to 09XXXXXXXXX format
         }
         request.session.modified = True
 
@@ -501,6 +585,7 @@ def booking_step_2(request):
             "driver_weekend_rate": costs["driver_weekend_rate"],
             "is_verified": False,
             "profile": request.user.profile,  # Pass profile for document validation
+            "is_advance_booking": booking_details.get("is_advance_booking", False),
         }
         return render(request, "bookings/partials/booking_summary.html", summary_context)
 
@@ -556,15 +641,19 @@ def submit_booking(request, car_id):
              return redirect('home') # Or redirect('bookings:booking_step_1') if possible
 
         # --- NEW: Double-check availability before creating booking ---
-        available_count = car.get_available_count_for_dates(pickup_date, return_date)
-        if available_count <= 0:
-            add_message(
-                request, 
-                f"Sorry, {car.name} is no longer available for the selected dates. "
-                "Please choose different dates.",
-                level='error'
-            )
-            return redirect('home')
+        # For advance bookings, skip standard availability check (already validated)
+        is_advance_booking = booking_details.get('is_advance_booking', False)
+        
+        if not is_advance_booking:
+            available_count = car.get_available_count_for_dates(pickup_date, return_date)
+            if available_count <= 0:
+                add_message(
+                    request, 
+                    f"Sorry, {car.name} is no longer available for the selected dates. "
+                    "Please choose different dates.",
+                    level='error'
+                )
+                return redirect('home')
 
         # Check for overlapping active bookings for the USER
         # (User shouldn't have multiple overlapping bookings)
@@ -676,6 +765,10 @@ def submit_booking(request, car_id):
 
                 # Create Booking (using server-side calculations where needed)
                 # We'll attempt to reserve a CarInstance immediately (atomic)
+                
+                # Determine status based on whether this is an advance booking
+                booking_status = Booking.Status.PENDING_CONFIRMATION if is_advance_booking else Booking.Status.PENDING
+                
                 booking = Booking.objects.create(
                     user=user_to_update, # Use the potentially updated user object
                     car=car,
@@ -688,21 +781,79 @@ def submit_booking(request, car_id):
                     with_driver=with_driver,
                     daily_rate=daily_rate,
                     number_of_days=number_of_days,
-                    status=Booking.Status.PENDING
+                    status=booking_status,
+                    is_advance_booking=is_advance_booking,  # NEW: Track advance booking flag
                 )
 
-                # --- Reserve one available CarInstance atomically to avoid races ---
-                # find_available_instance supports a for_update flag that uses select_for_update(skip_locked=True)
-                instance = find_available_instance(car, for_update=True)
-                if instance:
-                    # mark instance as booked and attach to booking
-                    booking.car_instance = instance
-                    booking.save(update_fields=['car_instance', 'updated_at'])
-                    instance.status = CarInstance.Status.BOOKED
-                    instance.save(update_fields=['status', 'updated_at'])
+                if is_advance_booking:
+                    # --- ADVANCE BOOKING: Use shadow locking ---
+                    # Find an instance that will be available by pickup_date (currently IN_USE)
+                    from bookings.services import AdvanceBookingService
+                    from datetime import timedelta
+                    
+                    eligibility = AdvanceBookingService.check_advance_eligibility(
+                        car=car,
+                        pickup_date=pickup_date,
+                        return_date=return_date
+                    )
+                    
+                    if eligibility['is_eligible'] and eligibility['eligible_instances']:
+                        # Lock the instance with select_for_update
+                        target_instance = CarInstance.objects.select_for_update(skip_locked=True).filter(
+                            pk=eligibility['eligible_instances'][0].pk
+                        ).first()
+                        
+                        if target_instance:
+                            # Shadow lock: Set blocks_car_instance but DON'T change instance status
+                            booking.blocks_car_instance = target_instance
+                            
+                            # Set grace period (default 48 hours from settings)
+                            grace_hours = getattr(settings, 'ADVANCE_BOOKING_GRACE_HOURS', 48)
+                            booking.grace_period_expires = timezone.now() + timedelta(hours=grace_hours)
+                            
+                            # Link to the active booking being waited on
+                            if eligibility['active_bookings']:
+                                booking.conflicting_with_active_booking = eligibility['active_bookings'][0]
+                            
+                            booking.save(update_fields=[
+                                'blocks_car_instance', 'grace_period_expires', 
+                                'conflicting_with_active_booking', 'updated_at'
+                            ])
+                            
+                            # Create audit trail
+                            from bookings.models import AdvanceBookingRequest
+                            AdvanceBookingRequest.objects.create(
+                                booking=booking,
+                                active_renter_booking=eligibility['active_bookings'][0] if eligibility['active_bookings'] else None,
+                                status=AdvanceBookingRequest.Status.PENDING
+                            )
+                            
+                            logger.info(
+                                f"Created advance booking #{booking.id} for user {user_to_update.username}, "
+                                f"shadow locking instance {target_instance.plate_number} for {pickup_date} - {return_date}"
+                            )
+                        else:
+                            raise Exception("Could not lock the target instance for advance booking. Please try again.")
+                    else:
+                        raise Exception("No eligible instances for advance booking. Please try different dates.")
                 else:
-                    # No instance available despite earlier availability check — abort
-                    raise Exception("No available car instance to reserve. Please try different dates or a different car.")
+                    # --- STANDARD BOOKING: Reserve instance immediately ---
+                    # find_available_instance supports overlap checks to respect shadow locks
+                    instance = find_available_instance(
+                        car, 
+                        for_update=True,
+                        pickup_date=pickup_date,
+                        return_date=return_date
+                    )
+                    if instance:
+                        # mark instance as booked and attach to booking
+                        booking.car_instance = instance
+                        booking.save(update_fields=['car_instance', 'updated_at'])
+                        instance.status = CarInstance.Status.BOOKED
+                        instance.save(update_fields=['status', 'updated_at'])
+                    else:
+                        # No instance available despite earlier availability check — abort
+                        raise Exception("No available car instance to reserve. Please try different dates or a different car.")
                 # The model's save() method will be called automatically by create()
 
                 # --- Create Notification for Admins ---
@@ -759,7 +910,7 @@ def cancel_booking(request, booking_id):
         # --- Business Logic: Check if cancellation is allowed ---
         # Example: Allow cancellation only for 'pending' or 'approved' bookings
         # You might add more rules, e.g., not allowed within 24 hours of pickup
-        if booking.status not in [Booking.Status.PENDING, Booking.Status.APPROVED]:
+        if booking.status not in [Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PENDING_CONFIRMATION]:
             add_message(request, f"Booking #{booking.id} cannot be cancelled because its status is '{booking.get_status_display()}'.", level='error')
             return redirect('booking_list') # Use your booking list URL name
 
@@ -768,6 +919,12 @@ def cancel_booking(request, booking_id):
             # 1. Update Booking status
             booking.status = Booking.Status.CANCELED
             booking.save(update_fields=['status']) # Save only the status field
+            
+            # 1.5 Clear shadow lock for advance bookings
+            if booking.blocks_car_instance:
+                booking.blocks_car_instance = None
+                booking.save(update_fields=['blocks_car_instance'])
+                logger.info(f"Cleared shadow lock for cancelled advance booking #{booking.id}")
 
             # --- Create Notification for Admins ---
             admins = User.objects.filter(is_staff=True)
@@ -1900,42 +2057,103 @@ def _handle_payment_failed(payment_intent_id: str, payment_attributes: dict):
 
 def get_occupied_dates(request, car_id):
     """
-    API endpoint that returns occupied pickup dates.
-    NOTE: For compatibility the `car_id` argument is accepted but IGNORED — this
-    endpoint now returns pickup dates that are occupied anywhere in the fleet
-    (statuses: PENDING, APPROVED, PAID). This implements a global one-pickup-per-day
-    business rule.
+    API endpoint that returns occupied dates for the date picker.
+    
+    IMPLEMENTS SERIAL BOOKING LOGIC:
+    - Finds the booking with the LATEST return date.
+    - Blocks ALL dates before (Latest Return + Buffer).
+    - Prevents backfilling gaps.
     """
+    from django.conf import settings
+    from datetime import timedelta, date
+    
     try:
-        # Ignore car filter — query all bookings with active statuses and return
-        # distinct pickup dates. We return a list of single-day ranges where
-        # 'start' == 'end' so the frontend can disable that day.
-        active_pickups = Booking.objects.filter(
+        car = Car.objects.get(pk=car_id)
+    except Car.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Car not found'}, status=404)
+    
+    try:
+        buffer_days = getattr(settings, 'ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS', 2)
+        today = date.today()
+        
+        # --- Query ALL active bookings for THIS specific car ---
+        active_bookings = Booking.objects.filter(
+            car=car,
             status__in=[
                 Booking.Status.PENDING,
                 Booking.Status.APPROVED,
-                Booking.Status.PAID
-            ]
-        ).values('pickup_date').distinct()
-
-        occupied_dates = [
-            {
-                'start': b['pickup_date'].strftime('%Y-%m-%d'),
-                'end': b['pickup_date'].strftime('%Y-%m-%d')
-            }
-            for b in active_pickups if b.get('pickup_date')
-        ]
+                Booking.Status.PAID,
+                Booking.Status.PENDING_CONFIRMATION
+            ],
+            return_date__gte=today  # Only future/current bookings
+        ).order_by('pickup_date')
+        
+        # --- Build blocked date ranges (still useful for visualization) ---
+        blocked_ranges = []
+        blocked_dates_set = set()
+        
+        # New Logic: Find the ABSOLUTE LATEST return date
+        latest_return_date = None
+        
+        for booking in active_bookings:
+            # Track the latest return date to enforce serial booking
+            if latest_return_date is None or booking.return_date > latest_return_date:
+                latest_return_date = booking.return_date
+                
+            range_start = booking.pickup_date
+            range_end = booking.return_date + timedelta(days=buffer_days)
+            
+            blocked_ranges.append({
+                'from': range_start.strftime('%Y-%m-%d'),
+                'to': range_end.strftime('%Y-%m-%d'),
+                'booking_id': booking.id,
+                'status': booking.status,
+                'type': 'booking_range'
+            })
+            
+            # Expand for compatibility (though minDate will do heavy lifting)
+            current = range_start
+            while current <= range_end:
+                blocked_dates_set.add(current.strftime('%Y-%m-%d'))
+                current += timedelta(days=1)
+        
+        blocked_dates_list = sorted(list(blocked_dates_set))
+        
+        # --- SERIAL BOOKING ENFORCEMENT ---
+        # If there are ANY bookings, the earliest available date is AFTER the latest one.
+        earliest_available = None
+        
+        if latest_return_date:
+            # Block everything until: Latest Return + Buffer + 1 Day
+            next_start = latest_return_date + timedelta(days=buffer_days + 1)
+            earliest_available = next_start.strftime('%Y-%m-%d')
+        else:
+            # No bookings? Available tomorrow (or today depending on logic)
+            earliest_available = (today + timedelta(days=1)).strftime('%Y-%m-%d')
+            
+        # Check in-use status for UI banner
+        in_use_booking = Booking.objects.filter(
+            car=car,
+            status=Booking.Status.PAID,
+            car_instance__status='in_use'
+        ).first()
+        is_in_use = in_use_booking is not None
         
         return JsonResponse({
             'success': True,
-            'occupied_dates': occupied_dates
+            'blocked_ranges': blocked_ranges,
+            'blocked_dates': blocked_dates_list,
+            'is_in_use': is_in_use,
+            'earliest_available': earliest_available, # THIS IS THE KEY FIELD
+            'buffer_days': buffer_days,
+            'total_blocked_days': len(blocked_dates_list)
         })
         
     except Exception as e:
-        logger.error(f"Error fetching occupied dates (car param {car_id} ignored): {e}", exc_info=True)
+        logger.error(f"Error fetching occupied dates for car {car_id}: {e}", exc_info=True)
         return JsonResponse({
             'success': False,
             'error': 'Failed to fetch occupied dates',
-            'occupied_dates': []
+            'blocked_dates': []
         }, status=500)
 

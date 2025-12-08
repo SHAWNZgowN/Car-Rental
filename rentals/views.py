@@ -32,8 +32,8 @@ def home(request: HttpRequest) -> HttpResponse:
     transmission_choices = Car.Transmission.choices
     fuel_type_choices = Car.FuelType.choices
 
-    # --- Initial Query: Use custom manager for available cars ---
-    car_list_qs = Car.objects.with_available_instances_only().order_by('brand', 'name')
+    # --- Initial Query: Use custom manager for bookable cars (available + in_use for advance booking) ---
+    car_list_qs = Car.objects.with_bookable_instances().order_by('brand', 'name')
 
     # --- Apply Initial Pagination ---
     paginator = Paginator(car_list_qs, 6) # 6 cars per page
@@ -73,8 +73,8 @@ def filter_cars(request: HttpRequest) -> HttpResponse:
     fuel_type = request.GET.get('fuel_type', '')
     page_number = request.GET.get('page', 1)
 
-    # --- Build Queryset: Use custom manager for available cars ---
-    qs = Car.objects.with_available_instances_only()
+    # --- Build Queryset: Use custom manager for bookable cars (available + in_use) ---
+    qs = Car.objects.with_bookable_instances()
 
     # --- Apply Filters Conditionally ---
     if brand:
@@ -122,8 +122,8 @@ def search_cars(request: HttpRequest) -> HttpResponse:
     search_query = request.GET.get('search', '').strip()
     page_number = request.GET.get('page', 1)
 
-    # --- Build Base Queryset: Use custom manager for available cars ---
-    qs = Car.objects.with_available_instances_only()
+    # --- Build Base Queryset: Use custom manager for bookable cars ---
+    qs = Car.objects.with_bookable_instances()
 
     # --- Apply Search Filter ---
     if search_query:

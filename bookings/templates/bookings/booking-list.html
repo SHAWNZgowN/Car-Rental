@@ -45,6 +45,17 @@
         </a>
         <a
             class="tab tab-lg flex-1 font-medium transition-all duration-300 ease-in-out"
+            :class="{ 'tab-active': activeTab === 'advance' }"
+            @click="activeTab = 'advance'"
+            id="advance-tab"
+            href="{% url 'booking_list' %}?tab=advance"
+            hx-get="{% url 'booking_list' %}?tab=advance"
+            hx-push-url="true"
+            >
+            <i class="fas fa-calendar-plus mr-2 text-amber-500"></i>Advance Bookings
+        </a>
+        <a
+            class="tab tab-lg flex-1 font-medium transition-all duration-300 ease-in-out"
             :class="{ 'tab-active': activeTab === 'history' }"
             @click="activeTab = 'history'"
             id="history-tab"

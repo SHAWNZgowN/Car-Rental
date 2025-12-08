@@ -245,6 +245,19 @@ ACCOUNT_LOGOUT_ON_GET = True
 # PRODUCTION: 86400 seconds (24 hours)
 BOOKING_EXPIRY_SECONDS = 300
 
+# Advance Booking Settings
+# Turnaround buffer (in hours) between an active rental's return and the next booking's pickup.
+# This allows time for cleaning, inspection, and minor maintenance.
+# Plan specifies 48-72 hours (2-3 calendar days) for safety margin.
+ADVANCE_BOOKING_TURNAROUND_HOURS = 48
+
+# Grace period (in hours) before a PENDING_CONFIRMATION booking auto-confirms.
+# During this time, the active renter can confirm their return or request an extension.
+ADVANCE_BOOKING_GRACE_HOURS = 48
+
+# Alias for turnaround in days (for template/date math convenience)
+ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS = 2
+
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field

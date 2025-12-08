@@ -352,8 +352,49 @@
                 </div>
             </div>
 
+            <!-- Advance Booking Alert (shown when car is currently in use but will be available) -->
+            {% if is_advance_booking_possible %}
+            <div class="alert alert-warning shadow-lg mb-6 bg-gradient-to-r from-amber-50 to-amber-100 border-l-4 border-amber-500">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-full bg-amber-500 flex items-center justify-center shrink-0">
+                        <i class="fas fa-clock text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-amber-800 mb-1">Advance Booking Available</h4>
+                        <p class="text-amber-700 text-sm">
+                            This car is currently rented but will be available for your selected dates.
+                            {% if advance_earliest_available %}
+                            Earliest availability: <strong>{{ advance_earliest_available|date:"M d, Y" }}</strong>
+                            {% endif %}
+                        </p>
+                        <p class="text-amber-600 text-xs mt-2">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            Your booking will be placed in "Pending Confirmation" status until the current rental ends.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
             <!-- Next Button -->
             <div class="flex justify-end mt-10">
+                {% if is_advance_booking_possible %}
+                <!-- Advance Booking Button (Amber/Warning style) -->
+                <button
+                    type="button"
+                    class="btn bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white border-none gap-3 px-8 h-14 rounded-xl shadow-lg shadow-amber-500/30 hover:shadow-xl hover:shadow-amber-500/40 transition-all duration-300 hover:scale-[1.02] text-base font-semibold"
+                    hx-post="{% url 'booking_step_1' car_id=car.id %}"
+                    hx-target="#booking-form"
+                    hx-swap="innerHTML transition:true"
+                    @click="loading = true"
+                    :disabled="loading"
+                >
+                    <i class="fas fa-calendar-plus"></i>
+                    <span>Request Advance Booking</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                {% else %}
+                <!-- Standard Continue Button -->
                 <button
                     type="button"
                     class="btn bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white border-none gap-3 px-8 h-14 rounded-xl shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 transition-all duration-300 hover:scale-[1.02] text-base font-semibold"
@@ -366,6 +407,7 @@
                     <span>Continue to Personal Info</span>
                     <i class="fas fa-arrow-right"></i>
                 </button>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -457,7 +499,7 @@
 
 <!-- Load Date Picker JavaScript -->
 {% load static %}
-<script src="{% static 'bookings/js/booking_date_picker.js' %}"></script>
+<script src="{% static 'js/booking_date_picker.js' %}"></script>
 <script>
 // Initialize date picker when DOM is ready
 if (document.readyState === 'loading') {

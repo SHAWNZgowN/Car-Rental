@@ -1,4 +1,72 @@
-<div id="step-2" class="slide-up-fade-in" x-data="{ loading: false, cardHeight: 0 }">
+<div id="step-2" class="slide-up-fade-in" 
+     x-data="{ 
+        loading: false, 
+        cardHeight: 0,
+        phone: '{{ data.phone | default:'' }}',
+        phoneError: '{{ field_errors.phone|default:'' }}',
+        firstName: '{{ data.first_name | default:'' }}',
+        firstNameError: '{{ field_errors.first_name|default:'' }}',
+        lastName: '{{ data.last_name | default:'' }}',
+        lastNameError: '{{ field_errors.last_name|default:'' }}',
+        
+        formatPhone() {
+            // Remove non-digits except +
+            let cleaned = this.phone.replace(/[^\d+]/g, '');
+            
+            // Handle +63 prefix
+            if (cleaned.startsWith('+63')) {
+                cleaned = '0' + cleaned.slice(3);
+            } else if (cleaned.startsWith('63') && cleaned.length > 2) {
+                cleaned = '0' + cleaned.slice(2);
+            }
+            
+            // Format as 0917-123-4567
+            if (cleaned.startsWith('09') && cleaned.length <= 11) {
+                if (cleaned.length > 4) {
+                    cleaned = cleaned.slice(0, 4) + '-' + cleaned.slice(4);
+                }
+                if (cleaned.length > 8) {
+                    cleaned = cleaned.slice(0, 8) + '-' + cleaned.slice(8);
+                }
+            }
+            
+            this.phone = cleaned.slice(0, 13); // Max: 0917-123-4567
+            this.validatePhone();
+        },
+        
+        validatePhone() {
+            const cleaned = this.phone.replace(/[\s\-]/g, '');
+            const patterns = [/^09\d{9}$/, /^\+639\d{9}$/, /^639\d{9}$/];
+            if (!cleaned) {
+                this.phoneError = 'Phone number is required.';
+                return false;
+            }
+            if (!patterns.some(p => p.test(cleaned))) {
+                this.phoneError = 'Enter a valid PH number (e.g., 09171234567)';
+                return false;
+            }
+            this.phoneError = '';
+            return true;
+        },
+        
+        validateName(value, field) {
+            if (!value || value.trim().length < 2) {
+                this[field + 'Error'] = field === 'firstName' ? 'First name must be at least 2 characters.' : 'Last name must be at least 2 characters.';
+                return false;
+            }
+            if (!/^[a-zA-ZÀ-ÿ\s\-']+$/.test(value)) {
+                this[field + 'Error'] = 'Only letters, spaces, and hyphens allowed.';
+                return false;
+            }
+            this[field + 'Error'] = '';
+            return true;
+        },
+        
+        get isValid() {
+            return !this.phoneError && !this.firstNameError && !this.lastNameError 
+                   && this.phone && this.firstName && this.lastName;
+        }
+     }">
     <!-- Normal Card (Hidden when loading) -->
     {% with data=submitted_data|default:session_info %}
     <div
@@ -25,21 +93,44 @@
                         <span>Personal Details</span>
                     </h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                        <!-- First Name -->
                         <div class="form-control">
                             <label class="label"><span class="label-text font-medium">First Name</span></label>
                             <div class="relative">
                                 <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40"></i>
-                                <input type="text" name="first_name" class="input input-bordered w-full pl-11 focus:border-blue-400 focus:ring-2 focus:ring-blue-300/50 transition" required
-                                       value="{{ data.first_name | default:'' }}" placeholder="e.g., Juan" />
+                                <input type="text" name="first_name" 
+                                       x-model="firstName"
+                                       @blur="validateName(firstName, 'firstName')"
+                                       @input="if(firstNameError) validateName(firstName, 'firstName')"
+                                       class="input input-bordered w-full pl-11 transition"
+                                       :class="firstNameError ? 'input-error border-red-500' : (firstName && !firstNameError ? 'input-success border-green-500' : 'focus:border-blue-400')"
+                                       required
+                                       placeholder="e.g., Juan" />
+                                <i x-show="firstName && !firstNameError" class="fas fa-check-circle absolute right-4 top-1/2 -translate-y-1/2 text-green-500"></i>
                             </div>
+                            <p x-show="firstNameError" x-text="firstNameError" class="text-error text-sm mt-1 flex items-center gap-1">
+                                <i class="fas fa-exclamation-circle"></i>
+                            </p>
                         </div>
+                        
+                        <!-- Last Name -->
                         <div class="form-control">
                             <label class="label"><span class="label-text font-medium">Last Name</span></label>
                             <div class="relative">
                                 <i class="fas fa-user-tag absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40"></i>
-                                <input type="text" name="last_name" class="input input-bordered w-full pl-11 focus:border-blue-400 focus:ring-2 focus:ring-blue-300/50 transition" required
-                                       value="{{ data.last_name | default:'' }}" placeholder="e.g., Dela Cruz" />
+                                <input type="text" name="last_name" 
+                                       x-model="lastName"
+                                       @blur="validateName(lastName, 'lastName')"
+                                       @input="if(lastNameError) validateName(lastName, 'lastName')"
+                                       class="input input-bordered w-full pl-11 transition"
+                                       :class="lastNameError ? 'input-error border-red-500' : (lastName && !lastNameError ? 'input-success border-green-500' : 'focus:border-blue-400')"
+                                       required
+                                       placeholder="e.g., Dela Cruz" />
+                                <i x-show="lastName && !lastNameError" class="fas fa-check-circle absolute right-4 top-1/2 -translate-y-1/2 text-green-500"></i>
                             </div>
+                            <p x-show="lastNameError" x-text="lastNameError" class="text-error text-sm mt-1 flex items-center gap-1">
+                                <i class="fas fa-exclamation-circle"></i>
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -51,6 +142,7 @@
                         <span>Contact Information</span>
                     </h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                        <!-- Facebook Username -->
                         <div class="form-control">
                             <label class="label">
                                 <span class="label-text font-medium">Facebook Username</span>
@@ -62,13 +154,32 @@
                                        value="{{ data.fb_username | default:'' }}" placeholder="Your FB username" />
                             </div>
                         </div>
+                        
+                        <!-- Phone Number -->
                         <div class="form-control">
-                            <label class="label"><span class="label-text font-medium">Phone Number</span></label>
+                            <label class="label">
+                                <span class="label-text font-medium">Phone Number</span>
+                                <span class="label-text-alt text-xs text-gray-500">PH Mobile Only</span>
+                            </label>
                             <div class="relative">
                                 <i class="fas fa-phone-alt absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40"></i>
-                                <input type="tel" name="phone" class="input input-bordered w-full pl-11 focus:border-blue-400 focus:ring-2 focus:ring-blue-300/50 transition" placeholder="+639..." required
-                                       value="{{ data.phone | default:'' }}" />
+                                <input type="tel" name="phone" 
+                                       x-model="phone"
+                                       @input="formatPhone()"
+                                       @blur="validatePhone()"
+                                       class="input input-bordered w-full pl-11 pr-10 transition"
+                                       :class="phoneError ? 'input-error border-red-500' : (phone && !phoneError ? 'input-success border-green-500' : 'focus:border-blue-400')"
+                                       placeholder="0917-123-4567" 
+                                       required />
+                                <i x-show="phone && !phoneError" class="fas fa-check-circle absolute right-4 top-1/2 -translate-y-1/2 text-green-500"></i>
+                                <i x-show="phoneError" class="fas fa-exclamation-circle absolute right-4 top-1/2 -translate-y-1/2 text-red-500"></i>
                             </div>
+                            <p x-show="phoneError" x-text="phoneError" class="text-error text-sm mt-1 flex items-center gap-1">
+                                <i class="fas fa-exclamation-circle"></i>
+                            </p>
+                            <p x-show="!phoneError && phone" class="text-success text-xs mt-1">
+                                <i class="fas fa-info-circle"></i> Format: 0917-123-4567
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -101,12 +212,13 @@
                 </button>
                 <button
                     type="button"
-                    class="btn btn-primary btn-lg gap-2 px-8 rounded-full shadow-md hover:shadow-lg hover:bg-blue-600 focus:ring-4 focus:ring-blue-300/70 transform hover:-translate-y-0.5 transition-all duration-300"
+                    class="btn btn-primary btn-lg gap-2 px-8 rounded-full shadow-md transition-all duration-300"
+                    :class="isValid ? 'hover:shadow-lg hover:bg-blue-600 hover:-translate-y-0.5' : 'btn-disabled opacity-50 cursor-not-allowed'"
                     hx-post="{% url 'booking_step_2' %}"
                     hx-target="#booking-form"
                     hx-swap="innerHTML"
-                    @click="loading = true"
-                    :disabled="loading"
+                    @click="if(isValid) loading = true"
+                    :disabled="loading || !isValid"
                 >
                     <span x-show="!loading">Continue</span>
                     <span x-show="loading" class="loading loading-spinner"></span>

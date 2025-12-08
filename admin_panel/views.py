@@ -27,6 +27,9 @@ from django.views.decorators.http import require_POST
 from admin_panel.models import Notification
 from django.urls import reverse
 import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 # Create your views here.
 def adminLogin(request):
@@ -870,6 +873,67 @@ def change_instance_status(request, car_id):
     
     # Change the status
     old_status = car_instance.get_status_display()
+    
+    # --- NEW: Smart Handoff for Advance Bookings ---
+    # If changing to 'available', check if an advance booking is waiting for this instance
+    if new_status == 'available':
+        from bookings.models import Booking
+        
+        # Find advance booking that has shadow-locked this specific instance
+        waiting_booking = Booking.objects.filter(
+            blocks_car_instance=car_instance,
+            status=Booking.Status.PENDING  # Already woken up from PENDING_CONFIRMATION
+        ).order_by('pickup_date').first()
+        
+        if waiting_booking:
+            # Auto-assign this instance to the waiting booking
+            waiting_booking.car_instance = car_instance
+            waiting_booking.save(update_fields=['car_instance', 'updated_at'])
+            
+            # Set instance to BOOKED (not AVAILABLE)
+            car_instance.status = CarInstance.Status.BOOKED
+            car_instance.save(update_fields=['status', 'updated_at'])
+            
+            add_message(
+                request, 
+                f"Maintenance complete! {car_instance.plate_number} has been auto-assigned to "
+                f"Booking #{waiting_booking.id} ({waiting_booking.user.username}) for pickup on "
+                f"{waiting_booking.pickup_date.strftime('%b %d, %Y')}.", 
+                level='success'
+            )
+            
+            # Notify the waiting customer
+            try:
+                from admin_panel.models import Notification
+                from django.urls import reverse
+                
+                booking_list_url = reverse('booking_list')
+                Notification.objects.create(
+                    user=waiting_booking.user,
+                    audience=Notification.Audience.CUSTOMER,
+                    notification_type=Notification.NotificationType.BOOKING_UPDATE,
+                    title="Your Car is Ready!",
+                    message=f"Great news! The {waiting_booking.car.name} ({car_instance.plate_number}) "
+                            f"is now ready for your booking on {waiting_booking.pickup_date.strftime('%b %d, %Y')}.",
+                    link=f"{booking_list_url}?highlight={waiting_booking.id}",
+                    related_booking_id=waiting_booking.id,
+                    icon='fa-check-circle',
+                    color='green',
+                    priority=1,
+                )
+            except Exception as e:
+                logger.warning(f"Could not send 'Car Ready' notification for booking #{waiting_booking.id}: {e}")
+            
+            logger.info(
+                f"Auto-assigned {car_instance.plate_number} to advance booking #{waiting_booking.id} "
+                f"for user {waiting_booking.user.username}"
+            )
+            
+            response = HttpResponse("")
+            response['HX-Trigger'] = json.dumps({'instanceStatusChanged': None})
+            return response
+    
+    # --- Standard Status Change (no waiting booking) ---
     car_instance.status = status_mapping[new_status]
     car_instance.save(update_fields=['status', 'updated_at'])
     
@@ -1265,6 +1329,68 @@ def booking_list_partial(request, tab):
             'search': search_query,
         }
 
+    elif tab == 'advance':
+        # --- Advance Bookings Tab: PENDING_CONFIRMATION status ---
+        from users.models import Profile
+        queryset = queryset.filter(
+            status=Booking.Status.PENDING_CONFIRMATION
+        ).select_related('blocks_car_instance', 'conflicting_with_active_booking')
+        
+        # Define available filters for advance tab
+        context['available_filters'] = {
+            'date_range': [
+                ('week', 'Pickup This Week'),
+                ('month', 'Pickup This Month'),
+            ],
+            'profile_status': [
+                (Profile.Status.VERIFIED, 'Verified'),
+                (Profile.Status.UNVERIFIED, 'Unverified'),
+            ],
+            'service_type': [
+                ('with_driver', 'With Driver'),
+                ('self_drive', 'Self-Drive'),
+            ],
+        }
+        
+        # Apply filters
+        selected_date_range = request.GET.get('date_range')
+        selected_profile_status = request.GET.get('profile_status')
+        selected_service_type = request.GET.get('service_type')
+        search_query = request.GET.get('search', '')
+        
+        if selected_date_range:
+            if selected_date_range == 'week':
+                start_of_week = today - timedelta(days=today.weekday())
+                end_of_week = start_of_week + timedelta(days=6)
+                queryset = queryset.filter(pickup_date__gte=start_of_week, pickup_date__lte=end_of_week)
+            elif selected_date_range == 'month':
+                queryset = queryset.filter(pickup_date__year=today.year, pickup_date__month=today.month)
+        
+        if selected_profile_status:
+            queryset = queryset.filter(user__profile__status=selected_profile_status)
+        
+        if selected_service_type:
+            if selected_service_type == 'with_driver':
+                queryset = queryset.filter(with_driver=True)
+            elif selected_service_type == 'self_drive':
+                queryset = queryset.filter(with_driver=False)
+        
+        if search_query:
+            queryset = queryset.filter(
+                Q(user__username__icontains=search_query) |
+                Q(user__first_name__icontains=search_query) |
+                Q(user__last_name__icontains=search_query) |
+                Q(car__name__icontains=search_query) |
+                Q(id__icontains=search_query)
+            )
+        
+        context['selected_filters'] = {
+            'date_range': selected_date_range,
+            'profile_status': selected_profile_status,
+            'service_type': selected_service_type,
+            'search': search_query,
+        }
+
     elif tab == 'accounts':
         # Accounts tab doesn't need pagination for now, so we handle it separately
         users = User.objects.filter(profile__isnull=False).select_related('profile').order_by('username')
@@ -1280,6 +1406,8 @@ def booking_list_partial(request, tab):
         order_by = ['-return_date']
     elif tab == 'penalty':
         order_by = ['-updated_at']
+    elif tab == 'advance':
+        order_by = ['pickup_date', 'created_at']  # Soonest pickups first
     else:  # bookings, completed
         order_by = ['-created_at']
     
@@ -1619,6 +1747,11 @@ def decline_booking(request, pk):
         booking.car_instance.status = CarInstance.Status.AVAILABLE
         booking.car_instance.save(update_fields=['status'])
 
+    # Clear shadow lock for advance bookings
+    if booking.blocks_car_instance:
+        booking.blocks_car_instance = None
+        # We don't save yet, will save with other fields below
+    
     # Free the assigned driver (if any)
     if booking.driver:
         try:
@@ -1769,6 +1902,12 @@ def complete_rental(request, pk):
     # Update booking status to COMPLETED
     booking.status = Booking.Status.COMPLETED
     booking.save(update_fields=['status', 'updated_at'])
+    
+    # --- NEW: Wake up any advance bookings waiting on this rental ---
+    from bookings.services import AdvanceBookingService
+    woken_bookings = AdvanceBookingService.wake_up_advance_booking(booking)
+    if woken_bookings:
+        logger.info(f"Woke up {len(woken_bookings)} advance booking(s) after completing booking #{booking.pk}")
 
     if action == 'ok':
         booking.car_instance.status = CarInstance.Status.AVAILABLE
@@ -1853,6 +1992,12 @@ def complete_booking_and_maintenance(request, pk):
     # Update booking status to COMPLETED
     booking.status = Booking.Status.COMPLETED
     booking.save(update_fields=['status', 'updated_at'])
+    
+    # --- NEW: Wake up any advance bookings waiting on this rental ---
+    from bookings.services import AdvanceBookingService
+    woken_bookings = AdvanceBookingService.wake_up_advance_booking(booking)
+    if woken_bookings:
+        logger.info(f"Woke up {len(woken_bookings)} advance booking(s) after completing booking #{booking.pk}")
 
     # Update car instance status to MAINTENANCE
     booking.car_instance.status = CarInstance.Status.MAINTENANCE
