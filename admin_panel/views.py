@@ -2138,6 +2138,20 @@ def add_penalty(request, booking_pk):
         booking.penalty_status = 'unpaid'
         booking.status = Booking.Status.PENALTY
         booking.save(update_fields=['penalty_amount', 'penalty_status', 'status', 'updated_at'])
+        
+        # --- NEW: "Stop Rental" Logic ---
+        # Set CarInstance to MAINTENANCE (car is returned with issues)
+        if booking.car_instance:
+            booking.car_instance.status = CarInstance.Status.MAINTENANCE
+            booking.car_instance.save(update_fields=['status', 'updated_at'])
+            logger.info(f"Set CarInstance {booking.car_instance.plate_number} to MAINTENANCE due to penalty on booking #{booking.pk}")
+        
+        # Wake up any advance bookings waiting on this car
+        from bookings.services import AdvanceBookingService
+        woken_bookings = AdvanceBookingService.wake_up_advance_booking(booking)
+        if woken_bookings:
+            logger.info(f"Woke up {len(woken_bookings)} advance booking(s) after adding penalty to booking #{booking.pk}")
+        
         # If a driver was assigned to this booking, free them up
         try:
             if booking.driver:
@@ -2194,16 +2208,13 @@ def mark_penalty_paid(request, booking_pk):
     if not booking.car_instance:
         return HttpResponse(f"Cannot complete penalty: No car instance assigned to Booking #{booking.pk}.", status=400)
     
-    # Update booking status to COMPLETED
+    # Update booking status to COMPLETED (Financial Settlement Only)
+    # NOTE: CarInstance is already in MAINTENANCE from add_penalty
     booking.status = Booking.Status.COMPLETED
     booking.penalty_status = 'paid'
     booking.save(update_fields=['status', 'penalty_status', 'updated_at'])
     
-    # Set car instance to maintenance after penalty is paid
-    booking.car_instance.status = CarInstance.Status.MAINTENANCE
-    booking.car_instance.save(update_fields=['status'])
-    
-    add_message(request, f"Booking #{booking.pk} penalty paid and completed. Car {booking.car_instance.plate_number} is now in maintenance.", level='success')
+    add_message(request, f"Booking #{booking.pk} penalty paid and completed.", level='success')
     # --- Customer notification: penalty paid and booking completed ---
     try:
         base = reverse('booking_list')

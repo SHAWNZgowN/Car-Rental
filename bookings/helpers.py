@@ -45,10 +45,19 @@ def find_available_instance(car, for_update=False, pickup_date=None, return_date
     
     # Exclude instances shadow-locked by advance bookings (if dates provided)
     if pickup_date and return_date:
+        from django.conf import settings
+        from datetime import timedelta
+        
+        # Calculate effective end date including buffer (e.g., Return Dec 24 + 2 Days = Dec 26)
+        buffer_days = getattr(settings, 'ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS', 2)
+        effective_return_date = return_date + timedelta(days=buffer_days)
+        
         shadow_locked_ids = Booking.objects.filter(
             blocks_car_instance__car=car,
             status=Booking.Status.PENDING_CONFIRMATION,
-            pickup_date__lt=return_date,
+            # Check overlap with effective range [pickup_date, effective_return_date]
+            # Conflict if: Advance_Pickup < Effective_End AND Advance_Return > Pickup
+            pickup_date__lt=effective_return_date,
             return_date__gt=pickup_date
         ).values_list('blocks_car_instance_id', flat=True)
         

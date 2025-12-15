@@ -229,7 +229,7 @@
                             {% endif %}
                         </div>
                     </div>
-                </div>
+                </div>  
                 <form method="dialog" class="modal-backdrop">
                     <button>close</button>
                 </form>
@@ -240,6 +240,76 @@
                 <div class="flex items-center gap-2 text-amber-700 text-sm">
                     <i class="fas fa-hourglass-half animate-pulse"></i>
                     <span>Driver will be assigned once your booking is approved.</span>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Extension Notices (for PAID bookings) -->
+            {% if booking.status == booking.Status.PAID %}
+                {% with ext_info=booking.get_extension_info %}
+                    {% if ext_info.is_blocked %}
+                    <div class="mt-4 p-3 bg-amber-50 rounded-xl border border-amber-200">
+                        <div class="flex items-center gap-2 text-amber-700 text-sm">
+                            <i class="fas fa-calendar-times"></i>
+                            <span><strong>Extension Unavailable</strong> — Vehicle reserved for another customer after your return.</span>
+                        </div>
+                    </div>
+                    {% elif ext_info.is_limited %}
+                    <div class="mt-4 p-3 bg-blue-50 rounded-xl border border-blue-200">
+                        <div class="flex items-center gap-2 text-blue-700 text-sm">
+                            <i class="fas fa-info-circle"></i>
+                            <span><strong>Limited availability:</strong> Extend until {{ ext_info.max_date_formatted }} only</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endwith %}
+            {% endif %}
+
+            <!-- Status Notices (moved from button group for cleaner UI) -->
+            {% if booking.status == booking.Status.APPROVED %}
+                {% if booking.payment_method == booking.PaymentMethod.ONLINE_PAYMENT %}
+                    {% with payment=booking.payment %}
+                        {% if not payment or payment.status != 'succeeded' %}
+                        <!-- Auto-Cancellation Timer Notice -->
+                        <div id="timer-{{ booking.id }}" class="mt-4 p-3 bg-orange-50 rounded-xl border border-orange-200">
+                            <div class="flex items-center gap-2 text-orange-700 text-sm">
+                                <i class="fas fa-clock animate-pulse"></i>
+                                <span><strong>Payment Required</strong> — Auto-cancel in: <span id="timer-text-{{ booking.id }}" class="font-mono font-bold">--:--</span></span>
+                            </div>
+                        </div>
+                        {% else %}
+                        <!-- Already Paid Notice -->
+                        <div class="mt-4 p-3 bg-emerald-50 rounded-xl border border-emerald-200">
+                            <div class="flex items-center gap-2 text-emerald-700 text-sm">
+                                <i class="fas fa-check-double"></i>
+                                <span><strong>Payment Complete</strong> — Your booking has been paid.</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% endwith %}
+                {% elif booking.payment_method == booking.PaymentMethod.PAY_ON_PICKUP %}
+                <!-- Pay on Pickup Notice -->
+                <div class="mt-4 p-3 bg-green-50 rounded-xl border border-green-200">
+                    <div class="flex items-center gap-2 text-green-700 text-sm">
+                        <i class="fas fa-money-bill-wave"></i>
+                        <span><strong>Pay on Pick-up</strong> — Please prepare payment when you collect the vehicle.</span>
+                    </div>
+                </div>
+                {% endif %}
+            {% elif booking.status == booking.Status.PENDING %}
+            <!-- Awaiting Approval Notice -->
+            <div class="mt-4 p-3 bg-amber-50 rounded-xl border border-amber-200">
+                <div class="flex items-center gap-2 text-amber-700 text-sm">
+                    <i class="fas fa-hourglass-start animate-pulse"></i>
+                    <span><strong>Awaiting Approval</strong> — Expect calls or messages from our staff.</span>
+                </div>
+            </div>
+            {% elif booking.status == booking.Status.PENDING_CONFIRMATION %}
+            <!-- Waiting for Return Notice -->
+            <div class="mt-4 p-3 bg-orange-50 rounded-xl border border-orange-200">
+                <div class="flex items-center gap-2 text-orange-700 text-sm">
+                    <i class="fas fa-clock animate-pulse"></i>
+                    <span><strong>Waiting for Return</strong> — The current rental must be returned before your booking can proceed.</span>
                 </div>
             </div>
             {% endif %}
@@ -281,12 +351,6 @@
                         {% if booking.payment_method == booking.PaymentMethod.ONLINE_PAYMENT %}
                             {% with payment=booking.payment %}
                                 {% if not payment or payment.status != 'succeeded' %}
-                                    <!-- Auto-Cancellation Timer -->
-                                    <div id="timer-{{ booking.id }}" class="text-xs sm:text-sm font-semibold text-orange-600 flex items-center gap-2 bg-gradient-to-r from-orange-50 to-amber-50 px-3 py-2 rounded-xl border border-orange-200 shadow-sm">
-                                        <i class="fas fa-clock animate-pulse"></i>
-                                        <span>Auto-cancel in: <span id="timer-text-{{ booking.id }}" class="font-mono">--:--</span></span>
-                                    </div>
-
                                     <!-- Proceed to Payment -->
                                     <a
                                         href="{% url 'checkout' booking.id %}"
@@ -294,19 +358,8 @@
                                     >
                                         <i class="fas fa-credit-card"></i> <span class="hidden xs:inline">Proceed to</span> Payment
                                     </a>
-                                {% else %}
-                                    <!-- Payment succeeded already -->
-                                    <span class="text-xs sm:text-sm font-medium text-emerald-700 italic flex items-center gap-1.5 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200">
-                                        <i class="fas fa-check-double"></i> Already Paid
-                                    </span>
                                 {% endif %}
                             {% endwith %}
-
-                        {% elif booking.payment_method == booking.PaymentMethod.PAY_ON_PICKUP %}
-                            <!-- Pay on Pickup info -->
-                            <span class="text-xs sm:text-sm font-medium text-green-700 italic flex items-center gap-1.5 bg-green-50 px-3 py-2 rounded-xl border border-green-200">
-                                <i class="fas fa-money-bill-wave"></i> Pay on Pick-up
-                            </span>
                         {% endif %}
 
                         <!-- Cancel button for approved bookings -->
@@ -328,32 +381,22 @@
 
                     {% elif booking.status == booking.Status.PENDING %}
 
-                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 w-full sm:w-auto">
-
-                            <!-- Status Text -->
-                            <span class="text-xs sm:text-sm font-medium text-amber-700 italic flex items-center gap-1.5 shrink-0 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200">
-                                <i class="fas fa-hourglass-start animate-pulse"></i>
-                                <span class="hidden md:inline">Awaiting Approval: Expect calls or messages from our staff.</span>
-                                <span class="md:hidden">Awaiting Approval</span>
-                            </span>
-
-                            <!-- Cancel Button -->
-                            <form
-                                    id="cancel-form-{{ booking.id }}"
-                                    method="POST"
-                                    action="{% url 'cancel_booking' booking.id %}"
-                                    class="inline"
-                                >
-                                    {% csrf_token %}
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm sm:btn-md gap-1.5 bg-gradient-to-r from-red-500 to-rose-600 text-white border-none hover:from-red-600 hover:to-rose-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
-                                        onclick='showConfirmationModal({title: "Cancel Booking", message: "Are you sure you want to cancel this booking?", confirmText: "Cancel Booking", type: "danger", onConfirm: function(){ document.getElementById("cancel-form-{{ booking.id }}").submit(); }})'
-                                    >
-                                        <i class="fas fa-times"></i> Cancel
-                                    </button>
-                                </form>
-                        </div>
+                        <!-- Cancel Button -->
+                        <form
+                            id="cancel-form-{{ booking.id }}"
+                            method="POST"
+                            action="{% url 'cancel_booking' booking.id %}"
+                            class="inline"
+                        >
+                            {% csrf_token %}
+                            <button
+                                type="button"
+                                class="btn btn-sm sm:btn-md gap-1.5 bg-gradient-to-r from-red-500 to-rose-600 text-white border-none hover:from-red-600 hover:to-rose-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
+                                onclick='showConfirmationModal({title: "Cancel Booking", message: "Are you sure you want to cancel this booking?", confirmText: "Cancel Booking", type: "danger", onConfirm: function(){ document.getElementById("cancel-form-{{ booking.id }}").submit(); }})'
+                            >
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                        </form>
 
                     {% elif booking.status == booking.Status.PAID %}
 
@@ -371,19 +414,34 @@
                         </button>
                         {% endif %}
 
-                        <!-- Extend Booking -->
-                        {% if booking.can_extend %}
-                        <button
-                            type="button"
-                            class="btn btn-sm gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-none hover:from-blue-700 hover:to-indigo-700 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl ring-2 ring-blue-400/30"
-                            hx-get="{% url 'extension_modal' booking.id %}"
-                            hx-target="#extension-modal-content"
-                            hx-swap="innerHTML"
-                            onclick="extension_modal.showModal()"
-                        >
-                            <i class="fas fa-calendar-plus"></i> <span class="hidden xs:inline">Extend</span> Booking
-                        </button>
-                        {% endif %}
+                        <!-- Extension Availability Messages & Button -->
+                        {% with ext_info=booking.get_extension_info %}
+                            {% if ext_info.is_limited %}
+                            <!-- Scenario B: Limited (Future Conflict) - Show Button -->
+                            <button
+                                type="button"
+                                class="btn btn-sm gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-none hover:from-blue-700 hover:to-indigo-700 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl ring-2 ring-blue-400/30"
+                                hx-get="{% url 'extension_modal' booking.id %}"
+                                hx-target="#extension-modal-content"
+                                hx-swap="innerHTML"
+                                onclick="extension_modal.showModal()"
+                            >
+                                <i class="fas fa-calendar-plus"></i> <span class="hidden xs:inline">Extend</span> Booking
+                            </button>
+                            {% elif ext_info.can_extend %}
+                            <!-- Scenario C: Unlimited - Show Button Only -->
+                            <button
+                                type="button"
+                                class="btn btn-sm gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-none hover:from-blue-700 hover:to-indigo-700 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl ring-2 ring-blue-400/30"
+                                hx-get="{% url 'extension_modal' booking.id %}"
+                                hx-target="#extension-modal-content"
+                                hx-swap="innerHTML"
+                                onclick="extension_modal.showModal()"
+                            >
+                                <i class="fas fa-calendar-plus"></i> <span class="hidden xs:inline">Extend</span> Booking
+                            </button>
+                            {% endif %}
+                        {% endwith %}
 
                         <!-- Locate Pickup / Return -->
                         {% if booking.status == booking.Status.PAID and booking.car_instance and booking.car_instance.status == 'in_use' %}
@@ -456,32 +514,22 @@
                         {% endwith %}
 
                     {% elif booking.status == booking.Status.PENDING_CONFIRMATION %}
-                        <!-- Advance Booking: Waiting for Return -->
-                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 w-full sm:w-auto">
-                            <!-- Status Text -->
-                            <span class="text-xs sm:text-sm font-medium text-orange-700 italic flex items-center gap-1.5 shrink-0 bg-orange-50 px-3 py-2 rounded-xl border border-orange-200">
-                                <i class="fas fa-clock animate-pulse"></i>
-                                <span class="hidden md:inline">Waiting for current rental to be returned.</span>
-                                <span class="md:hidden">Waiting for Return</span>
-                            </span>
-
-                            <!-- Cancel Button -->
-                            <form
-                                id="cancel-form-{{ booking.id }}"
-                                method="POST"
-                                action="{% url 'cancel_booking' booking.id %}"
-                                class="inline"
+                        <!-- Cancel Button -->
+                        <form
+                            id="cancel-form-{{ booking.id }}"
+                            method="POST"
+                            action="{% url 'cancel_booking' booking.id %}"
+                            class="inline"
+                        >
+                            {% csrf_token %}
+                            <button
+                                type="button"
+                                class="btn btn-sm sm:btn-md gap-1.5 bg-gradient-to-r from-red-500 to-rose-600 text-white border-none hover:from-red-600 hover:to-rose-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
+                                onclick='showConfirmationModal({title: "Cancel Advance Booking", message: "Are you sure you want to cancel this advance booking? You are currently in the queue waiting for the car to be returned.", confirmText: "Cancel Booking", type: "danger", onConfirm: function(){ document.getElementById("cancel-form-{{ booking.id }}").submit(); }})'
                             >
-                                {% csrf_token %}
-                                <button
-                                    type="button"
-                                    class="btn btn-sm sm:btn-md gap-1.5 bg-gradient-to-r from-red-500 to-rose-600 text-white border-none hover:from-red-600 hover:to-rose-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
-                                    onclick='showConfirmationModal({title: "Cancel Advance Booking", message: "Are you sure you want to cancel this advance booking? You are currently in the queue waiting for the car to be returned.", confirmText: "Cancel Booking", type: "danger", onConfirm: function(){ document.getElementById("cancel-form-{{ booking.id }}").submit(); }})'
-                                >
-                                    <i class="fas fa-times"></i> Cancel
-                                </button>
-                            </form>
-                        </div>
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                        </form>
 
                     {% endif %}
 

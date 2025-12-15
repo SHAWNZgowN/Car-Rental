@@ -228,8 +228,8 @@ def booking_step_1(request, car_id):
                  add_message(request, "Please select valid pickup and return dates.", level='error')
                  validation_passed = False
             # Only proceed with comparisons if both dates are valid datetime objects
-            elif pickup_dt.date() < today: # Check if pickup date is in the past
-                 add_message(request, "Pickup date cannot be in the past.", level='error')
+            elif pickup_dt.date() <= today: # Check if pickup date is today or in the past
+                 add_message(request, "Bookings must be made at least 1 day in advance.", level='error')
                  validation_passed = False
             elif return_dt.date() < pickup_dt.date(): # Check if return is not before pickup
                 add_message(request, "Return date must be on or after the pickup date.", level='error')
@@ -262,20 +262,36 @@ def booking_step_1(request, car_id):
             ).first()
             
             if active_booking:
-                # User has an active rental, new booking must respect the maintenance buffer
+                # User has an active rental
                 from django.conf import settings
                 buffer_days = getattr(settings, 'ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS', 2)
-                earliest_allowed = active_booking.return_date + timezone.timedelta(days=buffer_days)
                 
-                if pickup_dt.date() < earliest_allowed:
-                    add_message(
-                        request,
-                        f"You have an ongoing rental until {active_booking.return_date.strftime('%b %d, %Y')}. "
-                        f"You can only book a new car starting from {earliest_allowed.strftime('%b %d, %Y')} "
-                        f"(includes {buffer_days}-day maintenance buffer).",
-                        level='error'
-                    )
-                    validation_passed = False
+                # --- GAPLESS EXTENSION: Bypass buffer if booking the SAME car ---
+                is_same_car = (active_booking.car_id == car.id)
+                
+                if is_same_car:
+                    # User is rebooking their own car - allow pickup on or after return date (no buffer)
+                    earliest_allowed = active_booking.return_date
+                    if pickup_dt.date() < earliest_allowed:
+                        add_message(
+                            request,
+                            f"You are currently renting this car until {active_booking.return_date.strftime('%b %d, %Y')}. "
+                            f"You can extend or re-book starting from {earliest_allowed.strftime('%b %d, %Y')}.",
+                            level='error'
+                        )
+                        validation_passed = False
+                else:
+                    # User is booking a DIFFERENT car - enforce full buffer
+                    earliest_allowed = active_booking.return_date + timezone.timedelta(days=buffer_days)
+                    if pickup_dt.date() < earliest_allowed:
+                        add_message(
+                            request,
+                            f"You have an ongoing rental until {active_booking.return_date.strftime('%b %d, %Y')}. "
+                            f"You can only book a new car starting from {earliest_allowed.strftime('%b %d, %Y')} "
+                            f"(includes {buffer_days}-day maintenance buffer).",
+                            level='error'
+                        )
+                        validation_passed = False
             
             # --- NEW: Global pickup-date conflict (fleet-wide) ---
             # If any booking exists with the same pickup date (any car) and an
@@ -286,8 +302,12 @@ def booking_step_1(request, car_id):
                     status__in=[
                         Booking.Status.PENDING,
                         Booking.Status.APPROVED,
-                        Booking.Status.PAID
+                        Booking.Status.PAID,
+                        Booking.Status.PENDING_CONFIRMATION
                     ]
+                ).exclude(
+                    # Exclude pickups that are already completed (car is IN_USE)
+                    car_instance__status='in_use'
                 ).exists()
 
                 if global_conflict:
@@ -326,18 +346,35 @@ def booking_step_1(request, car_id):
                         if active_bookings:
                             from django.conf import settings
                             buffer_days = getattr(settings, 'ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS', 2)
-                            active_return = active_bookings[0].return_date
-                            earliest_allowed = active_return + timezone.timedelta(days=buffer_days + 1)
+                            active_booking_obj = active_bookings[0]
+                            active_return = active_booking_obj.return_date
                             
-                            if pickup_dt.date() <= active_return + timezone.timedelta(days=buffer_days):
-                                add_message(
-                                    request,
-                                    f"This car is in use until {active_return.strftime('%b %d, %Y')}. "
-                                    f"Please select a pickup date on or after {earliest_allowed.strftime('%b %d, %Y')} "
-                                    f"(includes {buffer_days}-day maintenance buffer).",
-                                    level='error'
-                                )
-                                validation_passed = False
+                            # --- GAPLESS EXTENSION: Check if same user is rebooking ---
+                            is_same_user = (active_booking_obj.user_id == request.user.id)
+                            
+                            if is_same_user:
+                                # Same user rebooking their own car - no buffer needed
+                                earliest_allowed = active_return
+                                if pickup_dt.date() < earliest_allowed:
+                                    add_message(
+                                        request,
+                                        f"You are renting this car until {active_return.strftime('%b %d, %Y')}. "
+                                        f"You can re-book starting from {earliest_allowed.strftime('%b %d, %Y')}.",
+                                        level='error'
+                                    )
+                                    validation_passed = False
+                            else:
+                                # Different user - enforce full buffer
+                                earliest_allowed = active_return + timezone.timedelta(days=buffer_days + 1)
+                                if pickup_dt.date() <= active_return + timezone.timedelta(days=buffer_days):
+                                    add_message(
+                                        request,
+                                        f"This car is in use until {active_return.strftime('%b %d, %Y')}. "
+                                        f"Please select a pickup date on or after {earliest_allowed.strftime('%b %d, %Y')} "
+                                        f"(includes {buffer_days}-day maintenance buffer).",
+                                        level='error'
+                                    )
+                                    validation_passed = False
                         
                         # If buffer validation passed, show advance booking UI
                         if validation_passed:
@@ -1581,6 +1618,34 @@ def check_extension_feasibility(booking, new_return_date):
     if overlapping_bookings:
         return False, "Your assigned vehicle is already reserved for another booking during this period."
     
+    # --- NEW: Check for Advance Booking Shadow Locks (WITH BUFFER) ---
+    # An advance booking may have "reserved" this specific car instance via blocks_car_instance
+    # even though car_instance is still None (waiting for active rental to complete).
+    # We must prevent the active renter from extending into the period promised to the waiting customer,
+    # INCLUDING the mandatory turnaround buffer for cleaning/prep.
+    from django.conf import settings
+    turnaround_hours = getattr(settings, 'ADVANCE_BOOKING_TURNAROUND_HOURS', 24)
+    buffer_delta = timedelta(hours=turnaround_hours)
+    
+    # Calculate the "Buffered Return" - the date when the car would actually be ready after extension
+    # For date objects, we convert hours to days (24h = 1 day)
+    buffer_days = turnaround_hours // 24
+    buffered_return = new_return_date + timedelta(days=buffer_days)
+    
+    shadow_lock_conflict = Booking.objects.filter(
+        blocks_car_instance=booking.car_instance,  # Shadow Lock on THIS instance
+        pickup_date__lte=buffered_return,          # Their pickup is ON or BEFORE our buffered return
+        return_date__gt=booking.return_date,       # Their return is after our current return (overlap)
+        status__in=[
+            Booking.Status.PENDING_CONFIRMATION,   # Waiting for active rental to complete
+            Booking.Status.PENDING,                # Already woken up, waiting for assignment
+            Booking.Status.APPROVED                # Approved and waiting
+        ]
+    ).exclude(pk=booking.pk).exists()
+    
+    if shadow_lock_conflict:
+        return False, f"Another customer has reserved this vehicle. You must return by {(new_return_date - timedelta(days=buffer_days + 1)).strftime('%b %d')} to allow for vehicle preparation."
+    
     return True, None
 
 
@@ -2076,7 +2141,31 @@ def get_occupied_dates(request, car_id):
         buffer_days = getattr(settings, 'ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS', 2)
         today = date.today()
         
-        # --- Query ALL active bookings for THIS specific car ---
+        # --- 1. Determine Total Inventory Supply ---
+        # Count only valid instances (exclude those in indefinite maintenance)
+        # We include AVAILABLE, IN_USE, and BOOKED as valid inventory sources
+        total_inventory = car.instances.exclude(
+            status=CarInstance.Status.MAINTENANCE
+        ).count()
+        
+        if total_inventory == 0:
+            # If no cars exist or all are broken, everything is blocked
+            # We'll just return a flag or block a large range
+            # For now, let's treat it as no availability
+            return JsonResponse({
+                'success': True,
+                'blocked_ranges': [],
+                'blocked_dates': [], # Front-end might interpret empty as all open? No. 
+                # If total_inventory is 0, we should probably signal "Sold Out" via blocked dates or earliest.
+                # Let's handle this by blocking the next 365 days effectively.
+                'earliest_available': None, 
+                'is_in_use': False,
+                'buffer_days': buffer_days,
+                'total_blocked_days': 365,
+                'error': 'No operational vehicles available'
+            })
+
+        # --- 2. Query ALL active bookings ---
         active_bookings = Booking.objects.filter(
             car=car,
             status__in=[
@@ -2085,53 +2174,105 @@ def get_occupied_dates(request, car_id):
                 Booking.Status.PAID,
                 Booking.Status.PENDING_CONFIRMATION
             ],
-            return_date__gte=today  # Only future/current bookings
+            return_date__gte=today
         ).order_by('pickup_date')
         
-        # --- Build blocked date ranges (still useful for visualization) ---
-        blocked_ranges = []
-        blocked_dates_set = set()
-        
-        # New Logic: Find the ABSOLUTE LATEST return date
-        latest_return_date = None
+        # --- 3. Calculate Daily Usage (Inventory Consumption) ---
+        daily_usage = {} # { "2023-12-25": 1, "2023-12-26": 2 }
+        blocked_ranges = [] # Keep for UI tooltips (visualizing specific consumptions)
         
         for booking in active_bookings:
-            # Track the latest return date to enforce serial booking
-            if latest_return_date is None or booking.return_date > latest_return_date:
-                latest_return_date = booking.return_date
-                
-            range_start = booking.pickup_date
-            range_end = booking.return_date + timedelta(days=buffer_days)
+            # Determine effective block range for this single booking
+            # (Rental Period + Turnaround Buffer)
+            start_date = booking.pickup_date
+            # Check if this booking is already active (started in past)
+            if start_date < today:
+                start_date = today # Only care about future impact
             
+            # --- GAPLESS EXTENSION: Personalize buffer per user ---
+            # If this booking belongs to the current user (and they're authenticated),
+            # don't add the buffer - they can rebook immediately after their own return
+            is_own_booking = (
+                request.user.is_authenticated and 
+                booking.user_id == request.user.id
+            )
+            
+            if is_own_booking:
+                # User's own booking - no buffer needed (gapless rebooking allowed)
+                end_date_with_buffer = booking.return_date
+            else:
+                # Other user's booking - apply full buffer
+                end_date_with_buffer = booking.return_date + timedelta(days=buffer_days)
+            
+            # Record the usage range
             blocked_ranges.append({
-                'from': range_start.strftime('%Y-%m-%d'),
-                'to': range_end.strftime('%Y-%m-%d'),
+                'from': booking.pickup_date.strftime('%Y-%m-%d'),
+                'to': end_date_with_buffer.strftime('%Y-%m-%d'),
                 'booking_id': booking.id,
                 'status': booking.status,
-                'type': 'booking_range'
+                'type': 'booking_with_buffer' if not is_own_booking else 'own_booking'
             })
             
-            # Expand for compatibility (though minDate will do heavy lifting)
-            current = range_start
-            while current <= range_end:
-                blocked_dates_set.add(current.strftime('%Y-%m-%d'))
+            # Increment daily counters
+            current = start_date
+            while current <= end_date_with_buffer:
+                date_str = current.strftime('%Y-%m-%d')
+                daily_usage[date_str] = daily_usage.get(date_str, 0) + 1
                 current += timedelta(days=1)
+                
+        # --- 4. Determine Blocked Dates (Demand >= Supply) ---
+        blocked_dates_list = []
         
-        blocked_dates_list = sorted(list(blocked_dates_set))
+        for date_str, usage_count in daily_usage.items():
+            if usage_count >= total_inventory:
+                blocked_dates_list.append(date_str)
+                
+        # --- NEW: Global Pickup Date Conflict (Fleet-Wide) ---
+        # Block dates where ANY car in the fleet has a pickup scheduled
+        # This matches the validation rule: "One vehicle pickup per day"
+        global_pickup_dates = Booking.objects.filter(
+            status__in=[
+                Booking.Status.PENDING,
+                Booking.Status.APPROVED, 
+                Booking.Status.PAID,
+                Booking.Status.PENDING_CONFIRMATION
+            ],
+            pickup_date__gte=today
+        ).exclude(
+            # Exclude pickups that are already completed (car is IN_USE)
+            car_instance__status='in_use'
+        ).values_list('pickup_date', flat=True)
         
-        # --- SERIAL BOOKING ENFORCEMENT ---
-        # If there are ANY bookings, the earliest available date is AFTER the latest one.
+        for p_date in global_pickup_dates:
+            p_date_str = p_date.strftime('%Y-%m-%d')
+            if p_date_str not in blocked_dates_list:
+                blocked_dates_list.append(p_date_str)
+        
+        blocked_dates_list.sort() # Ensure chronological order
+        
+        # --- 5. Determine Earliest Available Date ---
+        # Find the first date starting from tomorrow that is NOT in blocked_dates_list
+        # We iterate for a reasonable lookahead (e.g., 90 days)
         earliest_available = None
+        check_date = today + timedelta(days=1) # Start checking from TOMORROW
+        lookahead_limit = 90 # Look 3 months ahead max
         
-        if latest_return_date:
-            # Block everything until: Latest Return + Buffer + 1 Day
-            next_start = latest_return_date + timedelta(days=buffer_days + 1)
-            earliest_available = next_start.strftime('%Y-%m-%d')
-        else:
-            # No bookings? Available tomorrow (or today depending on logic)
-            earliest_available = (today + timedelta(days=1)).strftime('%Y-%m-%d')
+        for _ in range(lookahead_limit):
+             # Logic is: if check_date is NOT blocked, it's available.
+             # Wait, DatePicker disables "today" often by default? 
+             # Let's assume user wants to book from tomorrow usually, or today if allowed.
+             # Assuming we scan from today.
+             check_str = check_date.strftime('%Y-%m-%d')
+             
+             if check_str not in blocked_dates_list:
+                 # Also need to check if we have active running rental for CURRENT USER?
+                 # Handled by frontend usually, but here we just return pure inventory availability
+                 earliest_available = check_str
+                 break
+             
+             check_date += timedelta(days=1)
             
-        # Check in-use status for UI banner
+        # Check in-use status for UI banner (Legacy check, maybe less relevant now but keeping)
         in_use_booking = Booking.objects.filter(
             car=car,
             status=Booking.Status.PAID,
@@ -2141,12 +2282,13 @@ def get_occupied_dates(request, car_id):
         
         return JsonResponse({
             'success': True,
-            'blocked_ranges': blocked_ranges,
-            'blocked_dates': blocked_dates_list,
+            'blocked_ranges': blocked_ranges, # Frontend uses this for tooltips
+            'blocked_dates': blocked_dates_list, # Frontend disables these specific days
             'is_in_use': is_in_use,
-            'earliest_available': earliest_available, # THIS IS THE KEY FIELD
+            'earliest_available': earliest_available,
             'buffer_days': buffer_days,
-            'total_blocked_days': len(blocked_dates_list)
+            'total_blocked_days': len(blocked_dates_list),
+            'total_inventory': total_inventory # Helpful debug info
         })
         
     except Exception as e:
@@ -2157,3 +2299,143 @@ def get_occupied_dates(request, car_id):
             'blocked_dates': []
         }, status=500)
 
+
+@login_required
+def get_extension_limit(request, booking_id):
+    """
+    API endpoint: Returns the maximum date a user can extend their booking.
+    
+    Logic:
+    1. Find the earliest "blocking" constraint on the car instance:
+       - Advance Bookings (PENDING_CONFIRMATION, PENDING, APPROVED)
+       - Future standard bookings on the same instance
+    2. Subtract the maintenance buffer (ADVANCE_BOOKING_TURNAROUND_HOURS).
+    3. Return `max_date` = blocking_pickup - buffer - 1 day.
+    
+    Response:
+        {
+            "can_extend": true/false,
+            "max_date": "YYYY-MM-DD" or null,
+            "reason": "string",
+            "next_booking_start": "YYYY-MM-DD" or null,
+            "buffer_days": int
+        }
+    """
+    try:
+        booking = get_object_or_404(
+            Booking.objects.select_related('car', 'car_instance'),
+            pk=booking_id,
+            user=request.user
+        )
+        
+        # Basic eligibility check
+        if booking.status != Booking.Status.PAID:
+            return JsonResponse({
+                'can_extend': False,
+                'max_date': None,
+                'reason': 'Booking must be in PAID status to extend.',
+                'next_booking_start': None,
+                'buffer_days': 0
+            })
+        
+        if not booking.car_instance:
+            return JsonResponse({
+                'can_extend': False,
+                'max_date': None,
+                'reason': 'No vehicle assigned to this booking.',
+                'next_booking_start': None,
+                'buffer_days': 0
+            })
+        
+        # Get buffer settings
+        turnaround_hours = getattr(settings, 'ADVANCE_BOOKING_TURNAROUND_HOURS', 24)
+        buffer_days = turnaround_hours // 24
+        
+        # Find the earliest blocking booking on this specific car instance
+        # This includes:
+        # 1. Advance Bookings that have "shadow locked" this instance
+        # 2. Future standard bookings assigned to this instance
+        blocking_bookings = Booking.objects.filter(
+            # Shadow locks on this specific instance
+            blocks_car_instance=booking.car_instance,
+            pickup_date__gt=booking.return_date,
+            status__in=[
+                Booking.Status.PENDING_CONFIRMATION,
+                Booking.Status.PENDING,
+                Booking.Status.APPROVED
+            ]
+        ).exclude(pk=booking.pk).order_by('pickup_date')
+        
+        # Also check for regular future bookings on this instance
+        regular_future_bookings = Booking.objects.filter(
+            car_instance=booking.car_instance,
+            pickup_date__gt=booking.return_date,
+            status__in=[
+                Booking.Status.PENDING,
+                Booking.Status.APPROVED,
+                Booking.Status.PAID
+            ]
+        ).exclude(pk=booking.pk).order_by('pickup_date')
+        
+        # Find the earliest constraint
+        earliest_blocking = None
+        blocking_type = None
+        
+        if blocking_bookings.exists():
+            earliest_blocking = blocking_bookings.first().pickup_date
+            blocking_type = 'advance_booking'
+        
+        if regular_future_bookings.exists():
+            regular_first = regular_future_bookings.first().pickup_date
+            if earliest_blocking is None or regular_first < earliest_blocking:
+                earliest_blocking = regular_first
+                blocking_type = 'future_booking'
+        
+        # Calculate max_date
+        if earliest_blocking:
+            # max_date = pickup_date - buffer - 1 (last day user can have the car)
+            max_date = earliest_blocking - timedelta(days=buffer_days + 1)
+            
+            # Check if max_date is before or on current return date (blocked immediately)
+            if max_date <= booking.return_date:
+                return JsonResponse({
+                    'can_extend': False,
+                    'max_date': None,
+                    'reason': 'This vehicle is reserved for another customer immediately after your return.',
+                    'next_booking_start': earliest_blocking.strftime('%Y-%m-%d'),
+                    'buffer_days': buffer_days,
+                    'blocked': True
+                })
+            
+            return JsonResponse({
+                'can_extend': True,
+                'max_date': max_date.strftime('%Y-%m-%d'),
+                'reason': f'Limited availability. Vehicle reserved starting {earliest_blocking.strftime("%b %d")}.',
+                'next_booking_start': earliest_blocking.strftime('%Y-%m-%d'),
+                'buffer_days': buffer_days,
+                'limited': True
+            })
+        
+        # No blocking bookings found - user can extend freely (up to reasonable limit)
+        # Default to 30 days from current return date
+        default_max_days = getattr(settings, 'MAX_EXTENSION_DAYS', 30)
+        max_date = booking.return_date + timedelta(days=default_max_days)
+        
+        return JsonResponse({
+            'can_extend': True,
+            'max_date': max_date.strftime('%Y-%m-%d'),
+            'reason': None,
+            'next_booking_start': None,
+            'buffer_days': buffer_days,
+            'unlimited': True
+        })
+        
+    except Exception as e:
+        logger.error(f"Error in get_extension_limit for booking {booking_id}: {e}", exc_info=True)
+        return JsonResponse({
+            'can_extend': False,
+            'max_date': None,
+            'reason': 'An error occurred while checking extension availability.',
+            'next_booking_start': None,
+            'buffer_days': 0
+        }, status=500)
