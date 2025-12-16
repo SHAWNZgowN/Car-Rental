@@ -16,6 +16,12 @@
                 <i class="fas fa-filter mr-2"></i>
                 <span x-text="showFilters ? 'Hide Filters' : 'Show Filters'"></span>
             </button>
+            <a href="{% url 'print_report' %}?status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}" 
+               target="_blank"
+               class="btn btn-outline rounded-xl font-medium transition-all duration-300 transform hover:-translate-y-0.5">
+                <i class="fas fa-print mr-2"></i>
+                Print Report
+            </a>
             <a href="{% url 'export_bookings_xlsx' %}?status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}" 
                class="btn btn-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5">
                 <i class="fas fa-file-export mr-2"></i>

@@ -211,6 +211,7 @@
                         <select name="payment_method" class="select select-bordered w-full h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 rounded-xl" required>
                             <option value="" disabled {% if not data.payment_method %}selected{% endif %}>Select Payment Method</option>
                             <option value="online payment" {% if data.payment_method == "online payment" %}selected{% endif %}>GCash Payment</option>
+                            <option value="counter_payment" {% if data.payment_method == "counter_payment" %}selected{% endif %}>Counter Payment (Pay at HQ)</option>
                         </select>
                     </div>
                 </div>

@@ -395,6 +395,58 @@ def check_and_cancel_expired_bookings():
 
 
 # =============================================================================
+# Receipt Generation Helper
+# =============================================================================
+
+def generate_receipt_for_booking(booking):
+    """
+    Generate or retrieve a Payment record with a receipt number for a booking.
+    
+    This helper function ensures idempotency - it will not regenerate a receipt
+    if one already exists for the booking. It's used for both online payments
+    and counter payments to provide a consistent receipt generation mechanism.
+    
+    Args:
+        booking: Booking object to generate receipt for
+    
+    Returns:
+        Payment: The Payment object with receipt_number populated
+    
+    Example:
+        >>> from bookings.models import Booking
+        >>> from bookings.helpers import generate_receipt_for_booking
+        >>> 
+        >>> booking = Booking.objects.get(pk=123)
+        >>> payment = generate_receipt_for_booking(booking)
+        >>> print(f"Receipt: {payment.receipt_number}")
+    """
+    from bookings.models import Payment
+    from uuid import uuid4
+    
+    # Try to get existing payment record
+    payment = getattr(booking, 'payment', None)
+    
+    if payment:
+        # Payment record exists - check if receipt number needs to be generated
+        if not payment.receipt_number:
+            payment.receipt_number = uuid4()
+            payment.status = 'succeeded'
+            payment.save(update_fields=['receipt_number', 'status'])
+            logger.info(f"Generated receipt number {payment.receipt_number} for existing Payment {payment.id}")
+    else:
+        # No payment record - create one with receipt number
+        payment = Payment.objects.create(
+            booking=booking,
+            amount=booking.grand_total,
+            status='succeeded',
+            receipt_number=uuid4()
+        )
+        logger.info(f"Created new Payment {payment.id} with receipt {payment.receipt_number} for booking {booking.id}")
+    
+    return payment
+
+
+# =============================================================================
 # Form Validation Helpers
 # =============================================================================
 

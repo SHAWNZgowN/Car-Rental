@@ -19,6 +19,7 @@ class Booking(models.Model):
 
     class PaymentMethod(models.TextChoices):
         ONLINE_PAYMENT = "online payment", "Online Payment"
+        COUNTER_PAYMENT = "counter_payment", "Counter Payment"
 
     id = models.AutoField(primary_key=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)

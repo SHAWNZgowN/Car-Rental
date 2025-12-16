@@ -117,13 +117,7 @@
                                         </div>
                                         <span class="text-gray-600 font-medium">Payment</span>
                                     </span>
-                                    <span class="px-3 py-1.5 rounded-full text-sm font-semibold bg-blue-100 text-blue-700">
-                                        {% if booking_details.payment_method == "pay on pick-up" %}
-                                            <i class="fa-solid fa-money-bill-wave mr-1"></i> Pay on Pick-up
-                                        {% elif booking_details.payment_method == "online payment" %}
-                                            <i class="fa-solid fa-globe mr-1"></i> Online Payment
-                                        {% endif %}
-                                    </span>
+                                    {% include "bookings/partials/_payment_method_badge.html" with payment_method=booking_details.payment_method %}
                                 </div>
 
                                 {% if booking_details.with_driver %}

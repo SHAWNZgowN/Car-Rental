@@ -517,6 +517,162 @@ def reports_panel(request):
     return render(request, "admin_panel/partials/_reports_panel.html", context)
 
 
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+def print_report_view(request):
+    """
+    Print-optimized report view that renders all filtered bookings (no pagination)
+    as a professional A4 document ready for printing.
+    """
+    from datetime import datetime, timedelta
+    from django.db.models import Q, Sum
+    
+    # Get filter parameters (same as reports_panel)
+    status_filter = request.GET.get('status', 'all')
+    date_range = request.GET.get('date_range', 'all')
+    start_date_str = request.GET.get('start_date', '').strip()
+    end_date_str = request.GET.get('end_date', '').strip()
+    service_type = request.GET.get('service_type', 'all')
+    car_category = request.GET.get('car_category', 'all')
+    has_penalty = request.GET.get('has_penalty', 'all')
+    search_query = request.GET.get('search', '').strip()
+    
+    # Parse custom date range
+    start_date = None
+    end_date = None
+    try:
+        if start_date_str:
+            start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
+    except ValueError:
+        start_date = None
+    
+    try:
+        if end_date_str:
+            end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
+    except ValueError:
+        end_date = None
+    
+    # Build queryset with same filters as reports_panel (no pagination)
+    bookings = Booking.objects.select_related(
+        'user', 'user__profile', 'car', 'payment'
+    ).prefetch_related('penalties').annotate(
+        penalty_total=Sum('penalties__amount')
+    ).order_by('-created_at')
+    
+    # Apply status filter
+    # When 'all' is selected, show only Paid, Completed, and Penalty statuses
+    if status_filter == 'all':
+        bookings = bookings.filter(status__in=[
+            Booking.Status.PAID,
+            Booking.Status.COMPLETED,
+            Booking.Status.PENALTY,
+        ])
+    else:
+        if status_filter == 'completed':
+            bookings = bookings.filter(status=Booking.Status.COMPLETED)
+        elif status_filter == 'paid':
+            bookings = bookings.filter(status=Booking.Status.PAID)
+        elif status_filter == 'penalty':
+            bookings = bookings.filter(status=Booking.Status.PENALTY)
+    
+    # Apply date range filter
+    # Custom dates take priority over preset date range
+    now = timezone.now()
+    if start_date or end_date:
+        # Custom date range filter
+        if start_date and end_date:
+            bookings = bookings.filter(created_at__date__gte=start_date, created_at__date__lte=end_date)
+        elif start_date:
+            bookings = bookings.filter(created_at__date__gte=start_date)
+        elif end_date:
+            bookings = bookings.filter(created_at__date__lte=end_date)
+    elif date_range == 'today':
+        bookings = bookings.filter(created_at__date=now.date())
+    elif date_range == 'week':
+        week_start = now - timedelta(days=now.weekday())
+        bookings = bookings.filter(created_at__gte=week_start)
+    elif date_range == 'month':
+        bookings = bookings.filter(created_at__year=now.year, created_at__month=now.month)
+    elif date_range == 'year':
+        bookings = bookings.filter(created_at__year=now.year)
+    
+    # Apply service type filter
+    if service_type == 'self_drive':
+        bookings = bookings.filter(with_driver=False)
+    elif service_type == 'with_driver':
+        bookings = bookings.filter(with_driver=True)
+    
+    # Apply car category filter
+    if car_category != 'all':
+        bookings = bookings.filter(car__category=car_category)
+    
+    # Apply penalty filter
+    if has_penalty == 'yes':
+        bookings = bookings.filter(penalties__isnull=False).distinct()
+    elif has_penalty == 'no':
+        bookings = bookings.filter(penalties__isnull=True)
+    
+    # Apply search filter
+    if search_query:
+        bookings = bookings.filter(
+            Q(id__icontains=search_query) |
+            Q(user__first_name__icontains=search_query) |
+            Q(user__last_name__icontains=search_query) |
+            Q(user__username__icontains=search_query) |
+            Q(car__name__icontains=search_query)
+        )
+    
+    # Calculate totals for summary
+    bookings_list = list(bookings)  # Evaluate queryset once
+    total_records = len(bookings_list)
+    total_grand_total = sum(b.grand_total or 0 for b in bookings_list)
+    total_penalties = sum(b.penalty_total or 0 for b in bookings_list)
+    combined_total = total_grand_total + total_penalties
+    
+    # Build filter description for the header
+    filter_parts = []
+    if status_filter != 'all':
+        filter_parts.append(status_filter.title())
+    if date_range == 'today':
+        filter_parts.append('Today')
+    elif date_range == 'week':
+        filter_parts.append('This Week')
+    elif date_range == 'month':
+        filter_parts.append('This Month')
+    elif date_range == 'year':
+        filter_parts.append('This Year')
+    elif start_date or end_date:
+        if start_date and end_date:
+            filter_parts.append(f'{start_date_str} to {end_date_str}')
+        elif start_date:
+            filter_parts.append(f'From {start_date_str}')
+        else:
+            filter_parts.append(f'Until {end_date_str}')
+    
+    filter_description = ', '.join(filter_parts) if filter_parts else 'All Time'
+    
+    context = {
+        'bookings': bookings_list,
+        'total_records': total_records,
+        'total_grand_total': total_grand_total,
+        'total_penalties': total_penalties,
+        'combined_total': combined_total,
+        'generated_at': timezone.now(),
+        'filter_description': filter_description,
+        'filters': {
+            'status': status_filter,
+            'date_range': date_range,
+            'start_date': start_date_str,
+            'end_date': end_date_str,
+            'service_type': service_type,
+            'car_category': car_category,
+            'has_penalty': has_penalty,
+            'search': search_query,
+        }
+    }
+    return render(request, "admin_panel/partials/_print_report.html", context)
+
+
 # ===================================================================
 # === OPERATIONS CALENDAR VIEWS =====================================
 # ===================================================================
@@ -697,6 +853,95 @@ def booking_receipt_modal(request, pk):
         'driver_weekend_rate': driver_weekend_rate,
     }
     return render(request, 'admin_panel/partials/_booking_receipt_modal.html', context)
+
+
+@login_required(login_url='staff_login')
+@user_passes_test(in_staff_group, login_url='staff_login')
+@require_POST
+def confirm_counter_payment(request, pk):
+    """
+    Confirm a counter payment for an approved booking.
+    
+    This view handles the admin action of confirming that a customer
+    has paid at the counter/HQ. It:
+    1. Validates the booking is counter_payment and APPROVED
+    2. Generates a receipt using the helper function
+    3. Assigns a car instance if not already assigned
+    4. Updates booking status to PAID
+    5. Returns HTMX-compatible response
+    
+    Args:
+        pk: Booking primary key
+    
+    Returns:
+        HttpResponse: HTMX response with updated card or error
+    """
+    from bookings.models import Booking
+    from bookings.helpers import generate_receipt_for_booking, assign_car_instance_to_booking
+    from config.utils.messages import add_message
+    
+    booking = get_object_or_404(Booking, pk=pk)
+    
+    # Validate booking is counter payment
+    if booking.payment_method != Booking.PaymentMethod.COUNTER_PAYMENT:
+        logger.warning(f"Attempted to confirm counter payment for non-counter booking {pk}")
+        return HttpResponse(
+            '<div class="alert alert-error">This booking is not a counter payment.</div>',
+            status=400
+        )
+    
+    # Validate booking is approved
+    if booking.status != Booking.Status.APPROVED:
+        logger.warning(f"Attempted to confirm counter payment for non-approved booking {pk}")
+        return HttpResponse(
+            '<div class="alert alert-error">Only approved bookings can be confirmed as paid.</div>',
+            status=400
+        )
+    
+    try:
+        with transaction.atomic():
+            # Generate receipt
+            payment = generate_receipt_for_booking(booking)
+            logger.info(f"Generated receipt {payment.receipt_number} for counter payment booking {pk}")
+            
+            # Assign car instance if not already assigned
+            if not booking.car_instance:
+                success, message = assign_car_instance_to_booking(booking)
+                if not success:
+                    logger.error(f"Failed to assign car instance for booking {pk}: {message}")
+                    return HttpResponse(
+                        f'<div class="alert alert-error">Payment confirmed but vehicle assignment failed: {message}</div>',
+                        status=500
+                    )
+                logger.info(f"Assigned car instance for booking {pk}: {message}")
+            
+            # Update booking status to PAID
+            booking.status = Booking.Status.PAID
+            booking.save(update_fields=['status', 'updated_at'])
+            logger.info(f"Booking {pk} marked as PAID via counter payment")
+            
+            # Create notification for admins
+            admins = User.objects.filter(is_staff=True)
+            for admin in admins:
+                Notification.objects.create(
+                    user=admin,
+                    message=f"Counter payment confirmed for booking #{booking.id}",
+                    link=f"/admin_panel/adminBookings/?tab=pickups&highlight={booking.id}"
+                )
+        
+        # Return success response - trigger refresh of the booking list
+        response = HttpResponse(status=200)
+        response['HX-Trigger'] = 'bookingUpdated'
+        add_message(request, f"Payment confirmed for booking #{pk}. Receipt: {payment.receipt_number}", level='success')
+        return response
+        
+    except Exception as e:
+        logger.error(f"Error confirming counter payment for booking {pk}: {e}", exc_info=True)
+        return HttpResponse(
+            f'<div class="alert alert-error">Error confirming payment: {str(e)}</div>',
+            status=500
+        )
+
 
 @login_required(login_url='staff_login')
 @user_passes_test(in_staff_group, login_url='staff_login')

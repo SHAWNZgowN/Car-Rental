@@ -46,6 +46,11 @@
                             <i class="fas fa-clock animate-pulse"></i>
                             <span>Expires: <span id="staff-timer-text-{{ booking.id }}" class="font-mono">--:--</span></span>
                         </div>
+                    {% elif booking.payment_method == 'counter_payment' %}
+                        <div id="staff-timer-{{ booking.id }}" class="text-xs font-semibold text-amber-600 flex items-center gap-1 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200 shadow-sm">
+                            <i class="fas fa-store"></i>
+                            <span>Pay within: <span id="staff-timer-text-{{ booking.id }}" class="font-mono">--:--</span></span>
+                        </div>
                     {% endif %}
                 {% elif booking.status == 'paid' and booking.car_instance and booking.car_instance.status == 'booked' %}
                     <span class="badge badge-info badge-lg gap-1 px-3 text-white py-2">
@@ -115,6 +120,8 @@
                             <span class="font-semibold">Extended {{ booking.extension_count }}×</span>
                         </span>
                         {% endif %}
+                        {# Payment Method Badge #}
+                        {% include "bookings/partials/_payment_method_badge.html" with payment_method=booking.payment_method %}
                     </div>
                     <div class="flex items-center text-sm text-gray-600">
                         <span class="flex items-center">
@@ -405,6 +412,50 @@
                                 onclick="event.stopPropagation(); decline_modal.showModal()">
                             <i class="fas fa-times"></i> Cancel Booking
                         </button>
+                    {% elif booking.status == 'approved' and booking.payment_method == 'counter_payment' %}
+                        <!-- Counter Payment: Confirm Payment Button -->
+                        <div class="flex gap-2">
+                            <a href="{{ booking.pickup_location.google_maps_link }}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-warning bg-yellow-400 hover:bg-yellow-500 text-black border-none btn-sm gap-1 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg">
+                                <i class="fas fa-map-marker-alt text-black"></i> Locate Pickup
+                            </a>
+                        </div>
+                        <button
+                            class="btn btn-success btn-sm gap-1 hover:scale-105 transition-transform"
+                            hx-post="{% url 'confirm_counter_payment' booking.pk %}"
+                            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                            hx-trigger="click"
+                            hx-confirm="Confirm counter payment received for this booking?"
+                            hx-target="closest .booking-card"
+                            hx-swap="outerHTML">
+                            <i class="fas fa-cash-register"></i> Confirm Payment
+                        </button>
+                        <button class="btn btn-error btn-sm gap-1 hover:scale-105 transition-transform"
+                                hx-get="{% url 'decline_reason_modal' booking.pk %}"
+                                hx-target="#decline-modal-content"
+                                hx-swap="innerHTML"
+                                onclick="event.stopPropagation(); decline_modal.showModal()">
+                            <i class="fas fa-times"></i> Cancel Booking
+                        </button>
+                    {% elif booking.status == 'approved' and booking.payment_method == 'online payment' %}
+                        <!-- Online Payment: Awaiting payment -->
+                        <div class="flex gap-2">
+                            <a href="{{ booking.pickup_location.google_maps_link }}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-warning bg-yellow-400 hover:bg-yellow-500 text-black border-none btn-sm gap-1 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg">
+                                <i class="fas fa-map-marker-alt text-black"></i> Locate Pickup
+                            </a>
+                        </div>
+                        <button class="btn btn-error btn-sm gap-1 hover:scale-105 transition-transform"
+                                hx-get="{% url 'decline_reason_modal' booking.pk %}"
+                                hx-target="#decline-modal-content"
+                                hx-swap="innerHTML"
+                                onclick="event.stopPropagation(); decline_modal.showModal()">
+                            <i class="fas fa-times"></i> Cancel Booking
+                        </button>
                     {% elif booking.status == 'paid' and booking.car_instance.status == 'booked' %}
                         <!-- View Receipt for Paid & Booked -->
                         <button
@@ -558,6 +609,72 @@
         if (initialRemaining <= 0) {
             timerElement.textContent = 'Expired';
             timerContainer.classList.remove('bg-orange-50', 'text-orange-600', 'border-orange-200');
+            timerContainer.classList.add('bg-red-100', 'text-red-700', 'border-red-300');
+            return;
+        }
+        
+        // Initial update
+        updateTimer();
+        
+        // Update every second
+        const timerInterval = setInterval(updateTimer, 1000);
+    })();
+</script>
+{% elif booking.status == 'approved' and booking.payment_method == 'counter_payment' %}
+<script>
+    (function() {
+        const bookingId = {{ booking.id }};
+        const timerElement = document.getElementById('staff-timer-text-' + bookingId);
+        const timerContainer = document.getElementById('staff-timer-' + bookingId);
+        
+        if (!timerElement || !timerContainer) return;
+        
+        // Counter payment: 48 hours (172800 seconds)
+        const expirySeconds = {{ COUNTER_PAYMENT_EXPIRY_SECONDS|default:172800 }};
+        
+        // Calculate deadline: updated_at + expiry seconds
+        const deadline = new Date("{{ booking.updated_at|date:'c' }}").getTime() + (expirySeconds * 1000);
+        
+        function updateTimer() {
+            const now = new Date().getTime();
+            const remaining = deadline - now;
+            
+            // If time has expired, show expired
+            if (remaining <= 0) {
+                if (typeof timerInterval !== 'undefined') clearInterval(timerInterval);
+                timerElement.textContent = 'Expired';
+                timerContainer.classList.remove('bg-amber-50', 'text-amber-600', 'border-amber-200');
+                timerContainer.classList.add('bg-red-100', 'text-red-700', 'border-red-300');
+                return;
+            }
+            
+            // Calculate hours, minutes and seconds from remaining milliseconds
+            const totalSeconds = Math.floor(remaining / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            
+            let formattedTime;
+            if (hours > 0) {
+                formattedTime = String(hours) + 'h ' + String(minutes).padStart(2, '0') + 'm';
+            } else {
+                formattedTime = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+            }
+            
+            timerElement.textContent = formattedTime;
+            
+            // Visual warning when less than 2 hours remain
+            if (hours < 2) {
+                timerContainer.classList.remove('bg-amber-50', 'text-amber-600', 'border-amber-200');
+                timerContainer.classList.add('bg-red-100', 'text-red-700', 'border-red-300', 'animate-pulse');
+            }
+        }
+        
+        // Check immediately on load if already expired
+        const initialRemaining = deadline - new Date().getTime();
+        if (initialRemaining <= 0) {
+            timerElement.textContent = 'Expired';
+            timerContainer.classList.remove('bg-amber-50', 'text-amber-600', 'border-amber-200');
             timerContainer.classList.add('bg-red-100', 'text-red-700', 'border-red-300');
             return;
         }

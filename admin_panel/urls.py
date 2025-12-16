@@ -37,6 +37,9 @@ urlpatterns = [
     path('adminBookings/<int:pk>/complete-rental/', views.complete_rental, name='complete_rental'),
     path('bookings/<int:pk>/complete/', views.complete_booking_and_maintenance, name='complete_booking_and_maintenance'),
 
+    # === COUNTER PAYMENT FEATURE URL ===
+    path('adminBookings/<int:pk>/confirm-counter-payment/', views.confirm_counter_payment, name='confirm_counter_payment'),
+
     # === DRIVER ASSIGNMENT FEATURE URLS ===
     path('adminBookings/<int:pk>/assign-driver-modal/', views.assign_driver_modal, name='assign_driver_modal'),
     path('adminBookings/<int:pk>/assign-driver/', views.assign_driver, name='assign_driver'),
@@ -58,6 +61,7 @@ urlpatterns = [
     path('revenue_data/', views.revenue_data, name='revenue_data'),
     path('revenue_panel/', views.revenue_panel, name='revenue_panel'),
     path('reports_panel/', views.reports_panel, name='reports_panel'),
+    path('print-report/', views.print_report_view, name='print_report'),
     
     # --- Operations Calendar URLs ---
     path('calendar_panel/', views.calendar_panel, name='calendar_panel'),

@@ -1,0 +1,19 @@
+{# Payment Method Badge Component #}
+{# Usage: {% include "bookings/partials/_payment_method_badge.html" with payment_method=booking.payment_method %} #}
+
+{% if payment_method == 'online payment' %}
+    <span class="badge badge-info gap-1.5 px-3 py-2 text-white font-semibold shadow-sm">
+        <i class="fas fa-globe text-xs"></i>
+        Online Payment
+    </span>
+{% elif payment_method == 'counter_payment' %}
+    <span class="badge badge-warning gap-1.5 px-3 py-2 text-white font-semibold shadow-sm">
+        <i class="fas fa-store text-xs"></i>
+        Counter Payment
+    </span>
+{% else %}
+    <span class="badge badge-ghost gap-1.5 px-3 py-2 font-semibold">
+        <i class="fas fa-credit-card text-xs"></i>
+        {{ payment_method|default:"Unknown"|title }}
+    </span>
+{% endif %}

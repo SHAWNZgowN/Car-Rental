@@ -1,0 +1,598 @@
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Report - {{ generated_at|date:"M d, Y" }}</title>
+    <style>
+        /* A4 Print Styles */
+        @page {
+            size: A4;
+            margin: 15mm;
+            /* Hide browser default headers and footers (URL, date, page title) */
+            margin-top: 10mm;
+            margin-bottom: 10mm;
+        }
+
+        /* Additional rule to suppress browser headers/footers */
+        @page :first {
+            margin-top: 10mm;
+        }
+
+        @page :left {
+            margin-left: 15mm;
+        }
+
+        @page :right {
+            margin-right: 15mm;
+        }
+
+        @media print {
+            html, body {
+                width: 210mm;
+                height: 297mm;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .page-break {
+                page-break-after: always;
+            }
+            /* Note: To fully remove browser headers/footers (URL, page title, date),
+               users need to disable them in the browser print dialog:
+               - Chrome/Edge: Click "More settings" > uncheck "Headers and footers"
+               - Firefox: Page Setup > Margins & Header/Footer > set all to "--blank--" */
+        }
+
+        /* Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10pt;
+            line-height: 1.4;
+            color: #1f2937;
+            background: #ffffff;
+            padding: 20px;
+        }
+
+        /* Report Header */
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #1e40af;
+            margin-bottom: 20px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-placeholder {
+            width: 60px;
+            height: 60px;
+            background: #f3f4f6;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8pt;
+            color: #6b7280;
+            text-align: center;
+        }
+
+        .company-info {
+            text-align: left;
+        }
+
+        .company-name {
+            font-size: 18pt;
+            font-weight: bold;
+            color: #1e40af;
+            margin-bottom: 2px;
+        }
+
+        .company-tagline {
+            font-size: 9pt;
+            color: #6b7280;
+        }
+
+        .header-right {
+            text-align: right;
+        }
+
+        .report-title {
+            font-size: 14pt;
+            font-weight: bold;
+            color: #111827;
+            margin-bottom: 5px;
+        }
+
+        .report-meta {
+            font-size: 9pt;
+            color: #6b7280;
+        }
+
+        .report-meta span {
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        /* Filter Summary */
+        .filter-summary {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            font-size: 9pt;
+        }
+
+        .filter-summary-title {
+            font-weight: bold;
+            color: #374151;
+            margin-bottom: 5px;
+        }
+
+        .filter-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .filter-tag {
+            background: #ffffff;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            padding: 3px 8px;
+            font-size: 8pt;
+            color: #4b5563;
+        }
+
+        .filter-tag strong {
+            color: #1f2937;
+        }
+
+        /* Results Summary */
+        .results-summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 9pt;
+            color: #6b7280;
+        }
+
+        .results-count {
+            font-weight: bold;
+            color: #1f2937;
+        }
+
+        /* Data Table */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 9pt;
+        }
+
+        .data-table thead {
+            background: #1e40af;
+        }
+
+        .data-table th {
+            color: #ffffff;
+            font-weight: 600;
+            text-align: left;
+            padding: 10px 8px;
+            border: 1px solid #1e3a8a;
+        }
+
+        .data-table tbody tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f3f4f6;
+        }
+
+        .data-table td {
+            padding: 8px;
+            border: 1px solid #e5e7eb;
+            vertical-align: middle;
+        }
+
+        .data-table .text-right {
+            text-align: right;
+        }
+
+        .data-table .text-center {
+            text-align: center;
+        }
+
+        /* Status Badges */
+        .status-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 8pt;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-paid {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .status-completed {
+            background: #d1fae5;
+            color: #047857;
+        }
+
+        .status-penalty {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        /* Currency formatting */
+        .currency {
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+        }
+
+        .currency-primary {
+            color: #1e40af;
+        }
+
+        .currency-penalty {
+            color: #dc2626;
+        }
+
+        .text-muted {
+            color: #9ca3af;
+        }
+
+        /* Summary Section */
+        .report-summary {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .summary-title {
+            font-weight: bold;
+            color: #1f2937;
+            margin-bottom: 10px;
+            font-size: 10pt;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .summary-item {
+            text-align: center;
+        }
+
+        .summary-label {
+            font-size: 8pt;
+            color: #6b7280;
+            margin-bottom: 3px;
+        }
+
+        .summary-value {
+            font-size: 12pt;
+            font-weight: bold;
+            color: #1e40af;
+        }
+
+        /* Report Footer */
+        .report-footer {
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 8pt;
+            color: #9ca3af;
+        }
+
+        .footer-left {
+            text-align: left;
+        }
+
+        .footer-center {
+            text-align: center;
+        }
+
+        .footer-right {
+            text-align: right;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6b7280;
+        }
+
+        .empty-state-icon {
+            font-size: 48pt;
+            color: #d1d5db;
+            margin-bottom: 15px;
+        }
+
+        .empty-state-title {
+            font-size: 14pt;
+            font-weight: bold;
+            color: #374151;
+            margin-bottom: 5px;
+        }
+
+        .empty-state-text {
+            font-size: 10pt;
+        }
+
+        /* Print Button (no-print) */
+        .print-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .print-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 10pt;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .print-btn-primary {
+            background: #1e40af;
+            color: white;
+        }
+
+        .print-btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .print-btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+            border: 1px solid #d1d5db;
+        }
+
+        .print-btn-secondary:hover {
+            background: #e5e7eb;
+        }
+    </style>
+</head>
+<body>
+    <!-- Print Controls (hidden when printing) -->
+    <div class="print-controls no-print">
+        <button class="print-btn print-btn-primary" onclick="window.print()">
+            🖨️ Print Report
+        </button>
+        <button class="print-btn print-btn-secondary" onclick="window.close()">
+            ✕ Close
+        </button>
+    </div>
+
+    <!-- Report Header -->
+    <div class="report-header">
+        <div class="header-left">
+            <div class="logo-placeholder">
+                LOGO
+            </div>
+            <div class="company-info">
+                <div class="company-name">YOUR COMPANY NAME</div>
+                <div class="company-tagline">Car Rental Services</div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="report-title">Booking Report</div>
+            <div class="report-meta">
+                <span>Generated: {{ generated_at|date:"M d, Y g:i A" }}</span>
+                <span>Report Period: {{ filter_description }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Summary -->
+    <div class="filter-summary">
+        <div class="filter-summary-title">Applied Filters</div>
+        <div class="filter-tags">
+            <div class="filter-tag">
+                <strong>Status:</strong> {{ filters.status|default:"All"|title }}
+            </div>
+            {% if filters.date_range and filters.date_range != 'all' %}
+            <div class="filter-tag">
+                <strong>Period:</strong> 
+                {% if filters.date_range == 'today' %}Today
+                {% elif filters.date_range == 'week' %}This Week
+                {% elif filters.date_range == 'month' %}This Month
+                {% elif filters.date_range == 'year' %}This Year
+                {% else %}{{ filters.date_range|title }}
+                {% endif %}
+            </div>
+            {% endif %}
+            {% if filters.start_date or filters.end_date %}
+            <div class="filter-tag">
+                <strong>Date Range:</strong> 
+                {% if filters.start_date and filters.end_date %}
+                    {{ filters.start_date }} to {{ filters.end_date }}
+                {% elif filters.start_date %}
+                    From {{ filters.start_date }}
+                {% else %}
+                    Until {{ filters.end_date }}
+                {% endif %}
+            </div>
+            {% endif %}
+            {% if filters.service_type and filters.service_type != 'all' %}
+            <div class="filter-tag">
+                <strong>Service:</strong> 
+                {% if filters.service_type == 'self_drive' %}Self-Drive
+                {% elif filters.service_type == 'with_driver' %}With Driver
+                {% else %}{{ filters.service_type|title }}
+                {% endif %}
+            </div>
+            {% endif %}
+            {% if filters.car_category and filters.car_category != 'all' %}
+            <div class="filter-tag">
+                <strong>Category:</strong> {{ filters.car_category|title }}
+            </div>
+            {% endif %}
+            {% if filters.has_penalty and filters.has_penalty != 'all' %}
+            <div class="filter-tag">
+                <strong>Penalties:</strong> 
+                {% if filters.has_penalty == 'yes' %}Has Penalties
+                {% else %}No Penalties
+                {% endif %}
+            </div>
+            {% endif %}
+            {% if filters.search %}
+            <div class="filter-tag">
+                <strong>Search:</strong> "{{ filters.search }}"
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Results Summary -->
+    <div class="results-summary">
+        <div>
+            <span class="results-count">{{ total_records }}</span> booking{{ total_records|pluralize }} found
+        </div>
+        <div>
+            Total Revenue: <strong class="currency currency-primary">₱{{ total_grand_total|floatformat:2|intcomma }}</strong>
+            {% if total_penalties > 0 %}
+            | Penalties: <strong class="currency currency-penalty">₱{{ total_penalties|floatformat:2|intcomma }}</strong>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if bookings %}
+    <!-- Data Table -->
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 25%;">Customer</th>
+                <th style="width: 22%;">Car</th>
+                <th style="width: 15%;" class="text-right">Grand Total</th>
+                <th style="width: 13%;" class="text-right">Penalty</th>
+                <th style="width: 10%;" class="text-center">Status</th>
+                <th style="width: 15%;">Action Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for booking in bookings %}
+            <tr>
+                <td>{{ booking.user.get_full_name|default:booking.user.username }}</td>
+                <td>{{ booking.car.name }}</td>
+                <td class="text-right">
+                    <span class="currency currency-primary">₱{{ booking.grand_total|floatformat:2|intcomma }}</span>
+                </td>
+                <td class="text-right">
+                    {% if booking.penalty_total and booking.penalty_total > 0 %}
+                        <span class="currency currency-penalty">₱{{ booking.penalty_total|floatformat:2|intcomma }}</span>
+                    {% else %}
+                        <span class="text-muted">—</span>
+                    {% endif %}
+                </td>
+                <td class="text-center">
+                    {% if booking.status == "paid" %}
+                        <span class="status-badge status-paid">Paid</span>
+                    {% elif booking.status == "completed" %}
+                        <span class="status-badge status-completed">Completed</span>
+                    {% elif booking.status == "penalty" %}
+                        <span class="status-badge status-penalty">Penalty</span>
+                    {% else %}
+                        <span class="status-badge">{{ booking.status|title }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ booking.get_action_date|date:"M d, Y" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Summary Section -->
+    <div class="report-summary">
+        <div class="summary-title">Report Summary</div>
+        <div class="summary-grid">
+            <div class="summary-item">
+                <div class="summary-label">Total Bookings</div>
+                <div class="summary-value">{{ total_records }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Total Revenue</div>
+                <div class="summary-value">₱{{ total_grand_total|floatformat:2|intcomma }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Total Penalties</div>
+                <div class="summary-value" style="color: #dc2626;">₱{{ total_penalties|floatformat:2|intcomma }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Combined Total</div>
+                <div class="summary-value">₱{{ combined_total|floatformat:2|intcomma }}</div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-state">
+        <div class="empty-state-icon">📭</div>
+        <div class="empty-state-title">No Records Found</div>
+        <div class="empty-state-text">No bookings match the applied filters.</div>
+    </div>
+    {% endif %}
+
+    <!-- Report Footer -->
+    <div class="report-footer">
+        <div class="footer-left">
+            Generated by Car Rental Management System
+        </div>
+        <div class="footer-center">
+            — Confidential —
+        </div>
+        <div class="footer-right">
+            Printed: {{ generated_at|date:"M d, Y g:i A" }}
+        </div>
+    </div>
+
+    <!-- Auto-trigger print dialog -->
+    <script>
+        // Auto-open print dialog when page loads
+        window.onload = function() {
+            // Small delay to ensure styles are loaded
+            setTimeout(function() {
+                window.print();
+            }, 500);
+        };
+    </script>
+</body>
+</html>

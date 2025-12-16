@@ -56,6 +56,9 @@
                             <span class="font-semibold">Extended {{ booking.extension_count }}×</span>
                         </span>
                         {% endif %}
+                        
+                        {# Payment Method Badge #}
+                        {% include "bookings/partials/_payment_method_badge.html" with payment_method=booking.payment_method %}
                     </div>
 
                     <div class="flex items-center text-sm text-gray-600 mt-1.5">
@@ -287,12 +290,12 @@
                         </div>
                         {% endif %}
                     {% endwith %}
-                {% elif booking.payment_method == booking.PaymentMethod.PAY_ON_PICKUP %}
-                <!-- Pay on Pickup Notice -->
-                <div class="mt-4 p-3 bg-green-50 rounded-xl border border-green-200">
-                    <div class="flex items-center gap-2 text-green-700 text-sm">
-                        <i class="fas fa-money-bill-wave"></i>
-                        <span><strong>Pay on Pick-up</strong> — Please prepare payment when you collect the vehicle.</span>
+                {% elif booking.payment_method == booking.PaymentMethod.COUNTER_PAYMENT %}
+                <!-- Counter Payment Notice with 48-hour timer -->
+                <div id="timer-{{ booking.id }}" class="mt-4 p-3 bg-amber-50 rounded-xl border border-amber-200">
+                    <div class="flex items-center gap-2 text-amber-700 text-sm">
+                        <i class="fas fa-store"></i>
+                        <span><strong>Counter Payment</strong> — Pay at HQ within 48 hours. Auto-cancel in: <span id="timer-text-{{ booking.id }}" class="font-mono font-bold">--:--</span></span>
                     </div>
                 </div>
                 {% endif %}
