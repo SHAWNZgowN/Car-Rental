@@ -243,11 +243,14 @@
           }
       });
     </script>
-        <!-- Global Confirmation Modal Container -->
+        <!-- Global Confirmation Modal Container (content loaded via HTMX) -->
         <dialog id="confirmation_modal" class="modal modal-bottom sm:modal-middle">
-            <div class="modal-box max-w-md w-full p-0">
+            <div class="modal-box max-w-md w-full p-0 bg-transparent shadow-none overflow-visible">
                 <div id="confirmation-modal-root">
-                    {% include "partials/_confirmation_modal.html" %}
+                    <!-- Modal content loaded dynamically via HTMX -->
+                    <div class="flex justify-center items-center p-12">
+                        <div class="w-12 h-12 border-4 border-gray-200 rounded-full animate-spin border-t-primary"></div>
+                    </div>
                 </div>
             </div>
             <form method="dialog" class="modal-backdrop">
@@ -259,86 +262,46 @@
           // Expose CSRF token for dynamic form submissions
           window.csrfToken = '{{ csrf_token }}';
 
-          // Show confirmation modal with configurable options.
-          // options: { title, message, confirmUrl, method, confirmText, cancelText, type, icon, onConfirm }
+          // Legacy function for backward compatibility (now uses HTMX)
+          // For new code, use HTMX hx-get to load modal content instead
           function showConfirmationModal(options = {}) {
             const modal = document.getElementById('confirmation_modal');
             const root = document.getElementById('confirmation-modal-root');
             if (!modal || !root) return;
 
-            const titleEl = root.querySelector('h3');
-            const messageEl = root.querySelector('.p-6 p') || root.querySelector('p');
-            const confirmBtn = root.querySelector('#confirmation-modal-confirm-btn') || root.querySelector('button[type="submit"]');
+            // Build URL with query params
+            const params = new URLSearchParams();
+            if (options.title) params.set('title', options.title);
+            if (options.message) params.set('message', options.message);
+            if (options.confirmUrl) params.set('confirm_url', options.confirmUrl);
+            if (options.type) params.set('type', options.type);
+            if (options.icon) params.set('icon', options.icon);
+            if (options.confirmText) params.set('confirm_text', options.confirmText);
+            if (options.cancelText) params.set('cancel_text', options.cancelText);
 
-            // Update title and message
-            if (titleEl && options.title) titleEl.textContent = options.title;
-            if (messageEl && options.message) messageEl.textContent = options.message;
+            // Use HTMX to load modal content
+            const url = '/admin_panel/confirmation-modal/?' + params.toString();
+            
+            // Show loading state
+            root.innerHTML = `
+              <div class="flex justify-center items-center p-12">
+                <div class="w-12 h-12 border-4 border-gray-200 rounded-full animate-spin border-t-primary"></div>
+              </div>
+            `;
 
-            // Update confirm button text and styling
-            if (confirmBtn) {
-              if (options.confirmText) confirmBtn.textContent = options.confirmText;
-
-              // reset classes then apply
-              confirmBtn.classList.remove('btn-primary', 'btn-error', 'btn-warning');
-              if (options.type === 'danger') confirmBtn.classList.add('btn-error');
-              else if (options.type === 'warning') confirmBtn.classList.add('btn-warning');
-              else confirmBtn.classList.add('btn-primary');
-
-              // Remove previous click handlers by cloning
-              const newBtn = confirmBtn.cloneNode(true);
-              confirmBtn.parentNode.replaceChild(newBtn, confirmBtn);
-
-              newBtn.addEventListener('click', function (e) {
-                e.preventDefault();
-                // If caller provided onConfirm callback, call it
-                if (typeof options.onConfirm === 'function') {
-                  try { options.onConfirm(); } catch (err) { console.error(err); }
-                  modal.close();
-                  return;
-                }
-
-                // If confirmUrl provided, create and submit a form (POST by default)
-                if (options.confirmUrl) {
-                  const method = (options.method || 'POST').toUpperCase();
-                  const form = document.createElement('form');
-                  form.method = 'POST';
-                  form.action = options.confirmUrl;
-                  form.style.display = 'none';
-
-                  const csrf = document.createElement('input');
-                  csrf.type = 'hidden';
-                  csrf.name = 'csrfmiddlewaretoken';
-                  csrf.value = window.csrfToken || '';
-                  form.appendChild(csrf);
-
-                  if (method !== 'POST') {
-                    const m = document.createElement('input');
-                    m.type = 'hidden';
-                    m.name = '_method';
-                    m.value = method;
-                    form.appendChild(m);
-                  }
-
-                  document.body.appendChild(form);
-                  form.submit();
-                  modal.close();
-                  return;
-                }
-
-                // Default: just close
-                modal.close();
-              });
-            }
-
-            // Open the modal
+            // Open modal
             try {
               if (typeof modal.showModal === 'function') modal.showModal();
               else modal.setAttribute('open', '');
             } catch (err) {
               modal.setAttribute('open', '');
             }
+
+            // Fetch content via HTMX
+            htmx.ajax('GET', url, {target: '#confirmation-modal-root', swap: 'innerHTML'});
           }
         </script>
+
 
         <!-- YouTube-style Page Transition Script -->
         <script>

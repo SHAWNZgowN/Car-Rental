@@ -435,10 +435,13 @@ def generate_receipt_for_booking(booking):
             logger.info(f"Generated receipt number {payment.receipt_number} for existing Payment {payment.id}")
     else:
         # No payment record - create one with receipt number
+        # Use a unique payment_intent_id for counter payments to avoid unique constraint
+        counter_payment_intent_id = f"counter_{uuid4().hex}"
         payment = Payment.objects.create(
             booking=booking,
             amount=booking.grand_total,
             status='succeeded',
+            payment_intent_id=counter_payment_intent_id,
             receipt_number=uuid4()
         )
         logger.info(f"Created new Payment {payment.id} with receipt {payment.receipt_number} for booking {booking.id}")

@@ -92,18 +92,18 @@
                 <div class="pt-3 border-t">
                     {% if instance.status == 'available' %}
                         <button class="btn btn-outline btn-warning btn-sm w-full"
-                                hx-post="{% url 'change_car_status' instance.pk %}"
-                                hx-target="closest .bg-white"
-                                hx-swap="outerHTML"
-                                hx-confirm="Move {{ instance.plate_number }} to Maintenance?">
+                                hx-get="{% url 'confirmation_modal' %}?title=Send to Maintenance&message=Move {{ instance.plate_number }} to Maintenance?&confirm_url={% url 'change_car_status' instance.pk %}&type=warning&confirm_text=Confirm&icon=fas fa-tools"
+                                hx-target="#confirmation-modal-root"
+                                hx-swap="innerHTML"
+                                onclick="confirmation_modal.showModal()">
                             <i class="fas fa-tools mr-1"></i> Send to Maintenance
                         </button>
                     {% elif instance.status == 'maintenance' %}
                         <button class="btn btn-success btn-sm w-full"
-                                hx-post="{% url 'change_car_status' instance.pk %}"
-                                hx-target="closest .bg-white"
-                                hx-swap="outerHTML"
-                                hx-confirm="Set {{ instance.plate_number }} to Available?">
+                                hx-get="{% url 'confirmation_modal' %}?title=Set to Available&message=Set {{ instance.plate_number }} to Available?&confirm_url={% url 'change_car_status' instance.pk %}&type=info&confirm_text=Confirm&icon=fas fa-check-circle"
+                                hx-target="#confirmation-modal-root"
+                                hx-swap="innerHTML"
+                                onclick="confirmation_modal.showModal()">
                             <i class="fas fa-check-circle mr-1"></i> Set to Available
                         </button>
                     {% else %}

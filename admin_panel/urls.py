@@ -23,7 +23,7 @@ urlpatterns = [
     # Main entry point for the booking management page
     path('adminBookings/', views.adminBookings, name='adminBookings'), 
     
-     # URL for fetching MAIN tab content (uses the 'router' view)
+    # URL for fetching MAIN tab content (uses the 'router' view)
     path('adminBookings/list/<str:tab>/', views.booking_list_partial, name='booking_list_partial'),
     
     # NEW: HTMX partial for fetching modal content (replaces detail)
@@ -69,7 +69,10 @@ urlpatterns = [
     
     path('htmx-messages/', views.htmx_messages, name='htmx_messages'),
 
-     # Notification Management URLs
+    # Notification Management URLs
     path('notifications/read/<int:notification_id>/', views.mark_notification_read, name='mark_notification_read'),
-    path('notifications/read-all/', views.mark_all_notifications_read, name='mark_all_notifications_read'),
+    path('notifications/read/all/', views.mark_all_notifications_read, name='mark_all_notifications_read'),
+    
+    # Confirmation Modal
+    path('confirmation-modal/', views.confirmation_modal, name='confirmation_modal'),
 ]

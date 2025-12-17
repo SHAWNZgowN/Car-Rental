@@ -336,12 +336,10 @@
                     </button>
                     
                     <button class="btn btn-success btn-sm gap-1 hover:scale-105 transition-transform"
-                            hx-post="{% url 'mark_penalty_paid' booking.pk %}"
-                            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-                            hx-trigger="click"
-                            hx-confirm="Mark this penalty as paid and complete the booking?"
-                            hx-target="closest .booking-card"
-                            hx-swap="outerHTML">
+                            hx-get="{% url 'confirmation_modal' %}?title=Confirm Payment&message=Mark this penalty of ₱{{ booking.penalty_amount|floatformat:2 }} as paid and complete the booking?&confirm_url={% url 'mark_penalty_paid' booking.pk %}&type=info&confirm_text=Confirm Payment&icon=fas fa-check-circle"
+                            hx-target="#confirmation-modal-root"
+                            hx-swap="innerHTML"
+                            onclick="event.stopPropagation(); confirmation_modal.showModal()">
                         <i class="fas fa-check-circle"></i> Confirm Payment
                     </button>
                     {% comment %} <button class="btn btn-error btn-sm gap-1 hover:scale-105 transition-transform"
@@ -379,12 +377,10 @@
                         <!-- For self-drive bookings: Direct approval -->
                         <button 
                             class="btn btn-success btn-sm gap-1 hover:scale-105 transition-transform" 
-                            hx-post="{% url 'approve_booking' booking.pk %}" 
-                            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-                            hx-trigger="click"
-                            hx-confirm="Approve this booking?" 
-                            hx-target="closest .booking-card" 
-                            hx-swap="outerHTML">
+                            hx-get="{% url 'confirmation_modal' %}?title=Approve Booking&message=Are you sure you want to approve this booking?&confirm_url={% url 'approve_booking' booking.pk %}&type=info&confirm_text=Approve&icon=fas fa-check"
+                            hx-target="#confirmation-modal-root"
+                            hx-swap="innerHTML"
+                            onclick="event.stopPropagation(); confirmation_modal.showModal()">
                             <i class="fas fa-check"></i> Approve
                         </button>
                         {% endif %}
@@ -424,12 +420,10 @@
                         </div>
                         <button
                             class="btn btn-success btn-sm gap-1 hover:scale-105 transition-transform"
-                            hx-post="{% url 'confirm_counter_payment' booking.pk %}"
-                            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-                            hx-trigger="click"
-                            hx-confirm="Confirm counter payment received for this booking?"
-                            hx-target="closest .booking-card"
-                            hx-swap="outerHTML">
+                            hx-get="{% url 'confirmation_modal' %}?title=Confirm Counter Payment&message=Confirm payment of ₱{{ booking.grand_total|floatformat:2 }} received at counter for this booking?&confirm_url={% url 'confirm_counter_payment' booking.pk %}&type=info&confirm_text=Confirm Payment&icon=fas fa-cash-register"
+                            hx-target="#confirmation-modal-root"
+                            hx-swap="innerHTML"
+                            onclick="event.stopPropagation(); confirmation_modal.showModal()">
                             <i class="fas fa-cash-register"></i> Confirm Payment
                         </button>
                         <button class="btn btn-error btn-sm gap-1 hover:scale-105 transition-transform"
@@ -484,12 +478,10 @@
                         {% else %}
                             <button 
                                 class="btn btn-success btn-sm gap-1 hover:scale-105 transition-transform"
-                                hx-post="{% url 'start_rental' booking.pk %}" 
-                                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-                                hx-trigger="click" 
-                                hx-confirm="Mark this booking as picked up?" 
-                                hx-target="closest .booking-card" 
-                                hx-swap="outerHTML">
+                                hx-get="{% url 'confirmation_modal' %}?title=Mark Picked Up&message=Are you sure this booking has been picked up by the customer?&confirm_url={% url 'start_rental' booking.pk %}&type=info&confirm_text=Confirm Pickup&icon=fas fa-car-side"
+                                hx-target="#confirmation-modal-root"
+                                hx-swap="innerHTML"
+                                onclick="event.stopPropagation(); confirmation_modal.showModal()">
                                 <i class="fas fa-car-side"></i> Mark Picked Up
                             </button>
                         {% endif %}
@@ -528,12 +520,10 @@
 
                         <button 
                             class="btn btn-success btn-sm gap-1 hover:scale-105 transition-transform"
-                            hx-post="{% url 'complete_booking_and_maintenance' booking.pk %}"
-                            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-                            hx-trigger="click"
-                            hx-confirm="Mark this booking as completed and set the car to maintenance?"
-                            hx-target="closest .booking-card"
-                            hx-swap="outerHTML">
+                            hx-get="{% url 'confirmation_modal' %}?title=Complete Booking&message=Mark this booking as completed and set the car to maintenance?&confirm_url={% url 'complete_booking_and_maintenance' booking.pk %}&type=warning&confirm_text=Mark Completed&icon=fas fa-flag-checkered"
+                            hx-target="#confirmation-modal-root"
+                            hx-swap="innerHTML"
+                            onclick="event.stopPropagation(); confirmation_modal.showModal()">
                             <i class="fas fa-flag-checkered"></i> Mark Completed
                         </button>
                     {% endif %}
