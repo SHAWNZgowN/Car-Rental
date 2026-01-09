@@ -202,7 +202,6 @@ if (typeof window.BookingDatePicker === 'undefined') {
             ).join('')}
                             ${this.blockedRanges.length > 5 ? `<li class="text-amber-600 font-medium">+ ${this.blockedRanges.length - 5} more periods</li>` : ''}
                         </ul>
-                        ${this.earliestAvailable ? `<p class="text-xs text-green-700 mt-2 font-medium"><i class="fas fa-check-circle mr-1"></i>Available from: ${this.formatDate(this.earliestAvailable)}</p>` : ''}
                     </div>
                 </div>
             `;
