@@ -57,25 +57,26 @@ def approve_booking(request, pk):
     
     add_message(request, f"Booking #{booking.pk} approved. {message}", level='success')
     
-    # Customer notification
-    try:
-        base = reverse('booking_list')
-        link = f"{base}?tab=recent"
+    # Customer notification (skip for walk-ins)
+    if booking.user:
+        try:
+            base = reverse('booking_list')
+            link = f"{base}?tab=recent"
 
-        Notification.objects.create(
-            user=booking.user,
-            audience=Notification.Audience.CUSTOMER,
-            notification_type=Notification.NotificationType.BOOKING_APPROVED,
-            title=f"Booking #{booking.pk} approved",
-            message=f"Your booking #{booking.pk} has been approved. {message}",
-            link=link,
-            related_booking_id=booking.pk,
-            icon='fa-check-circle',
-            color='green',
-            priority=1,
-        )
-    except Exception:
-        pass
+            Notification.objects.create(
+                user=booking.user,
+                audience=Notification.Audience.CUSTOMER,
+                notification_type=Notification.NotificationType.BOOKING_APPROVED,
+                title=f"Booking #{booking.pk} approved",
+                message=f"Your booking #{booking.pk} has been approved. {message}",
+                link=link,
+                related_booking_id=booking.pk,
+                icon='fa-check-circle',
+                color='green',
+                priority=1,
+            )
+        except Exception:
+            pass
 
     response = HttpResponse(status=204)
     response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
@@ -218,25 +219,26 @@ def approve_booking_with_driver(request, pk):
     
     add_message(request, f"Booking #{booking.pk} approved with driver {driver.full_name}. {message}", level='success')
     
-    # Customer notification
-    try:
-        base = reverse('booking_list')
-        link = f"{base}?tab=recent"
-        
-        Notification.objects.create(
-            user=booking.user,
-            audience=Notification.Audience.CUSTOMER,
-            notification_type=Notification.NotificationType.BOOKING_APPROVED,
-            title=f"Booking #{booking.pk} approved",
-            message=f"Your booking #{booking.pk} has been approved. Driver: {driver.full_name}",
-            link=link,
-            related_booking_id=booking.pk,
-            icon='fa-check-circle',
-            color='green',
-            priority=1,
-        )
-    except Exception:
-        pass
+    # Customer notification (skip for walk-ins)
+    if booking.user:
+        try:
+            base = reverse('booking_list')
+            link = f"{base}?tab=recent"
+            
+            Notification.objects.create(
+                user=booking.user,
+                audience=Notification.Audience.CUSTOMER,
+                notification_type=Notification.NotificationType.BOOKING_APPROVED,
+                title=f"Booking #{booking.pk} approved",
+                message=f"Your booking #{booking.pk} has been approved. Driver: {driver.full_name}",
+                link=link,
+                related_booking_id=booking.pk,
+                icon='fa-check-circle',
+                color='green',
+                priority=1,
+            )
+        except Exception:
+            pass
     
     response = HttpResponse(status=204)
     response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
@@ -294,26 +296,27 @@ def decline_booking(request, pk):
     
     add_message(request, f"Booking #{booking.pk} declined. Car instance freed if assigned.", level='error')
     
-    # Customer notification
-    try:
-        base = reverse('booking_list')
-        link = f"{base}?tab=history"
-        reasons_message = "; ".join(decline_reasons_list)
+    # Customer notification (skip for walk-ins)
+    if booking.user:
+        try:
+            base = reverse('booking_list')
+            link = f"{base}?tab=history"
+            reasons_message = "; ".join(decline_reasons_list)
 
-        Notification.objects.create(
-            user=booking.user,
-            audience=Notification.Audience.CUSTOMER,
-            notification_type=Notification.NotificationType.BOOKING_DECLINED,
-            title=f"Booking #{booking.pk} declined",
-            message=f"Your booking #{booking.pk} was declined. Reason(s): {reasons_message}",
-            link=link,
-            related_booking_id=booking.pk,
-            icon='fa-times-circle',
-            color='red',
-            priority=1,
-        )
-    except Exception:
-        pass
+            Notification.objects.create(
+                user=booking.user,
+                audience=Notification.Audience.CUSTOMER,
+                notification_type=Notification.NotificationType.BOOKING_DECLINED,
+                title=f"Booking #{booking.pk} declined",
+                message=f"Your booking #{booking.pk} was declined. Reason(s): {reasons_message}",
+                link=link,
+                related_booking_id=booking.pk,
+                icon='fa-times-circle',
+                color='red',
+                priority=1,
+            )
+        except Exception:
+            pass
 
     response = HttpResponse(status=204)
     response['HX-Trigger'] = json.dumps({'bookingListChanged': None})

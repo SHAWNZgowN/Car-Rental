@@ -98,25 +98,26 @@ def add_penalty(request, booking_pk):
         
         add_message(request, f"Penalties totaling {total_penalty_amount} added to Booking #{booking.pk}.", level='success')
         
-        # Customer notification
-        try:
-            base = reverse('booking_list')
-            link = f"{base}?tab=recent"
+        # Customer notification (skip for walk-ins)
+        if booking.user:
+            try:
+                base = reverse('booking_list')
+                link = f"{base}?tab=recent"
 
-            Notification.objects.create(
-                user=booking.user,
-                audience=Notification.Audience.CUSTOMER,
-                notification_type=Notification.NotificationType.PENALTY_ADDED,
-                title=f"Penalty added to Booking #{booking.pk}",
-                message=f"A penalty of {total_penalty_amount} has been added to your booking #{booking.pk}.",
-                link=link,
-                related_booking_id=booking.pk,
-                icon='fa-exclamation-triangle',
-                color='red',
-                priority=1,
-            )
-        except Exception:
-            pass
+                Notification.objects.create(
+                    user=booking.user,
+                    audience=Notification.Audience.CUSTOMER,
+                    notification_type=Notification.NotificationType.PENALTY_ADDED,
+                    title=f"Penalty added to Booking #{booking.pk}",
+                    message=f"A penalty of {total_penalty_amount} has been added to your booking #{booking.pk}.",
+                    link=link,
+                    related_booking_id=booking.pk,
+                    icon='fa-exclamation-triangle',
+                    color='red',
+                    priority=1,
+                )
+            except Exception:
+                pass
     else:
         booking.penalty_amount = Decimal('0.00')
         booking.penalty_status = 'none'
@@ -148,25 +149,26 @@ def mark_penalty_paid(request, booking_pk):
     
     add_message(request, f"Booking #{booking.pk} penalty paid and completed.", level='success')
     
-    # Customer notification
-    try:
-        base = reverse('booking_list')
-        link = f"{base}?tab=recent"
+    # Customer notification (skip for walk-ins)
+    if booking.user:
+        try:
+            base = reverse('booking_list')
+            link = f"{base}?tab=recent"
 
-        Notification.objects.create(
-            user=booking.user,
-            audience=Notification.Audience.CUSTOMER,
-            notification_type=Notification.NotificationType.BOOKING_PAID,
-            title=f"Penalty paid for Booking #{booking.pk}",
-            message=f"Your penalty for booking #{booking.pk} has been marked as paid and the booking completed.",
-            link=link,
-            related_booking_id=booking.pk,
-            icon='fa-dollar-sign',
-            color='green',
-            priority=0,
-        )
-    except Exception:
-        pass
+            Notification.objects.create(
+                user=booking.user,
+                audience=Notification.Audience.CUSTOMER,
+                notification_type=Notification.NotificationType.BOOKING_PAID,
+                title=f"Penalty paid for Booking #{booking.pk}",
+                message=f"Your penalty for booking #{booking.pk} has been marked as paid and the booking completed.",
+                link=link,
+                related_booking_id=booking.pk,
+                icon='fa-dollar-sign',
+                color='green',
+                priority=0,
+            )
+        except Exception:
+            pass
 
     response = HttpResponse(status=204)
     response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
@@ -187,9 +189,11 @@ def mark_delinquent(request, booking_pk):
     if not booking.car_instance:
         return HttpResponse(f"Cannot mark delinquent: No car instance assigned to Booking #{booking.pk}.", status=400)
 
-    user = booking.user
-    user.is_active = False
-    user.save()
+    # Deactivate user account (skip for walk-ins)
+    if booking.user:
+        user = booking.user
+        user.is_active = False
+        user.save()
     
     booking.status = Booking.Status.COMPLETED
     booking.penalty_status = 'paid'
@@ -206,25 +210,26 @@ def mark_delinquent(request, booking_pk):
         level='error'
     )
     
-    # Customer notification
-    try:
-        base = reverse('booking_list')
-        link = f"{base}?tab=recent"
+    # Customer notification (skip for walk-ins)
+    if booking.user:
+        try:
+            base = reverse('booking_list')
+            link = f"{base}?tab=recent"
 
-        Notification.objects.create(
-            user=booking.user,
-            audience=Notification.Audience.CUSTOMER,
-            notification_type=Notification.NotificationType.PAYMENT_FAILED,
-            title=f"Account action on Booking #{booking.pk}",
-            message=f"Your account has been marked delinquent and deactivated. Contact support if this is an error.",
-            link=link,
-            related_booking_id=booking.pk,
-            icon='fa-user-slash',
-            color='red',
-            priority=2,
-        )
-    except Exception:
-        pass
+            Notification.objects.create(
+                user=booking.user,
+                audience=Notification.Audience.CUSTOMER,
+                notification_type=Notification.NotificationType.PAYMENT_FAILED,
+                title=f"Account action on Booking #{booking.pk}",
+                message=f"Your account has been marked delinquent and deactivated. Contact support if this is an error.",
+                link=link,
+                related_booking_id=booking.pk,
+                icon='fa-user-slash',
+                color='red',
+                priority=2,
+            )
+        except Exception:
+            pass
 
     response = HttpResponse(status=204)
     response['HX-Trigger'] = json.dumps({'notificationsUpdated': None})

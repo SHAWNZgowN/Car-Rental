@@ -62,6 +62,14 @@ urlpatterns = [
     path('revenue_panel/', views.revenue_panel, name='revenue_panel'),
     path('reports_panel/', views.reports_panel, name='reports_panel'),
     path('print-report/', views.print_report_view, name='print_report'),
+
+    # === POS / CASHIER FEATURE URLS ===
+    path('pos/', views.adminPOS, name='adminPOS'),
+    path('pos/cars/', views.pos_available_cars, name='pos_available_cars'),
+    path('pos/calculate/', views.pos_calculate_price, name='pos_calculate_price'),
+    path('pos/create/', views.pos_create_booking, name='pos_create_booking'),
+    path('pos/drivers/', views.pos_get_drivers, name='pos_get_drivers'),
+
     
     # --- Operations Calendar URLs ---
     path('calendar_panel/', views.calendar_panel, name='calendar_panel'),

@@ -8,10 +8,18 @@
         <div class="flex justify-between items-start">
             <div>
                 <h2 class="text-2xl font-bold mb-2">
-                    {{ booking.user.get_full_name|default:booking.user.username|title }}
+                    {% if booking.user %}
+                        {{ booking.user.get_full_name|default:booking.user.username|title }}
+                    {% else %}
+                        {{ booking.guest_name|title }} <span class="badge badge-sm badge-ghost ml-2">Guest</span>
+                    {% endif %}
                 </h2>
                 <p class="text-sm">
-                    <i class="fas fa-envelope mr-2"></i>{{ booking.user.email }}
+                    {% if booking.user %}
+                        <i class="fas fa-envelope mr-2"></i>{{ booking.user.email }}
+                    {% else %}
+                        <i class="fas fa-phone mr-2"></i>{{ booking.guest_contact }}
+                    {% endif %}
                 </p>
                 <p class="text-sm mt-1">
                     <i class="fas fa-hashtag mr-2"></i>Booking ID: {{ booking.id }}
@@ -96,37 +104,63 @@
                     <div class="space-y-2">
                         <div class="flex items-center text-sm">
                             <i class="fas fa-user w-5 text-gray-400"></i>
-                            <span class="font-medium text-gray-700">{{ booking.user.get_full_name|default:booking.user.username|title }}</span>
+                            <span class="font-medium text-gray-700">
+                                {% if booking.user %}
+                                    {{ booking.user.get_full_name|default:booking.user.username|title }}
+                                {% else %}
+                                    {{ booking.guest_name|title }} (Guest)
+                                {% endif %}
+                            </span>
                         </div>
                         
-                        {% if booking.user.email %}
-                        <div class="flex items-center text-sm">
-                            <i class="fas fa-envelope w-5 text-gray-400"></i>
-                            <a href="mailto:{{ booking.user.email }}" class="text-blue-600 hover:underline">
-                                {{ booking.user.email }}
-                            </a>
-                        </div>
-                        {% endif %}
-                        
-                        {% if booking.user.profile.phone %}
-                        <div class="flex items-center text-sm">
-                            <i class="fas fa-phone w-5 text-gray-400"></i>
-                            <a href="tel:{{ booking.user.profile.phone }}" class="text-blue-600 hover:underline">
-                                {{ booking.user.profile.phone }}
-                            </a>
-                        </div>
-                        {% endif %}
-                        
-                        {% if booking.user.profile.fb_username %}
-                        <div class="flex items-center text-sm">
-                            <i class="fab fa-facebook w-5 text-gray-400"></i>
-                            <a href="https://facebook.com/{{ booking.user.profile.fb_username }}" 
-                               target="_blank" 
-                               rel="noopener noreferrer" 
-                               class="text-blue-600 hover:underline">
-                                {{ booking.user.profile.fb_username }}
-                            </a>
-                        </div>
+                        {% if booking.user %}
+                            {% if booking.user.email %}
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-envelope w-5 text-gray-400"></i>
+                                <a href="mailto:{{ booking.user.email }}" class="text-blue-600 hover:underline">
+                                    {{ booking.user.email }}
+                                </a>
+                            </div>
+                            {% endif %}
+                            
+                            {% if booking.user.profile.phone %}
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-phone w-5 text-gray-400"></i>
+                                <a href="tel:{{ booking.user.profile.phone }}" class="text-blue-600 hover:underline">
+                                    {{ booking.user.profile.phone }}
+                                </a>
+                            </div>
+                            {% endif %}
+                            
+                            {% if booking.user.profile.fb_username %}
+                            <div class="flex items-center text-sm">
+                                <i class="fab fa-facebook w-5 text-gray-400"></i>
+                                <a href="https://facebook.com/{{ booking.user.profile.fb_username }}" 
+                                   target="_blank" 
+                                   rel="noopener noreferrer" 
+                                   class="text-blue-600 hover:underline">
+                                    {{ booking.user.profile.fb_username }}
+                                </a>
+                            </div>
+                            {% endif %}
+                        {% else %}
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-phone w-5 text-gray-400"></i>
+                                <a href="tel:{{ booking.guest_contact }}" class="text-blue-600 hover:underline">
+                                    {{ booking.guest_contact }}
+                                </a>
+                            </div>
+                            {% if booking.guest_facebook %}
+                            <div class="flex items-center text-sm">
+                                <i class="fab fa-facebook w-5 text-gray-400"></i>
+                                <a href="{{ booking.guest_facebook }}" 
+                                   target="_blank" 
+                                   rel="noopener noreferrer" 
+                                   class="text-blue-600 hover:underline">
+                                    Facebook Profile
+                                </a>
+                            </div>
+                            {% endif %}
                         {% endif %}
                     </div>
                 </div>
@@ -135,27 +169,34 @@
                 <div class="bg-blue-50 p-4 rounded-lg">
                     <p class="text-xs text-gray-500 mb-3 font-semibold uppercase">Quick Actions</p>
                     <div class="flex flex-col sm:flex-row gap-4">
-                        {% if booking.user.profile.phone %}
-                        <a href="tel:{{ booking.user.profile.phone }}" 
-                           class="btn btn-sm btn-outline btn-success gap-1">
-                            <i class="fas fa-phone"></i> Call
-                        </a>
-                        {% endif %}
-                        
-                        {% if booking.user.email %}
-                        <a href="mailto:{{ booking.user.email }}" 
-                           class="btn btn-sm btn-outline btn-info gap-1">
-                            <i class="fas fa-envelope"></i> Email
-                        </a>
-                        {% endif %}
-                        
-                        {% if booking.user.profile.fb_username %}
-                        <a href="https://facebook.com/{{ booking.user.profile.fb_username }}" 
-                           target="_blank" 
-                           rel="noopener noreferrer"
-                           class="btn btn-sm btn-outline btn-primary gap-1">
-                            <i class="fab fa-facebook-messenger"></i> Message
-                        </a>
+                        {% if booking.user %}
+                            {% if booking.user.profile.phone %}
+                            <a href="tel:{{ booking.user.profile.phone }}" 
+                               class="btn btn-sm btn-outline btn-success gap-1">
+                                <i class="fas fa-phone"></i> Call
+                            </a>
+                            {% endif %}
+                            
+                            {% if booking.user.email %}
+                            <a href="mailto:{{ booking.user.email }}" 
+                               class="btn btn-sm btn-outline btn-info gap-1">
+                                <i class="fas fa-envelope"></i> Email
+                            </a>
+                            {% endif %}
+                            
+                            {% if booking.user.profile.fb_username %}
+                            <a href="https://facebook.com/{{ booking.user.profile.fb_username }}" 
+                               target="_blank" 
+                               rel="noopener noreferrer"
+                               class="btn btn-sm btn-outline btn-primary gap-1">
+                                <i class="fab fa-facebook-messenger"></i> Message
+                            </a>
+                            {% endif %}
+                        {% else %}
+                            <a href="tel:{{ booking.guest_contact }}" 
+                               class="btn btn-sm btn-outline btn-success gap-1">
+                                <i class="fas fa-phone"></i> Call
+                            </a>
                         {% endif %}
                     </div>
                 </div>
@@ -165,6 +206,7 @@
             <div class="bg-gray-50 p-4 rounded-lg">
                 <p class="text-xs text-blue-500 mb-3 font-semibold uppercase">Verification Documents</p>
                 
+                {% if booking.user %}
                 <div class="grid grid-cols-2 md:grid-cols-2 gap-3">
                     <!-- Valid ID Front -->
                     <div class="text-center">
@@ -264,6 +306,24 @@
                     </div>
                     {% endif %}
                 </div>
+                {% else %}
+                <!-- Guest Documents (Placeholder or License Number) -->
+                <div class="text-center py-8 bg-white rounded border border-gray-200 border-dashed">
+                    {% if booking.guest_license_number %}
+                    <div class="mb-2">
+                        <i class="fas fa-id-card text-blue-400 text-3xl"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-gray-700">Driver's License Recorded</p>
+                    <p class="text-lg font-mono font-bold text-gray-800 mt-1">{{ booking.guest_license_number }}</p>
+                    <p class="text-xs text-gray-500 mt-2">Physical copy verified at counter</p>
+                    {% else %}
+                    <div class="mb-2">
+                        <i class="fas fa-user-check text-gray-300 text-3xl"></i>
+                    </div>
+                    <p class="text-sm text-gray-500">Walk-in Customer (In-person Verification)</p>
+                    {% endif %}
+                </div>
+                {% endif %}
             </div>
         </div>
 

@@ -64,6 +64,15 @@ from .booking_actions import (
     confirm_counter_payment,
 )
 
+# POS Views
+from .pos import (
+    adminPOS,
+    pos_available_cars,
+    pos_calculate_price,
+    pos_create_booking,
+    pos_get_drivers,
+)
+
 # Rental views
 from .rentals import (
     start_rental,
@@ -137,6 +146,13 @@ __all__ = [
     'decline_booking',
     'decline_reason_modal',
     'confirm_counter_payment',
+
+    # POS Views
+    'adminPOS',
+    'pos_available_cars',
+    'pos_calculate_price',
+    'pos_create_booking',
+    'pos_get_drivers',
     
     # Rentals
     'start_rental',

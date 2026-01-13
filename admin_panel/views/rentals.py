@@ -48,25 +48,26 @@ def start_rental(request, pk):
 
     add_message(request, f"Booking #{booking.pk} marked as picked up. Car {booking.car_instance.plate_number} is now in use.", level='success')
 
-    # Customer notification
-    try:
-        base = reverse('booking_list')
-        link = f"{base}?tab=recent"
+    # Customer notification (skip for walk-ins)
+    if booking.user:
+        try:
+            base = reverse('booking_list')
+            link = f"{base}?tab=recent"
 
-        Notification.objects.create(
-            user=booking.user,
-            audience=Notification.Audience.CUSTOMER,
-            notification_type=Notification.NotificationType.PICKUP_TODAY,
-            title=f"Booking #{booking.pk} picked up",
-            message=f"Your booking #{booking.pk} is now in use. Drive safe!",
-            link=link,
-            related_booking_id=booking.pk,
-            icon='fa-truck-moving',
-            color='blue',
-            priority=0,
-        )
-    except Exception:
-        pass
+            Notification.objects.create(
+                user=booking.user,
+                audience=Notification.Audience.CUSTOMER,
+                notification_type=Notification.NotificationType.PICKUP_TODAY,
+                title=f"Booking #{booking.pk} picked up",
+                message=f"Your booking #{booking.pk} is now in use. Drive safe!",
+                link=link,
+                related_booking_id=booking.pk,
+                icon='fa-truck-moving',
+                color='blue',
+                priority=0,
+            )
+        except Exception:
+            pass
 
     response = HttpResponse(status=204)
     response['HX-Trigger'] = json.dumps({'bookingListChanged': None})
@@ -101,48 +102,50 @@ def complete_rental(request, pk):
         booking.car_instance.save(update_fields=['status'])
         add_message(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} is now available.", level='success')
         
-        # Customer notification
-        try:
-            base = reverse('booking_list')
-            link = f"{base}?tab=history"
+        # Customer notification (skip for walk-ins)
+        if booking.user:
+            try:
+                base = reverse('booking_list')
+                link = f"{base}?tab=history"
 
-            Notification.objects.create(
-                user=booking.user,
-                audience=Notification.Audience.CUSTOMER,
-                notification_type=Notification.NotificationType.BOOKING_COMPLETED,
-                title=f"Booking #{booking.pk} completed",
-                message=f"Your booking #{booking.pk} has been completed. Thank you for using our service!",
-                link=link,
-                related_booking_id=booking.pk,
-                icon='fa-check-double',
-                color='green',
-                priority=0,
-            )
-        except Exception:
-            pass
+                Notification.objects.create(
+                    user=booking.user,
+                    audience=Notification.Audience.CUSTOMER,
+                    notification_type=Notification.NotificationType.BOOKING_COMPLETED,
+                    title=f"Booking #{booking.pk} completed",
+                    message=f"Your booking #{booking.pk} has been completed. Thank you for using our service!",
+                    link=link,
+                    related_booking_id=booking.pk,
+                    icon='fa-check-double',
+                    color='green',
+                    priority=0,
+                )
+            except Exception:
+                pass
     elif action == 'maintenance':
         booking.car_instance.status = CarInstance.Status.MAINTENANCE
         booking.car_instance.save(update_fields=['status'])
         add_message(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.", level='success')
         
-        try:
-            base = reverse('booking_list')
-            link = f"{base}?tab=history"
+        if booking.user:
+            try:
+                base = reverse('booking_list')
+                link = f"{base}?tab=history"
 
-            Notification.objects.create(
-                user=booking.user,
-                audience=Notification.Audience.CUSTOMER,
-                notification_type=Notification.NotificationType.BOOKING_COMPLETED,
-                title=f"Booking #{booking.pk} completed",
-                message=f"Your booking #{booking.pk} has been completed. The vehicle has been sent for maintenance.",
-                link=link,
-                related_booking_id=booking.pk,
-                icon='fa-tools',
-                color='orange',
-                priority=0,
-            )
-        except Exception:
-            pass
+                Notification.objects.create(
+                    user=booking.user,
+                    audience=Notification.Audience.CUSTOMER,
+                    notification_type=Notification.NotificationType.BOOKING_COMPLETED,
+                    title=f"Booking #{booking.pk} completed",
+                    message=f"Your booking #{booking.pk} has been completed. The vehicle has been sent for maintenance.",
+                    link=link,
+                    related_booking_id=booking.pk,
+                    icon='fa-tools',
+                    color='orange',
+                    priority=0,
+                )
+            except Exception:
+                pass
     else:
         return HttpResponse("Invalid action.", status=400)
     
@@ -186,25 +189,26 @@ def complete_booking_and_maintenance(request, pk):
 
     add_message(request, f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.", level='success')
     
-    # Customer notification
-    try:
-        base = reverse('booking_list')
-        link = f"{base}?tab=history"
+    # Customer notification (skip for walk-ins)
+    if booking.user:
+        try:
+            base = reverse('booking_list')
+            link = f"{base}?tab=history"
 
-        Notification.objects.create(
-            user=booking.user,
-            audience=Notification.Audience.CUSTOMER,
-            notification_type=Notification.NotificationType.BOOKING_COMPLETED,
-            title=f"Booking #{booking.pk} completed",
-            message=f"Your booking #{booking.pk} has been completed and the vehicle is in maintenance.",
-            link=link,
-            related_booking_id=booking.pk,
-            icon='fa-tools',
-            color='orange',
-            priority=0,
-        )
-    except Exception:
-        pass
+            Notification.objects.create(
+                user=booking.user,
+                audience=Notification.Audience.CUSTOMER,
+                notification_type=Notification.NotificationType.BOOKING_COMPLETED,
+                title=f"Booking #{booking.pk} completed",
+                message=f"Your booking #{booking.pk} has been completed and the vehicle is in maintenance.",
+                link=link,
+                related_booking_id=booking.pk,
+                icon='fa-tools',
+                color='orange',
+                priority=0,
+            )
+        except Exception:
+            pass
 
     # Free assigned driver
     try:

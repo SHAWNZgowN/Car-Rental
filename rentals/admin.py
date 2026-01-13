@@ -290,7 +290,11 @@ class CarInstanceAdmin(admin.ModelAdmin):
         ).select_related('user').first()
         
         if booking:
-            name = booking.user.get_full_name() or booking.user.username
+            if booking.user:
+                name = booking.user.get_full_name() or booking.user.username
+            else:
+                name = getattr(booking, 'guest_name', 'Walk-in Guest') or 'Walk-in Guest'
+                
             return format_html(
                 '<a href="/admin/bookings/booking/{}/change/" '
                 'style="font-weight: 500;">#{}</a><br>'

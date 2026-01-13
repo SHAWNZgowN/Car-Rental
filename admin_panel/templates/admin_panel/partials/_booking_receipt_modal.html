@@ -61,17 +61,36 @@
             <div class="space-y-3 text-sm">
                 <div class="flex justify-between items-center">
                     <span class="text-gray-500">Name:</span>
-                    <span class="font-semibold text-gray-800">{{ booking.user.get_full_name }}</span>
+                    <span class="font-semibold text-gray-800">
+                        {% if booking.user %}
+                            {{ booking.user.get_full_name }}
+                        {% else %}
+                            {{ booking.guest_name }} <span class="badge badge-sm badge-ghost ml-2">Guest</span>
+                        {% endif %}
+                    </span>
                 </div>
-                <div class="flex justify-between items-center">
-                    <span class="text-gray-500">Email:</span>
-                    <span class="font-medium text-gray-800">{{ booking.user.email }}</span>
-                </div>
-                {% if booking.user.profile.phone %}
-                <div class="flex justify-between items-center">
-                    <span class="text-gray-500">Phone:</span>
-                    <span class="font-medium text-gray-800">{{ booking.user.profile.phone }}</span>
-                </div>
+                {% if booking.user %}
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500">Email:</span>
+                        <span class="font-medium text-gray-800">{{ booking.user.email }}</span>
+                    </div>
+                    {% if booking.user.profile.phone %}
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500">Phone:</span>
+                        <span class="font-medium text-gray-800">{{ booking.user.profile.phone }}</span>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500">Contact:</span>
+                        <span class="font-medium text-gray-800">{{ booking.guest_contact }}</span>
+                    </div>
+                    {% if booking.guest_license_number %}
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500">License:</span>
+                        <span class="font-mono text-gray-800">{{ booking.guest_license_number }}</span>
+                    </div>
+                    {% endif %}
                 {% endif %}
             </div>
         </div>
@@ -309,10 +328,18 @@
     
     <div class="section">
         <div class="section-title">Customer Information</div>
-        <div class="row"><span>Name:</span><span>{{ booking.user.get_full_name }}</span></div>
-        <div class="row"><span>Email:</span><span>{{ booking.user.email }}</span></div>
-        {% if booking.user.profile.phone %}
-        <div class="row"><span>Phone:</span><span>{{ booking.user.profile.phone }}</span></div>
+        {% if booking.user %}
+            <div class="row"><span>Name:</span><span>{{ booking.user.get_full_name }}</span></div>
+            <div class="row"><span>Email:</span><span>{{ booking.user.email }}</span></div>
+            {% if booking.user.profile.phone %}
+            <div class="row"><span>Phone:</span><span>{{ booking.user.profile.phone }}</span></div>
+            {% endif %}
+        {% else %}
+            <div class="row"><span>Name:</span><span>{{ booking.guest_name }} (Guest)</span></div>
+            <div class="row"><span>Contact:</span><span>{{ booking.guest_contact }}</span></div>
+            {% if booking.guest_license_number %}
+            <div class="row"><span>License:</span><span>{{ booking.guest_license_number }}</span></div>
+            {% endif %}
         {% endif %}
     </div>
     

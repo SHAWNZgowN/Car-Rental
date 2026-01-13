@@ -39,7 +39,11 @@
                 <div class="grid grid-cols-2 gap-4 text-sm">
                     <div>
                         <p class="text-xs text-purple-200 uppercase tracking-wider font-semibold">Customer</p>
-                        <p class="text-white font-semibold">{{ booking.user.get_full_name|default:booking.user.username|title }}</p>
+                        {% if booking.user %}
+                            <p class="text-white font-semibold">{{ booking.user.get_full_name|default:booking.user.username|title }}</p>
+                        {% else %}
+                            <p class="text-white font-semibold">{{ booking.guest_name|default:"Walk-in Guest"|title }}</p>
+                        {% endif %}
                     </div>
                     <div>
                         <p class="text-xs text-purple-200 uppercase tracking-wider font-semibold">Vehicle</p>

@@ -100,19 +100,30 @@
                 <div>
                     <div class="flex items-center gap-3">
                         <h3 class="text-xl font-bold text-gray-800 mb-1">
-                            {{ booking.user.get_full_name|default:booking.user.username|title }}
+                            {% if booking.user %}
+                                {{ booking.user.get_full_name|default:booking.user.username|title }}
+                            {% else %}
+                                {{ booking.guest_name|title }} (Walk-in)
+                            {% endif %}
                         </h3>
                         <!-- Verification Status Indicator -->
-                        {% if booking.user.profile.status == 'Verified' %}
-                        <span class="badge badge-success badge-sm gap-1" title="Verified Customer">
-                            <i class="fas fa-check-circle text-xs"></i>
-                            <span class="font-semibold">Verified</span>
-                        </span>
+                        {% if booking.user %}
+                            {% if booking.user.profile.status == 'Verified' %}
+                            <span class="badge badge-success badge-sm gap-1" title="Verified Customer">
+                                <i class="fas fa-check-circle text-xs"></i>
+                                <span class="font-semibold">Verified</span>
+                            </span>
+                            {% else %}
+                            <span class="badge badge-warning badge-sm gap-1" title="Unverified Customer">
+                                <i class="fas fa-exclamation-circle text-xs"></i>
+                                <span class="font-semibold">Unverified</span>
+                            </span>
+                            {% endif %}
                         {% else %}
-                        <span class="badge badge-warning badge-sm gap-1" title="Unverified Customer">
-                            <i class="fas fa-exclamation-circle text-xs"></i>
-                            <span class="font-semibold">Unverified</span>
-                        </span>
+                            <span class="badge badge-neutral badge-sm gap-1" title="Guest Account">
+                                <i class="fas fa-user-tag text-xs"></i>
+                                <span class="font-semibold">Guest</span>
+                            </span>
                         {% endif %}
                         {% if booking.extension_count > 0 %}
                         <span class="badge badge-info badge-sm gap-1" title="Extended {{ booking.extension_count }} time{{ booking.extension_count|pluralize }}">
@@ -461,6 +472,7 @@
                             <i class="fas fa-receipt"></i> View Receipt
                         </button>
                         <!-- Mark as picked up -->
+                        {% if booking.user %}
                         <div class="flex gap-2">
                             <a href="{{ booking.pickup_location.google_maps_link }}" 
                                target="_blank" 
@@ -469,7 +481,8 @@
                                 <i class="fas fa-map-marker-alt text-black"></i> Locate Pickup
                             </a>
                         </div>
-                        {% if booking.user.profile.has_active_rental %}
+                        {% endif %}
+                        {% if booking.user and booking.user.profile.has_active_rental %}
                             <button
                                 class="btn btn-info btn-sm gap-1 opacity-50 cursor-not-allowed"
                                 disabled>

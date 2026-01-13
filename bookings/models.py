@@ -22,7 +22,7 @@ class Booking(models.Model):
         COUNTER_PAYMENT = "counter_payment", "Counter Payment"
 
     id = models.AutoField(primary_key=True)
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
     car = models.ForeignKey(Car, on_delete=models.CASCADE)
     car_instance = models.ForeignKey(
         CarInstance,
@@ -34,7 +34,7 @@ class Booking(models.Model):
     )
     pickup_date = models.DateField()
     return_date = models.DateField()
-    pickup_time = models.TimeField()
+    pickup_time = models.TimeField(null=True, blank=True)
     pickup_location = models.ForeignKey('PickupLocation', on_delete=models.SET_NULL, null=True)
     payment_method = models.CharField(max_length=50, choices=PaymentMethod.choices)
     with_driver = models.BooleanField(default=False)
@@ -87,6 +87,40 @@ class Booking(models.Model):
         blank=True,
         related_name='bookings',
         help_text="Assigned driver from the global driver pool"
+    )
+
+    # --- Walk-In Guest Fields ---
+    guest_name = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text="Guest name for walk-in bookings (when user is null)"
+    )
+    guest_contact = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        help_text="Guest phone number for walk-in bookings"
+    )
+    guest_license_number = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        help_text="Guest driver's license number for walk-in bookings"
+    )
+    guest_facebook = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        help_text="Guest Facebook username for contact"
+    )
+    processed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='processed_bookings',
+        help_text="Staff member who processed this walk-in booking"
     )
 
     # --- Advance Booking Fields ---
@@ -434,8 +468,30 @@ class Booking(models.Model):
             'next_booking_start': None,
         }
 
+    # --- Null-Safe Properties for Walk-In Support ---
+    @property
+    def customer_display_name(self):
+        """Returns customer name regardless of booking type (user or walk-in)."""
+        if self.user:
+            full_name = self.user.get_full_name()
+            return full_name if full_name else self.user.username
+        return self.guest_name or "Walk-in Guest"
+
+    @property
+    def customer_contact(self):
+        """Returns customer contact info (email for users, phone for walk-ins)."""
+        if self.user:
+            return self.user.email
+        return self.guest_contact or "—"
+
+    @property
+    def is_walkin(self):
+        """True if this is a walk-in booking without a user account."""
+        return self.user is None
+
     def __str__(self):
-        return f"Booking {self.id} - {self.user.username} - {self.car.name}"
+        customer = self.customer_display_name
+        return f"Booking {self.id} - {customer} - {self.car.name}"
 
 class Payment(models.Model):
     class PaymentStatus(models.TextChoices):

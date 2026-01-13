@@ -1,0 +1,55 @@
+<!-- POS Pricing Breakdown Partial -->
+<!-- Rendered by pos_calculate_price view -->
+
+{% if pricing_ready %}
+<div class="space-y-3 text-sm animate-fade-in">
+    <!-- Line Items -->
+    <div class="space-y-2">
+        <div class="flex justify-between items-center">
+            <span class="text-gray-600">{{ car.name }}</span>
+            <span class="font-medium text-gray-800">₱{{ daily_rate|floatformat:2 }} × {{ num_days }} day{{ num_days|pluralize }}</span>
+        </div>
+        <div class="flex justify-between items-center">
+            <span class="text-gray-600">Subtotal</span>
+            <span class="font-semibold text-gray-800">₱{{ subtotal|floatformat:2 }}</span>
+        </div>
+        
+        {% if with_driver and driver_fee > 0 %}
+        <div class="flex justify-between items-center text-blue-600">
+            <span class="flex items-center gap-1">
+                <i class="fas fa-user-tie text-xs"></i> Driver Service
+            </span>
+            <span class="font-medium">+ ₱{{ driver_fee|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        
+        {% if convenience_fee > 0 %}
+        <div class="flex justify-between items-center text-gray-500">
+            <span>Convenience Fee (2.6%)</span>
+            <span>+ ₱{{ convenience_fee|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Divider -->
+    <div class="border-t border-gray-200 pt-3 mt-3"></div>
+    
+    <!-- Grand Total -->
+    <div class="flex justify-between items-center">
+        <span class="text-lg font-bold text-gray-800">Grand Total</span>
+        <span class="text-2xl font-black text-green-600">₱{{ grand_total|floatformat:2 }}</span>
+    </div>
+    
+    <!-- Counter Payment Note -->
+    <div class="bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2">
+        <p class="text-xs text-amber-700 flex items-center gap-1">
+            <i class="fas fa-info-circle"></i>
+            Counter payment — No convenience fee applied
+        </p>
+    </div>
+</div>
+{% else %}
+<span class="relative font-medium text-blue-400">
+    <i class="fas fa-calculator mr-2 opacity-50"></i>Pricing will appear here...
+</span>
+{% endif %}

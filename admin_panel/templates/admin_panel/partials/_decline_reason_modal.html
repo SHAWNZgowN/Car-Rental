@@ -34,7 +34,13 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-xs text-red-100 uppercase tracking-wider font-semibold">Customer</p>
-                        <p class="text-white font-semibold text-lg">{{ booking.user.get_full_name|default:booking.user.username|title }}</p>
+                        <p class="text-white font-semibold text-lg">
+                            {% if booking.user %}
+                                {{ booking.user.get_full_name|default:booking.user.username|title }}
+                            {% else %}
+                                {{ booking.guest_name|title }} (Guest)
+                            {% endif %}
+                        </p>
                     </div>
                     <div class="text-right text-sm text-red-100">{{ booking.car.brand }} {{ booking.car.model }}</div>
                 </div>

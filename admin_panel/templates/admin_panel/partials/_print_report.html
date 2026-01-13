@@ -511,7 +511,13 @@
         <tbody>
             {% for booking in bookings %}
             <tr>
-                <td>{{ booking.user.get_full_name|default:booking.user.username }}</td>
+                <td>
+                    {% if booking.user %}
+                        {{ booking.user.get_full_name|default:booking.user.username }}
+                    {% else %}
+                        {{ booking.guest_name }} (Walk-in)
+                    {% endif %}
+                </td>
                 <td>{{ booking.car.name }}</td>
                 <td class="text-right">
                     <span class="currency currency-primary">₱{{ booking.grand_total|floatformat:2|intcomma }}</span>

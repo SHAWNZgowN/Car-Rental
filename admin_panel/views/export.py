@@ -67,7 +67,10 @@ def export_bookings_xlsx(request):
     
     # Add data rows
     for idx, b in enumerate(qs, start=2):
-        customer_name = b.user.get_full_name() or b.user.username
+        if b.user:
+            customer_name = b.user.get_full_name() or b.user.username
+        else:
+            customer_name = b.guest_name
         penalty_amt = float(b.penalty_total) if b.penalty_total else 0.00
         
         ws.append([

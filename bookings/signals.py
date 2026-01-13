@@ -45,6 +45,9 @@ def auto_verify_user_on_first_completed_booking(sender, instance, created, **kwa
         return
     
     # Get the user's profile
+    if not instance.user:
+        return
+        
     try:
         profile = instance.user.profile
     except Profile.DoesNotExist:
