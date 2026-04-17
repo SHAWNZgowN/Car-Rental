@@ -2,12 +2,12 @@
      x-data="{ 
         loading: false, 
         cardHeight: 0,
-        phone: '{{ data.phone | default:'' }}',
-        phoneError: '{{ field_errors.phone|default:'' }}',
-        firstName: '{{ data.first_name | default:'' }}',
-        firstNameError: '{{ field_errors.first_name|default:'' }}',
-        lastName: '{{ data.last_name | default:'' }}',
-        lastNameError: '{{ field_errors.last_name|default:'' }}',
+        phone: '{{ step_state.phone | default:''|escapejs }}',
+        phoneError: '{{ field_errors.phone|default:''|escapejs }}',
+        firstName: '{{ step_state.first_name | default:''|escapejs }}',
+        firstNameError: '{{ field_errors.first_name|default:''|escapejs }}',
+        lastName: '{{ step_state.last_name | default:''|escapejs }}',
+        lastNameError: '{{ field_errors.last_name|default:''|escapejs }}',
         
         formatPhone() {
             // Remove non-digits except +
@@ -68,7 +68,6 @@
         }
      }">
     <!-- Normal Card (Hidden when loading) -->
-    {% with data=submitted_data|default:session_info %}
     <div
         x-show="!loading"
         x-ref="cardBody"
@@ -99,6 +98,7 @@
                             <div class="relative">
                                 <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40"></i>
                                 <input type="text" name="first_name" 
+                                       data-testid="first-name-input"
                                        x-model="firstName"
                                        @blur="validateName(firstName, 'firstName')"
                                        @input="if(firstNameError) validateName(firstName, 'firstName')"
@@ -119,6 +119,7 @@
                             <div class="relative">
                                 <i class="fas fa-user-tag absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40"></i>
                                 <input type="text" name="last_name" 
+                                       data-testid="last-name-input"
                                        x-model="lastName"
                                        @blur="validateName(lastName, 'lastName')"
                                        @input="if(lastNameError) validateName(lastName, 'lastName')"
@@ -151,7 +152,8 @@
                             <div class="relative">
                                 <i class="fab fa-facebook-messenger absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40"></i>
                                 <input type="text" name="fb_username" class="input input-bordered w-full pl-11 focus:border-blue-400 focus:ring-2 focus:ring-blue-300/50 transition" required
-                                       value="{{ data.fb_username | default:'' }}" placeholder="Your FB username" />
+                                       data-testid="fb-username-input"
+                                       value="{{ step_state.fb_username | default:'' }}" placeholder="Your FB username" />
                             </div>
                         </div>
                         
@@ -164,6 +166,7 @@
                             <div class="relative">
                                 <i class="fas fa-phone-alt absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40"></i>
                                 <input type="tel" name="phone" 
+                                       data-testid="phone-input"
                                        x-model="phone"
                                        @input="formatPhone()"
                                        @blur="validatePhone()"
@@ -200,6 +203,7 @@
             <div class="card-actions justify-between mt-8 pt-6 border-t border-base-200">
                 <button
                     type="button"
+                    data-testid="step2-back"
                     hx-get="{% url 'booking_step_1' car_id=car.id %}"
                     hx-target="#booking-form"
                     hx-swap="innerHTML"
@@ -212,6 +216,7 @@
                 </button>
                 <button
                     type="button"
+                    data-testid="step2-continue"
                     class="btn btn-primary btn-lg gap-2 px-8 rounded-full shadow-md transition-all duration-300"
                     :class="isValid ? 'hover:shadow-lg hover:bg-blue-600 hover:-translate-y-0.5' : 'btn-disabled opacity-50 cursor-not-allowed'"
                     hx-post="{% url 'booking_step_2' %}"
@@ -227,7 +232,6 @@
             </div>
         </div>
     </div>
-     {% endwith %}
     
     <!-- Skeleton Loader -->
     <div

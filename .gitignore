@@ -9,6 +9,8 @@ __pycache__/
 db.sqlite3
 /media/
 /staticfiles/
+/.tmp/
+/bookings/booking-intake-test-media-*/
 
 # Render
 

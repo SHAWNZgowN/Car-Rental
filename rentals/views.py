@@ -11,6 +11,10 @@ from bookings.models import Booking
 from users.models import Profile
 from django.contrib import messages
 from django.db.models import Q
+from bookings.services.booking_intake import (
+    build_step_one_context,
+    initialize_intake_session,
+)
 
 def about(request: HttpRequest) -> HttpResponse:
     """
@@ -189,61 +193,8 @@ def book_car(request, car_id):
         return redirect('booking_list')
     # --- End Check ---
 
-    # --- If no active booking, proceed with clearing old session data ---
-    request.session.pop('booking_details', None)
-    request.session.pop('personal_info', None)
-    # request.session.pop('selected_car', None) # Don't clear selected_car here
-
-    # --- Store new selected car details ---
-    request.session["selected_car"] = {
-        "id": car.id,
-        "name": car.name,
-        "brand": car.get_brand_display(),
-        "fuel_type": car.get_fuel_type_display(),
-        "transmission": car.get_transmission_display(),
-        "category": car.get_category_display(),
-        "mileage": car.mileage,
-        "seats": car.seats,
-        "price": str(car.price),
-        "image_url": car.image.url if car.image else "",
-    }
-    request.session.modified = True
-
-    # --- Get all pickup locations (excluding rental office - that's only for return) ---
-    pickup_locations = PickupLocation.objects.filter(is_rental_office=False).order_by('name')
-
-    # --- Check for active rental to restrict date picker ---
-    from bookings.models import Booking
-    active_booking = Booking.objects.filter(
-        user=request.user,
-        status=Booking.Status.PAID,
-        car_instance__status='in_use'
-    ).first()
-    
-    active_booking_return_date = None
-    if active_booking:
-        active_booking_return_date = active_booking.return_date.strftime('%Y-%m-%d')
-
-    # --- Prepare context for the main booking template ---
-    context = {
-        "car": car,
-        "session_details": {}, # Provide the expected key for the partial
-        "pickup_locations": pickup_locations,
-        "active_booking_return_date": active_booking_return_date
-    }
-    # Driver service context required by booking_step_1.html
-    try:
-        total_driver_count = Driver.objects.filter(status=Driver.Status.AVAILABLE).count()
-    except Exception:
-        # Fallback: if Driver model or status not available, assume zero
-        total_driver_count = 0
-
-    driver_service_available = bool(getattr(car, 'driver_available', False))
-
-    context.update({
-        "total_driver_count": total_driver_count,
-        "driver_service_available": driver_service_available,
-    })
+    initialize_intake_session(request, car)
+    context = build_step_one_context(request, car)
 
     # --- Render the initial booking form ---
     return render(request, "bookings/bookings.html", context)

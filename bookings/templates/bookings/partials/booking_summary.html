@@ -1,4 +1,4 @@
-<div id="booking-summary" x-data="{ loading: false, cardHeight: 0 }" class="container w-full animate-fade-in">
+<div id="booking-summary" data-testid="booking-summary" x-data="{ loading: false, cardHeight: 0 }" class="container w-full animate-fade-in">
     <div 
         x-show="!loading" 
         x-ref="cardBody"
@@ -245,11 +245,12 @@
                         <!-- Custom Upload Area -->
                         <div class="relative group">
                             <input type="file" 
+                                data-testid="valid-id-front-input"
                                 name="valid_id_front" 
                                 accept="image/*" 
                                 class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
                                 {% if not profile.valid_id_front %}required{% endif %}
-                                onChange="previewImage(event, 'front-preview')" />
+                                onChange="previewBookingImage(event, 'front-preview')" />
                             
                             <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center bg-gray-50/50 group-hover:border-blue-400 group-hover:bg-blue-50/30 transition-all duration-200 min-h-[180px] flex flex-col items-center justify-center">
                                 {% if is_verified and profile.valid_id_front %}
@@ -281,11 +282,12 @@
                         <!-- Custom Upload Area -->
                         <div class="relative group">
                             <input type="file" 
+                                data-testid="valid-id-back-input"
                                 name="valid_id_back" 
                                 accept="image/*" 
                                 class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
                                 {% if not profile.valid_id_back %}required{% endif %}
-                                onChange="previewImage(event, 'back-preview')" />
+                                onChange="previewBookingImage(event, 'back-preview')" />
                             
                             <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center bg-gray-50/50 group-hover:border-blue-400 group-hover:bg-blue-50/30 transition-all duration-200 min-h-[180px] flex flex-col items-center justify-center">
                                 {% if is_verified and profile.valid_id_back %}
@@ -352,11 +354,12 @@
                         
                         <div class="relative group">
                             <input type="file" 
+                                data-testid="license-front-input"
                                 name="drivers_license_front" 
                                 accept="image/*" 
                                 class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
                                 {% if not profile.drivers_license_front %}required{% endif %}
-                                onChange="previewImage(event, 'license-front-preview')" />
+                                onChange="previewBookingImage(event, 'license-front-preview')" />
                             
                             <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center bg-gray-50/50 group-hover:border-purple-400 group-hover:bg-purple-50/30 transition-all duration-200 min-h-[180px] flex flex-col items-center justify-center">
                                 {% if is_verified and profile.drivers_license_front %}
@@ -387,11 +390,12 @@
                         
                         <div class="relative group">
                             <input type="file" 
+                                data-testid="license-back-input"
                                 name="drivers_license_back" 
                                 accept="image/*" 
                                 class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
                                 {% if not profile.drivers_license_back %}required{% endif %}
-                                onChange="previewImage(event, 'license-back-preview')" />
+                                onChange="previewBookingImage(event, 'license-back-preview')" />
                             
                             <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center bg-gray-50/50 group-hover:border-purple-400 group-hover:bg-purple-50/30 transition-all duration-200 min-h-[180px] flex flex-col items-center justify-center">
                                 {% if is_verified and profile.drivers_license_back %}
@@ -423,6 +427,7 @@
         <!-- Back and Submit Buttons -->
         <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center mt-8 gap-3 lg:gap-4">
             <button type="button"
+                data-testid="summary-back"
                 {% if is_verified %}
                 hx-get="{% url 'booking_step_1' car_id=car.id %}"
                 {% else %}
@@ -438,7 +443,7 @@
                 <span>Back</span>
             </button>
 
-            <button type="submit" class="btn bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white border-none gap-3 px-8 h-14 rounded-xl shadow-lg shadow-green-500/30 hover:shadow-xl hover:shadow-green-500/40 transition-all duration-300 hover:scale-[1.02] text-base font-semibold w-full lg:w-auto order-1 lg:order-2">
+            <button type="submit" data-testid="summary-submit" class="btn bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white border-none gap-3 px-8 h-14 rounded-xl shadow-lg shadow-green-500/30 hover:shadow-xl hover:shadow-green-500/40 transition-all duration-300 hover:scale-[1.02] text-base font-semibold w-full lg:w-auto order-1 lg:order-2">
                 <i class="fa-solid fa-check-circle"></i>
                 <span>Confirm & Submit Booking</span>
             </button>
@@ -521,34 +526,3 @@
     </div>
 </div>
 
-<!-- JavaScript for Image Preview -->
-<script>
-function previewImage(event, previewId) {
-    const input = event.target;
-    if (!input.files || !input.files[0]) return;
-    
-    const reader = new FileReader();
-    reader.onload = function() {
-        const preview = document.getElementById(previewId);
-        preview.src = reader.result;
-        preview.classList.remove("hidden");
-        
-        // Hide placeholder (if it exists)
-        const placeholderId = previewId.replace('-preview', '-placeholder');
-        const placeholder = document.getElementById(placeholderId);
-        if (placeholder) {
-            placeholder.classList.add('hidden');
-        }
-        
-        // Update the upload area text
-        const uploadArea = preview.closest('.border-dashed');
-        if (uploadArea) {
-            const existingText = uploadArea.querySelector('p.text-xs');
-            if (existingText) {
-                existingText.textContent = 'Click to change';
-            }
-        }
-    };
-    reader.readAsDataURL(input.files[0]);
-}
-</script>
