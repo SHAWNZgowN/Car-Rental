@@ -9,14 +9,18 @@ import logging
 from django.shortcuts import render, get_object_or_404
 from django.http import HttpResponse
 from django.core.paginator import Paginator
-from django.db.models import Q
 from django.db import transaction
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.http import require_POST
 from django.urls import reverse
 
 from rentals.models import Car, CarInstance
-from admin_panel.utils import in_staff_group
+from admin_panel.permissions import in_staff_group
+from admin_panel.queries.cars import (
+    find_waiting_advance_booking,
+    get_car_instances_queryset,
+    get_filtered_car_list_queryset,
+)
 from config.utils.messages import add_message
 
 logger = logging.getLogger(__name__)
@@ -61,33 +65,19 @@ def car_list_partial(request, status=None):
     
     instance_status = status_mapping[status]
 
-    car_list = Car.objects.filter(
-        instances__status=instance_status
-    ).distinct().order_by('brand', 'name')
-
-    # Get search and filter parameters
     search_query = request.GET.get('search', '')
     brand = request.GET.get('brand', '')
     category = request.GET.get('category', '')
     fuel_type = request.GET.get('fuel_type', '')
     transmission = request.GET.get('transmission', '')
-
-    # Apply search filter
-    if search_query:
-        car_list = car_list.filter(
-            Q(name__icontains=search_query) |
-            Q(brand__icontains=search_query)
-        )
-
-    # Apply dropdown filters
-    if brand:
-        car_list = car_list.filter(brand=brand)
-    if category:
-        car_list = car_list.filter(category=category)
-    if fuel_type:
-        car_list = car_list.filter(fuel_type=fuel_type)
-    if transmission:
-        car_list = car_list.filter(transmission=transmission)
+    car_list = get_filtered_car_list_queryset(
+        instance_status,
+        search_query=search_query,
+        brand=brand,
+        category=category,
+        fuel_type=fuel_type,
+        transmission=transmission,
+    )
 
     # Pagination
     paginator = Paginator(car_list, 9)
@@ -111,7 +101,7 @@ def car_list_partial(request, status=None):
 def car_instances_list(request, car_id):
     """Display all instances for a specific car type with management options."""
     car = get_object_or_404(Car, pk=car_id)
-    instances = car.instances.all().order_by('plate_number')
+    instances = get_car_instances_queryset(car)
     available_count = instances.filter(status=CarInstance.Status.AVAILABLE).count()
     
     context = {
@@ -191,10 +181,7 @@ def change_instance_status(request, car_id):
     
     # Smart Handoff for Advance Bookings
     if new_status == 'available':
-        waiting_booking = Booking.objects.filter(
-            blocks_car_instance=car_instance,
-            status=Booking.Status.PENDING
-        ).order_by('pickup_date').first()
+        waiting_booking = find_waiting_advance_booking(car_instance)
         
         if waiting_booking:
             waiting_booking.car_instance = car_instance

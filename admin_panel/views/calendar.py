@@ -7,10 +7,11 @@ from datetime import date, timedelta
 
 from django.shortcuts import render
 from django.http import JsonResponse
-from django.db.models import Q
 
-from bookings.models import Booking
-from rentals.models import CarInstance
+from admin_panel.queries.calendar import (
+    get_pickup_calendar_queryset,
+    get_return_calendar_queryset,
+)
 
 
 def calendar_panel(request):
@@ -55,15 +56,7 @@ def calendar_events(request):
     
     if mode == 'pickups':
         # Pickups: PAID bookings with assigned instance, awaiting pickup
-        bookings = Booking.objects.select_related(
-            'user', 'car', 'car_instance'
-        ).filter(
-            status=Booking.Status.PAID,
-            car_instance__isnull=False,
-            car_instance__status=CarInstance.Status.BOOKED,
-            pickup_date__gte=start_date,
-            pickup_date__lte=end_date
-        )
+        bookings = get_pickup_calendar_queryset(start_date, end_date)
         
         for booking in bookings:
             customer_name = f"{booking.user.first_name} {booking.user.last_name}".strip()
@@ -93,16 +86,7 @@ def calendar_events(request):
     
     elif mode == 'returns':
         # Returns: Bookings that are "In Use" (PAID with IN_USE instance)
-        bookings = Booking.objects.select_related(
-            'user', 'car', 'car_instance'
-        ).filter(
-            status=Booking.Status.PAID,
-            car_instance__isnull=False,
-            car_instance__status=CarInstance.Status.IN_USE
-        ).filter(
-            Q(return_date__gte=start_date, return_date__lte=end_date) |
-            Q(return_date__lt=today)
-        )
+        bookings = get_return_calendar_queryset(start_date, end_date, today)
         
         for booking in bookings:
             customer_name = f"{booking.user.first_name} {booking.user.last_name}".strip()

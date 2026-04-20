@@ -7,16 +7,23 @@ from datetime import date, timedelta
 
 from django.shortcuts import render, get_object_or_404
 from django.core.paginator import Paginator
-from django.db.models import Q, Count
 from django.conf import settings
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.contrib.auth.models import User
 
 from bookings.models import Booking, BookingExtension
 from bookings.helpers import check_and_cancel_expired_bookings
 from rentals.models import CarInstance
 from users.models import Profile
-from admin_panel.utils import in_staff_group
+from admin_panel.permissions import in_staff_group
+from admin_panel.queries.bookings import (
+    apply_common_booking_filters,
+    apply_created_period_filter,
+    apply_scheduled_period_filter,
+    apply_updated_period_filter,
+    get_accounts_users_queryset,
+    get_admin_booking_queryset,
+    get_booking_detail_queryset,
+)
 
 
 @login_required(login_url='staff_login')
@@ -44,14 +51,7 @@ def booking_list_partial(request, tab):
     context['BOOKING_EXPIRY_SECONDS'] = getattr(settings, 'BOOKING_EXPIRY_SECONDS', 60)
     
     # Base queryset with extension count annotation
-    queryset = Booking.objects.select_related(
-        'user', 'car', 'car_instance', 'user__profile'
-    ).annotate(
-        extension_count=Count(
-            'extensions',
-            filter=Q(extensions__status=BookingExtension.Status.PAID)
-        )
-    )
+    queryset = get_admin_booking_queryset()
     today = date.today()
 
     if tab == 'bookings':
@@ -89,33 +89,13 @@ def booking_list_partial(request, tab):
 
         if selected_status:
             queryset = queryset.filter(status=selected_status)
-        
-        if selected_date_range:
-            if selected_date_range == 'today':
-                queryset = queryset.filter(created_at__date=today)
-            elif selected_date_range == 'week':
-                start_of_week = today - timedelta(days=today.weekday())
-                queryset = queryset.filter(created_at__date__gte=start_of_week)
-            elif selected_date_range == 'month':
-                queryset = queryset.filter(created_at__year=today.year, created_at__month=today.month)
-        
-        if selected_profile_status:
-            queryset = queryset.filter(user__profile__status=selected_profile_status)
-        
-        if selected_service_type:
-            if selected_service_type == 'with_driver':
-                queryset = queryset.filter(with_driver=True)
-            elif selected_service_type == 'self_drive':
-                queryset = queryset.filter(with_driver=False)
-        
-        if search_query:
-            queryset = queryset.filter(
-                Q(user__username__icontains=search_query) |
-                Q(user__first_name__icontains=search_query) |
-                Q(user__last_name__icontains=search_query) |
-                Q(car__name__icontains=search_query) |
-                Q(id__icontains=search_query)
-            )
+        queryset = apply_created_period_filter(queryset, selected_date_range, today)
+        queryset = apply_common_booking_filters(
+            queryset,
+            profile_status=selected_profile_status,
+            service_type=selected_service_type,
+            search_query=search_query,
+        )
 
         context['selected_filters'] = {
             'status': selected_status,
@@ -155,30 +135,13 @@ def booking_list_partial(request, tab):
         selected_service_type = request.GET.get('service_type')
         search_query = request.GET.get('search', '')
         
-        if selected_date_range:
-            if selected_date_range == 'today':
-                queryset = queryset.filter(pickup_date=today)
-            elif selected_date_range == 'week':
-                start_of_week = today - timedelta(days=today.weekday())
-                end_of_week = start_of_week + timedelta(days=6)
-                queryset = queryset.filter(pickup_date__gte=start_of_week, pickup_date__lte=end_of_week)
-            elif selected_date_range == 'month':
-                queryset = queryset.filter(pickup_date__year=today.year, pickup_date__month=today.month)
-        
-        if selected_profile_status:
-            queryset = queryset.filter(user__profile__status=selected_profile_status)
-        
-        if selected_service_type:
-            queryset = queryset.filter(with_driver=(selected_service_type == 'with_driver'))
-        
-        if search_query:
-            queryset = queryset.filter(
-                Q(user__username__icontains=search_query) |
-                Q(user__first_name__icontains=search_query) |
-                Q(user__last_name__icontains=search_query) |
-                Q(car__name__icontains=search_query) |
-                Q(id__icontains=search_query)
-            )
+        queryset = apply_scheduled_period_filter(queryset, selected_date_range, today, 'pickup_date')
+        queryset = apply_common_booking_filters(
+            queryset,
+            profile_status=selected_profile_status,
+            service_type=selected_service_type,
+            search_query=search_query,
+        )
         
         context['selected_filters'] = {
             'date_range': selected_date_range,
@@ -217,30 +180,13 @@ def booking_list_partial(request, tab):
         selected_service_type = request.GET.get('service_type')
         search_query = request.GET.get('search', '')
         
-        if selected_date_range:
-            if selected_date_range == 'today':
-                queryset = queryset.filter(return_date=today)
-            elif selected_date_range == 'week':
-                start_of_week = today - timedelta(days=today.weekday())
-                end_of_week = start_of_week + timedelta(days=6)
-                queryset = queryset.filter(return_date__gte=start_of_week, return_date__lte=end_of_week)
-            elif selected_date_range == 'month':
-                queryset = queryset.filter(return_date__year=today.year, return_date__month=today.month)
-        
-        if selected_profile_status:
-            queryset = queryset.filter(user__profile__status=selected_profile_status)
-        
-        if selected_service_type:
-            queryset = queryset.filter(with_driver=(selected_service_type == 'with_driver'))
-        
-        if search_query:
-            queryset = queryset.filter(
-                Q(user__username__icontains=search_query) |
-                Q(user__first_name__icontains=search_query) |
-                Q(user__last_name__icontains=search_query) |
-                Q(car__name__icontains=search_query) |
-                Q(id__icontains=search_query)
-            )
+        queryset = apply_scheduled_period_filter(queryset, selected_date_range, today, 'return_date')
+        queryset = apply_common_booking_filters(
+            queryset,
+            profile_status=selected_profile_status,
+            service_type=selected_service_type,
+            search_query=search_query,
+        )
         
         context['selected_filters'] = {
             'date_range': selected_date_range,
@@ -273,29 +219,13 @@ def booking_list_partial(request, tab):
         selected_service_type = request.GET.get('service_type')
         search_query = request.GET.get('search', '')
         
-        if selected_date_range:
-            if selected_date_range == 'today':
-                queryset = queryset.filter(created_at__date=today)
-            elif selected_date_range == 'week':
-                start_of_week = today - timedelta(days=today.weekday())
-                queryset = queryset.filter(created_at__date__gte=start_of_week)
-            elif selected_date_range == 'month':
-                queryset = queryset.filter(created_at__year=today.year, created_at__month=today.month)
-        
-        if selected_profile_status:
-            queryset = queryset.filter(user__profile__status=selected_profile_status)
-        
-        if selected_service_type:
-            queryset = queryset.filter(with_driver=(selected_service_type == 'with_driver'))
-        
-        if search_query:
-            queryset = queryset.filter(
-                Q(user__username__icontains=search_query) |
-                Q(user__first_name__icontains=search_query) |
-                Q(user__last_name__icontains=search_query) |
-                Q(car__name__icontains=search_query) |
-                Q(id__icontains=search_query)
-            )
+        queryset = apply_created_period_filter(queryset, selected_date_range, today)
+        queryset = apply_common_booking_filters(
+            queryset,
+            profile_status=selected_profile_status,
+            service_type=selected_service_type,
+            search_query=search_query,
+        )
         
         context['selected_filters'] = {
             'date_range': selected_date_range,
@@ -328,29 +258,13 @@ def booking_list_partial(request, tab):
         selected_service_type = request.GET.get('service_type')
         search_query = request.GET.get('search', '')
         
-        if selected_date_range:
-            if selected_date_range == 'today':
-                queryset = queryset.filter(updated_at__date=today)
-            elif selected_date_range == 'week':
-                start_of_week = today - timedelta(days=today.weekday())
-                queryset = queryset.filter(updated_at__date__gte=start_of_week)
-            elif selected_date_range == 'month':
-                queryset = queryset.filter(updated_at__year=today.year, updated_at__month=today.month)
-        
-        if selected_profile_status:
-            queryset = queryset.filter(user__profile__status=selected_profile_status)
-        
-        if selected_service_type:
-            queryset = queryset.filter(with_driver=(selected_service_type == 'with_driver'))
-        
-        if search_query:
-            queryset = queryset.filter(
-                Q(user__username__icontains=search_query) |
-                Q(user__first_name__icontains=search_query) |
-                Q(user__last_name__icontains=search_query) |
-                Q(car__name__icontains=search_query) |
-                Q(id__icontains=search_query)
-            )
+        queryset = apply_updated_period_filter(queryset, selected_date_range, today)
+        queryset = apply_common_booking_filters(
+            queryset,
+            profile_status=selected_profile_status,
+            service_type=selected_service_type,
+            search_query=search_query,
+        )
         
         context['selected_filters'] = {
             'date_range': selected_date_range,
@@ -384,28 +298,13 @@ def booking_list_partial(request, tab):
         selected_service_type = request.GET.get('service_type')
         search_query = request.GET.get('search', '')
         
-        if selected_date_range:
-            if selected_date_range == 'week':
-                start_of_week = today - timedelta(days=today.weekday())
-                end_of_week = start_of_week + timedelta(days=6)
-                queryset = queryset.filter(pickup_date__gte=start_of_week, pickup_date__lte=end_of_week)
-            elif selected_date_range == 'month':
-                queryset = queryset.filter(pickup_date__year=today.year, pickup_date__month=today.month)
-        
-        if selected_profile_status:
-            queryset = queryset.filter(user__profile__status=selected_profile_status)
-        
-        if selected_service_type:
-            queryset = queryset.filter(with_driver=(selected_service_type == 'with_driver'))
-        
-        if search_query:
-            queryset = queryset.filter(
-                Q(user__username__icontains=search_query) |
-                Q(user__first_name__icontains=search_query) |
-                Q(user__last_name__icontains=search_query) |
-                Q(car__name__icontains=search_query) |
-                Q(id__icontains=search_query)
-            )
+        queryset = apply_scheduled_period_filter(queryset, selected_date_range, today, 'pickup_date')
+        queryset = apply_common_booking_filters(
+            queryset,
+            profile_status=selected_profile_status,
+            service_type=selected_service_type,
+            search_query=search_query,
+        )
         
         context['selected_filters'] = {
             'date_range': selected_date_range,
@@ -415,7 +314,7 @@ def booking_list_partial(request, tab):
         }
 
     elif tab == 'accounts':
-        users = User.objects.filter(profile__isnull=False).select_related('profile').order_by('username')
+        users = get_accounts_users_queryset()
         return render(request, 'admin_panel/partials/_booking_accounts_tab.html', {'users': users})
 
     # Determine ordering based on tab
@@ -448,14 +347,7 @@ def booking_list_partial(request, tab):
 def booking_detail_modal(request, pk):
     """Display booking details in modal with all related data optimized."""
     booking = get_object_or_404(
-        Booking.objects.select_related(
-            'user', 
-            'car',
-            'car_instance',
-            'user__profile',
-            'pickup_location',
-            'payment'
-        ), 
+        get_booking_detail_queryset(),
         pk=pk
     )
     context = {'booking': booking}

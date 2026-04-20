@@ -12,8 +12,8 @@ from .auth import (
     staff_login,
 )
 
-# Import in_staff_group from utils for backward compatibility
-from admin_panel.utils import in_staff_group
+# Import in_staff_group from permissions for backward compatibility
+from admin_panel.permissions import in_staff_group
 
 # Reports views
 from .reports import (

@@ -7,7 +7,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.models import User
 from config.utils.messages import add_message
-from admin_panel.utils import in_staff_group
+from admin_panel.permissions import in_staff_group
 
 
 def adminLogin(request):

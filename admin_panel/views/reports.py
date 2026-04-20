@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from bookings.models import Booking
 from rentals.models import Car
-from admin_panel.utils import in_staff_group
+from admin_panel.permissions import in_staff_group
 from admin_panel.services.report_service import (
     parse_report_filters,
     get_filtered_bookings_queryset,

@@ -10,8 +10,11 @@ from django.http import HttpResponse
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.http import require_POST
 
-from admin_panel.models import Notification
-from admin_panel.utils import in_staff_group
+from admin_panel.permissions import in_staff_group
+from admin_panel.services.notifications import (
+    mark_all_staff_notifications_read,
+    mark_staff_notification_read,
+)
 
 
 @require_POST
@@ -22,13 +25,7 @@ def mark_notification_read(request, notification_id):
     Marks a notification as read and returns HX-Redirect header
     to navigate the user to the notification's link.
     """
-    notification = get_object_or_404(Notification, id=notification_id, user=request.user)
-    
-    notification.is_read = True
-    notification.save(update_fields=['is_read'])
-    
-    redirect_url = notification.link if notification.link else '/admin_panel/adminBookings/'
-    
+    redirect_url = mark_staff_notification_read(request.user, notification_id)
     response = HttpResponse(status=200)
     response['HX-Redirect'] = redirect_url
     
@@ -40,11 +37,7 @@ def mark_notification_read(request, notification_id):
 @user_passes_test(in_staff_group, login_url='staff_login')
 def mark_all_notifications_read(request):
     """Marks all unread notifications for the current user as read."""
-    Notification.objects.filter(
-        user=request.user,
-        is_read=False
-    ).update(is_read=True)
-    
+    mark_all_staff_notifications_read(request.user)
     response = HttpResponse(status=200)
     response['HX-Trigger'] = json.dumps({'notificationsUpdated': None})
     

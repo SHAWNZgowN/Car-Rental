@@ -18,7 +18,7 @@ from bookings.models import Booking, Penalty
 from bookings.services import AdvanceBookingService
 from rentals.models import CarInstance, Driver
 from admin_panel.models import Notification
-from admin_panel.utils import in_staff_group
+from admin_panel.permissions import in_staff_group
 from config.utils.messages import add_message
 
 logger = logging.getLogger(__name__)
