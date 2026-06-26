@@ -29,8 +29,9 @@ load_dotenv()
 SECRET_KEY = os.environ.get('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-# In production, set DEBUG=False in Render dashboard
-DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 't')
+# In production, set DEBUG=False in Render dashboard.
+# Default is False so the app is safe if the env var is accidentally omitted.
+DEBUG = os.environ.get('DEBUG', 'False').lower() in ('true', '1', 't')
 
 # Trust proxy headers (ngrok) so Django knows the original request is HTTPS.
 # This makes generated URLs and the OAuth `redirect_uri` use https:// when
@@ -57,7 +58,7 @@ PAYMONGO_WEBHOOK_SECRET = os.environ.get("PAYMONGO_WEBHOOK_SECRET")
 # Application definition
 
 INSTALLED_APPS = [
-    'jazzmin', 
+    'jazzmin',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -76,11 +77,15 @@ INSTALLED_APPS = [
     'admin_panel',
     'tailwind',
     'theme',
-    'django_browser_reload',
     'django_htmx',
     'bookings',
     'django.contrib.humanize',
 ]
+
+# django_browser_reload is a local development tool only.
+# It is excluded in production to avoid unnecessary overhead.
+if DEBUG:
+    INSTALLED_APPS += ['django_browser_reload']
 
 TAILWIND_APP_NAME = 'theme'
 
@@ -88,7 +93,10 @@ INTERNAL_IPS = [
     "127.0.0.1",
 ]
 
-NPM_BIN_PATH = r"C:\Users\Shawn\AppData\Roaming\npm\npm.cmd"
+# NPM is only needed locally for Tailwind CSS compilation.
+# The compiled CSS is committed and served via collectstatic in production.
+if DEBUG:
+    NPM_BIN_PATH = r"C:\Users\Shawn\AppData\Roaming\npm\npm.cmd"
 
 
 
@@ -107,7 +115,7 @@ SOCIALACCOUNT_PROVIDERS = {
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',  
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -115,10 +123,13 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'config.middleware.htmx_messages.HTMXMessagesMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'django_browser_reload.middleware.BrowserReloadMiddleware',
     'allauth.account.middleware.AccountMiddleware',
     'django_htmx.middleware.HtmxMiddleware',
 ]
+
+# BrowserReloadMiddleware is dev-only — excluded in production.
+if DEBUG:
+    MIDDLEWARE += ['django_browser_reload.middleware.BrowserReloadMiddleware']
 
 ROOT_URLCONF = 'config.urls'
 
@@ -184,6 +195,13 @@ CSRF_TRUSTED_ORIGINS = [
     'https://*.ngrok-free.dev',
     'https://*.onrender.com',   # Render domains
 ]
+
+# Enforce secure cookies in production (HTTPS only).
+# Render terminates SSL at the proxy level so SECURE_SSL_REDIRECT must stay
+# False to avoid redirect loops — but cookies should still be HTTPS-only.
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Internationalization
@@ -252,9 +270,9 @@ ACCOUNT_LOGOUT_ON_GET = True
 
 # Booking Auto-Cancellation Settings
 # Time in seconds before an approved booking is auto-cancelled if not paid.
-# DEMO: 60 seconds (1 minute)
-# PRODUCTION: 86400 seconds (24 hours)
-BOOKING_EXPIRY_SECONDS = 300
+# Local dev: 300 seconds (5 minutes) for fast iteration.
+# Production: 86400 seconds (24 hours) to give customers time to pay.
+BOOKING_EXPIRY_SECONDS = 300 if DEBUG else 86400
 
 # Advance Booking Settings
 # Turnaround buffer (in hours) between an active rental's return and the next booking's pickup.
