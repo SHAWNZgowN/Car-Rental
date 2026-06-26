@@ -14,5 +14,14 @@ db.sqlite3
 
 # Render
 
-
+# Package-owned static files must not be committed to static/.
+# They are auto-discovered from installed apps via AppDirectoriesFinder.
+# Committing them causes duplicate-file warnings and breaks collectstatic.
+/static/admin/
+/static/jazzmin/
+/static/vendor/
+/static/django-browser-reload/
+/static/django-htmx.js
+/static/rentals/
+/static/css/
 .qodo
