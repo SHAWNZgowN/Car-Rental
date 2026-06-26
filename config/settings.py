@@ -258,7 +258,11 @@ STORAGES = {
         "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage" if (not DEBUG or _use_cloudinary) else "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage" if not DEBUG else "django.contrib.staticfiles.storage.StaticFilesStorage",
+        # CompressedStaticFilesStorage compresses and caches static files efficiently.
+        # We avoid CompressedManifestStaticFilesStorage because its strict manifest
+        # validation breaks when jazzmin/adminlte have duplicate or cross-referencing
+        # static files — a known incompatibility with django-jazzmin on Django 5.x.
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage" if not DEBUG else "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
 
