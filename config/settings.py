@@ -262,6 +262,13 @@ STORAGES = {
     },
 }
 
+# django-cloudinary-storage 0.3.0 compatibility shim for Django 5.x.
+# Django 5.x removed STATICFILES_STORAGE in favour of STORAGES['staticfiles'].
+# The cloudinary_storage collectstatic override still reads the legacy attribute
+# directly, which causes an AttributeError. Exposing it here prevents the crash
+# and correctly signals that we are NOT using Cloudinary for static files.
+STATICFILES_STORAGE = STORAGES["staticfiles"]["BACKEND"]
+
 LOGIN_REDIRECT_URL = '/rentals/home/' 
 LOGOUT_REDIRECT_URL = '/users/login/'
 SOCIALACCOUNT_LOGIN_ON_GET = True
