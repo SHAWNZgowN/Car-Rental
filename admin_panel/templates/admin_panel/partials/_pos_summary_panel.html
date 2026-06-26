@@ -1,0 +1,71 @@
+<div id="pos-summary-card" class="card bg-white shadow-xl border border-blue-100/50 overflow-hidden rounded-2xl" style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);">
+    <!-- Premium Header -->
+    <div class="bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 p-5 text-white relative overflow-hidden">
+         <div class="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg width=\'30\' height=\'30\' viewBox=\'0 0 30 30\' fill=\'none\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M1.22676 0C1.91374 0 2.45351 0.539773 2.45351 1.22676C2.45351 1.91374 1.91374 2.45351 1.22676 2.45351C0.539773 2.45351 0 1.91374 0 1.22676C0 0.539773 0.539773 0 1.22676 0Z\' fill=\'rgba(255,255,255,0.07)\'%3E%3C/path%3E%3C/svg%3E')] opacity-50"></div>
+         <div class="relative z-10 flex justify-between items-center">
+            <h3 class="font-bold text-lg uppercase tracking-wider flex items-center gap-2">
+                <i class="fas fa-receipt text-blue-200"></i> Summary
+            </h3>
+            <span class="badge bg-white/20 text-white border-none font-mono backdrop-blur-sm">Walk-in</span>
+         </div>
+    </div>
+
+    <div class="p-6 space-y-6">
+        
+        <!-- Live Car Preview (Dynamic) -->
+        <div id="pos-summary-car" class="flex items-center gap-4 p-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-100 hidden">
+            <div id="pos-summary-car-img" class="w-20 h-16 bg-white rounded-lg bg-cover bg-center shadow-sm border border-blue-100"></div>
+            <div>
+                <p id="pos-summary-car-name" class="font-bold text-gray-800 text-base">Select a car...</p>
+                <p id="pos-summary-car-category" class="text-xs text-blue-600 font-bold uppercase tracking-wide bg-blue-100 px-2 py-0.5 rounded-full inline-block mt-1"></p>
+            </div>
+        </div>
+        <div id="pos-summary-car-placeholder" class="text-center py-6 text-gray-400 text-sm border-2 border-dashed border-gray-200 rounded-xl bg-gray-50/50">
+            <i class="fas fa-car text-2xl mb-2 text-gray-300"></i>
+            <p>No car selected</p>
+        </div>
+
+        <!-- Date Summary -->
+        <div class="space-y-3 text-sm bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+            <div class="flex justify-between items-center">
+                <span class="text-gray-500 flex items-center gap-2"><i class="fas fa-calendar-day text-blue-400"></i> Pickup</span>
+                <span id="pos-summary-pickup" class="font-bold text-gray-800">—</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-gray-500 flex items-center gap-2"><i class="fas fa-calendar-check text-blue-400"></i> Return</span>
+                <span id="pos-summary-return" class="font-bold text-gray-800">—</span>
+            </div>
+            <div class="flex justify-between items-center pt-2 border-t border-gray-100 mt-2">
+                <span class="text-gray-500">Duration</span>
+                <span id="pos-summary-duration" class="font-medium text-gray-800">—</span>
+            </div>
+            <!-- Driver Info (Hidden by default) -->
+            <div id="pos-summary-driver-info" class="hidden pt-2 border-t border-gray-100 mt-2">
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-500 flex items-center gap-2"><i class="fas fa-user-tie text-blue-400"></i> Driver</span>
+                    <span id="pos-summary-driver-name" class="font-bold text-blue-600">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pricing Breakdown (Dynamic HTMX Load) -->
+        <div id="pos-pricing-breakdown" class="bg-blue-50 rounded-xl p-5 min-h-[100px] flex items-center justify-center text-blue-400 text-sm border border-blue-100/50 shadow-inner relative overflow-hidden group">
+            <span class="relative font-medium"><i class="fas fa-calculator mr-2 opacity-50"></i>Pricing will appear here...</span>
+        </div>
+
+        <!-- Hidden Payment Method (Always Counter Payment for POS) -->
+        <input type="hidden" name="payment_method" value="counter_payment" />
+
+        <!-- Main Action Button -->
+        <button id="pos-submit-btn" 
+                class="btn bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white w-full rounded-xl text-lg h-16 shadow-lg shadow-green-500/20 disabled:bg-none disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none transition-all hover:scale-[1.02] border-none"
+                disabled
+                onclick="window.posManager.submitBooking()">
+            <div class="flex flex-col items-center leading-tight">
+                <span class="font-bold flex items-center gap-2"><i class="fas fa-check-circle"></i> Process Payment</span>
+                <span class="text-xs font-normal opacity-90">Print Receipt & Generate Booking</span>
+            </div>
+        </button>
+
+    </div>
+</div>

@@ -1,9 +1,13 @@
-<div id="step-1" x-data="{ 
+<div id="step-1"
+    data-booking-date-picker
+    data-car-id="{{ car.id }}"
+    data-active-booking-return-date="{{ active_booking_return_date|default:'' }}"
+    x-data="{ 
         loading: false, 
         cardHeight: 0, 
-        withDriver: {% if data.with_driver %}true{% else %}false{% endif %},
-        pickupDate: '{{ data.pickup_date|default:'' }}',
-        returnDate: '{{ data.return_date|default:'' }}',
+        withDriver: {{ step_state.with_driver|yesno:'true,false' }},
+        pickupDate: '{{ step_state.pickup_date|default:''|escapejs }}',
+        returnDate: '{{ step_state.return_date|default:''|escapejs }}',
         weekendRate: {{ car.driver_weekend_rate|default:'2000.00' }},
         weekdayRate: {{ car.driver_price_per_day|default:'1500.00' }},
         carRate: {{ car.price|default:'0.00' }},
@@ -38,7 +42,6 @@
     class="animate-fade-in"
 >
     <!-- Normal Card (Hidden when loading) -->
-    {% with data=submitted_data|default:session_details %}
     <div
         x-show="!loading"
         x-ref="cardBody"
@@ -82,13 +85,14 @@
                     <div class="relative">
                         <input type="text" 
                                id="pickup-date-input"
+                               data-testid="pickup-date-input"
                                name="pickup_date" 
                                class="input input-bordered w-full pl-4 pr-12 h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 cursor-pointer rounded-xl" 
                                placeholder="Select date"
                                required
                                readonly
                                x-model="pickupDate"
-                               value="{{ data.pickup_date | default:'' }}" />
+                               value="{{ step_state.pickup_date | default:'' }}" />
                         <div class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
                             <i class="fas fa-calendar text-blue-400"></i>
                         </div>
@@ -113,13 +117,14 @@
                     <div class="relative">
                         <input type="text" 
                                id="return-date-input"
+                               data-testid="return-date-input"
                                name="return_date" 
                                class="input input-bordered w-full pl-4 pr-12 h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 cursor-pointer rounded-xl" 
                                placeholder="Select date"
                                required
                                readonly
                                x-model="returnDate"
-                               value="{{ data.return_date | default:'' }}" />
+                               value="{{ step_state.return_date | default:'' }}" />
                         <div class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
                             <i class="fas fa-calendar text-blue-400"></i>
                         </div>
@@ -136,10 +141,11 @@
                     </label>
                     <div class="relative">
                         <input type="time" 
+                               data-testid="pickup-time-input"
                                name="pickup_time" 
                                class="input input-bordered w-full pl-4 pr-12 h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 rounded-xl" 
                                required
-                               value="{{ data.pickup_time_24hr_for_input | default:'' }}" />
+                               value="{{ step_state.pickup_time_24hr_for_input | default:'' }}" />
                         <div class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
                             <i class="fas fa-hourglass-half text-blue-400"></i>
                         </div>
@@ -169,16 +175,17 @@
                     <div class="flex gap-2">
                         <div class="relative flex-1">
                             <select 
+                                data-testid="pickup-location-select"
                                 name="pickup_location" 
                                 class="select select-bordered w-full h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 rounded-xl appearance-none pr-10" 
                                 required
                                 @change="selectedLocation = $event.target.selectedOptions[0].dataset.mapsLink"
                             >
-                                <option value="" disabled {% if not data.pickup_location %}selected{% endif %} data-maps-link="">Select Location</option>
+                                <option value="" disabled {% if not step_state.pickup_location %}selected{% endif %} data-maps-link="">Select Location</option>
                                 {% for location in pickup_locations %}
                                     <option 
                                         value="{{ location.name }}" 
-                                        {% if data.pickup_location == location.name %}selected{% endif %}
+                                        {% if step_state.pickup_location == location.name %}selected{% endif %}
                                         data-maps-link="{{ location.google_maps_link }}"
                                     >
                                         {{ location.name }}
@@ -208,9 +215,8 @@
                         </span>
                     </label>
                     <div class="relative">
-                        <select name="payment_method" class="select select-bordered w-full h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 rounded-xl" required>
-                            <option value="" disabled {% if not data.payment_method %}selected{% endif %}>Select Payment Method</option>
-                            <option value="online payment" {% if data.payment_method == "online payment" %}selected{% endif %}>GCash Payment</option>
+                        <select data-testid="payment-method-select" name="payment_method" class="select select-bordered w-full h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 rounded-xl" required>
+                            <option value="online payment" {% if step_state.payment_method == "online payment" or not step_state.payment_method %}selected{% endif %}>GCash Payment</option>
                         </select>
                     </div>
                 </div>
@@ -262,11 +268,12 @@
                                 </div>
                                 <input 
                                     type="checkbox" 
+                                    data-testid="with-driver-checkbox"
                                     name="with_driver" 
                                     class="hidden" 
                                     x-model="withDriver"
                                     :disabled="!canSelectDriver"
-                                    {% if data.with_driver %}checked{% endif %}
+                                    {% if step_state.with_driver %}checked{% endif %}
                                 >
                             </div>
                             
@@ -352,10 +359,53 @@
                 </div>
             </div>
 
+            <!-- Advance Booking Alert (shown when car is currently in use but will be available) -->
+            {% if is_advance_booking_possible %}
+            <div class="alert alert-warning shadow-lg mb-6 bg-gradient-to-r from-amber-50 to-amber-100 border-l-4 border-amber-500">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-full bg-amber-500 flex items-center justify-center shrink-0">
+                        <i class="fas fa-clock text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-amber-800 mb-1">Advance Booking Available</h4>
+                        <p class="text-amber-700 text-sm">
+                            This car is currently rented but will be available for your selected dates.
+                            {% if advance_earliest_available %}
+                            Earliest availability: <strong>{{ advance_earliest_available|date:"M d, Y" }}</strong>
+                            {% endif %}
+                        </p>
+                        <p class="text-amber-600 text-xs mt-2">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            Your booking will be placed in "Pending Confirmation" status until the current rental ends.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
             <!-- Next Button -->
             <div class="flex justify-end mt-10">
+                {% if is_advance_booking_possible %}
+                <!-- Advance Booking Button (Amber/Warning style) -->
                 <button
                     type="button"
+                    data-testid="step1-continue"
+                    class="btn bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white border-none gap-3 px-8 h-14 rounded-xl shadow-lg shadow-amber-500/30 hover:shadow-xl hover:shadow-amber-500/40 transition-all duration-300 hover:scale-[1.02] text-base font-semibold"
+                    hx-post="{% url 'booking_step_1' car_id=car.id %}"
+                    hx-target="#booking-form"
+                    hx-swap="innerHTML transition:true"
+                    @click="loading = true"
+                    :disabled="loading"
+                >
+                    <i class="fas fa-calendar-plus"></i>
+                    <span>Request Advance Booking</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                {% else %}
+                <!-- Standard Continue Button -->
+                <button
+                    type="button"
+                    data-testid="step1-continue"
                     class="btn bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white border-none gap-3 px-8 h-14 rounded-xl shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 transition-all duration-300 hover:scale-[1.02] text-base font-semibold"
                     hx-post="{% url 'booking_step_1' car_id=car.id %}"
                     hx-target="#booking-form"
@@ -366,11 +416,10 @@
                     <span>Continue to Personal Info</span>
                     <i class="fas fa-arrow-right"></i>
                 </button>
+                {% endif %}
             </div>
         </div>
     </div>
-    {% endwith %}
-    
     <!-- Skeleton Loader (Dynamically Matching Card Size) -->
     <div
         x-show="loading"
@@ -455,25 +504,3 @@
 }
 </style>
 
-<!-- Load Date Picker JavaScript -->
-{% load static %}
-<script src="{% static 'bookings/js/booking_date_picker.js' %}"></script>
-<script>
-// Initialize date picker when DOM is ready
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() {
-        setTimeout(() => {
-            if (window.BookingDatePicker) {
-                window.BookingDatePicker.init({{ car.id }}, {% if active_booking_return_date %}'{{ active_booking_return_date }}'{% else %}null{% endif %});
-            }
-        }, 100);
-    });
-} else {
-    // DOM already loaded (for HTMX swaps)
-    setTimeout(() => {
-        if (window.BookingDatePicker) {
-            window.BookingDatePicker.init({{ car.id }}, {% if active_booking_return_date %}'{{ active_booking_return_date }}'{% else %}null{% endif %});
-        }
-    }, 100);
-}
-</script>

@@ -1,127 +1,121 @@
 {% comment %}
-Generic Confirmation Modal
-==========================
-A reusable confirmation modal partial that matches the application's existing design (Tailwind CSS + DaisyUI).
+Confirmation Modal Content (HTMX-native)
+=========================================
+This partial renders INSIDE the modal container, NOT wrapped in its own <dialog>.
+The container lives in base.html.
 
 Context Variables:
 - title: Modal title (default: "Confirm Action")
 - message: Main confirmation text
-- confirm_url: URL to post to upon confirmation
-- action_method: HTTP method (POST/DELETE) - default POST
-- confirm_text: Text for the confirm button (default: "Confirm")
-- cancel_text: Text for the cancel button (default: "Cancel")
-- type: 'danger' (red), 'info' (blue), 'warning' (yellow) - determines styling
+- confirm_url: URL to POST to upon confirmation
+- type: 'danger' (red), 'info' (blue), 'warning' (yellow)
 - icon: FontAwesome icon class (e.g., fas fa-trash)
-
-Usage:
-1. Include a container in your page:
-   <dialog id="confirmation_modal" class="modal modal-bottom sm:modal-middle">
-       <div class="modal-box max-w-md w-full p-0">
-           <div id="confirmation-modal-content"></div>
-       </div>
-       <form method="dialog" class="modal-backdrop">
-           <button>close</button>
-       </form>
-   </dialog>
-
-2. Trigger via HTMX to load this partial into #confirmation-modal-content, then show the modal.
+- confirm_text: Text for confirm button (default: "Confirm")
+- cancel_text: Text for cancel button (default: "Cancel")
 {% endcomment %}
 
-{% comment %} Set defaults {% endcomment %}
 {% with modal_title=title|default:"Confirm Action" %}
 {% with modal_message=message|default:"Are you sure you want to proceed?" %}
 {% with modal_confirm_text=confirm_text|default:"Confirm" %}
 {% with modal_cancel_text=cancel_text|default:"Cancel" %}
 {% with modal_type=type|default:"info" %}
-{% with modal_method=action_method|default:"POST" %}
 
-<div class="confirmation-modal-wrapper">
-    <!-- Header -->
-    <div class="px-6 py-4 flex items-center justify-between
-        {% if modal_type == 'danger' %}
-            bg-gradient-to-r from-red-500 to-red-600
-        {% elif modal_type == 'warning' %}
-            bg-gradient-to-r from-yellow-500 to-yellow-600
-        {% else %}
-            bg-gradient-to-r from-blue-500 to-blue-600
-        {% endif %}
-    ">
-        <div class="flex items-center gap-3">
-            {% if icon %}
-                <span class="text-white text-xl">
-                    <i class="{{ icon }}"></i>
-                </span>
-            {% else %}
-                <span class="text-white text-xl">
-                    {% if modal_type == 'danger' %}
-                        <i class="fas fa-exclamation-triangle"></i>
-                    {% elif modal_type == 'warning' %}
-                        <i class="fas fa-exclamation-circle"></i>
-                    {% else %}
-                        <i class="fas fa-question-circle"></i>
-                    {% endif %}
-                </span>
-            {% endif %}
-            <h3 class="text-lg font-semibold text-white">{{ modal_title }}</h3>
-        </div>
-        <button type="button" 
-                onclick="document.getElementById('confirmation_modal').close()" 
-                class="btn btn-sm btn-circle btn-ghost text-white hover:bg-white/20">
-            <i class="fas fa-times"></i>
-        </button>
-    </div>
-
-    <!-- Body -->
-    <div class="p-6 bg-white">
-        <p class="text-gray-700 text-base leading-relaxed">{{ modal_message }}</p>
-    </div>
-
-    <!-- Footer -->
-    <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-        <button type="button" 
-                onclick="document.getElementById('confirmation_modal').close()" 
-                class="btn btn-ghost">
-            {{ modal_cancel_text }}
-        </button>
-        
-        {% if confirm_url %}
-            <form method="post" action="{{ confirm_url }}" class="contents">
-                {% csrf_token %}
-                {% if modal_method == 'DELETE' %}
-                    <input type="hidden" name="_method" value="DELETE">
+<div class="confirmation-modal-wrapper relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all w-full">
+    <div class="bg-white px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
+        <div class="sm:flex sm:items-start">
+            <div class="mx-auto flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full sm:mx-0 sm:h-12 sm:w-12
+                {% if modal_type == 'danger' %}
+                    bg-red-100 text-red-600
+                {% elif modal_type == 'warning' %}
+                    bg-amber-100 text-amber-600
+                {% else %}
+                    bg-blue-100 text-blue-600
                 {% endif %}
-                <button type="submit" 
-                        class="btn 
-                            {% if modal_type == 'danger' %}
-                                btn-error
-                            {% elif modal_type == 'warning' %}
-                                btn-warning
-                            {% else %}
-                                btn-primary
-                            {% endif %}
-                        ">
-                    {{ modal_confirm_text }}
-                </button>
-            </form>
+            ">
+                {% if icon %}
+                    <i class="{{ icon }} text-2xl"></i>
+                {% else %}
+                    {% if modal_type == 'danger' %}
+                        <i class="fas fa-exclamation-triangle text-2xl"></i>
+                    {% elif modal_type == 'warning' %}
+                        <i class="fas fa-exclamation-circle text-2xl"></i>
+                    {% else %}
+                        <i class="fas fa-info-circle text-2xl"></i>
+                    {% endif %}
+                {% endif %}
+            </div>
+            <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
+                <h3 class="text-xl font-bold leading-6 text-gray-900" id="modal-title">{{ modal_title }}</h3>
+                <div class="mt-3">
+                    <p class="text-base text-gray-500 leading-relaxed">{{ modal_message }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bg-gray-50 px-4 py-4 sm:flex sm:flex-row-reverse sm:px-6 gap-3 border-t border-gray-100">
+        {% if confirm_url %}
+            <!-- HTMX-powered form submission -->
+            <button type="button"
+                    id="confirmation-modal-confirm-btn"
+                    class="inline-flex w-full justify-center rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm ring-1 ring-inset sm:w-auto transition-all duration-200 hover:shadow-md hover:scale-[1.02] active:scale-[0.98]
+                        {% if modal_type == 'danger' %}
+                            bg-red-600 hover:bg-red-500 ring-red-600
+                        {% elif modal_type == 'warning' %}
+                            bg-amber-600 hover:bg-amber-500 ring-amber-600
+                        {% else %}
+                            bg-blue-600 hover:bg-blue-500 ring-blue-600
+                        {% endif %}
+                    "
+                    hx-post="{{ confirm_url }}"
+                    hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                    hx-swap="none"
+                    hx-on::after-request="
+                        document.getElementById('confirmation_modal').close();
+                        if (event.detail.successful) {
+                            // Check for HX-Redirect header (server wants us to redirect)
+                            var redirectUrl = event.detail.xhr.getResponseHeader('HX-Redirect');
+                            if (redirectUrl) {
+                                window.location.href = redirectUrl;
+                                return;
+                            }
+                            // Check if this was a logout action (confirm_url contains 'logout')
+                            var confirmUrl = '{{ confirm_url }}';
+                            if (confirmUrl.includes('logout')) {
+                                window.location.href = '/';
+                                return;
+                            }
+                            // For booking actions, refresh the list
+                            htmx.trigger(document.body, 'bookingListChanged');
+                        }
+                    "
+                    hx-indicator="#confirmation-modal-spinner">
+                <span id="confirmation-modal-spinner" class="htmx-indicator loading loading-spinner loading-xs mr-2"></span>
+                {{ modal_confirm_text }}
+            </button>
         {% else %}
             <button type="button" 
                     id="confirmation-modal-confirm-btn"
-                    class="btn 
+                    class="inline-flex w-full justify-center rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm ring-1 ring-inset sm:w-auto transition-all duration-200 hover:shadow-md
                         {% if modal_type == 'danger' %}
-                            btn-error
+                            bg-red-600 hover:bg-red-500 ring-red-600
                         {% elif modal_type == 'warning' %}
-                            btn-warning
+                            bg-amber-600 hover:bg-amber-500 ring-amber-600
                         {% else %}
-                            btn-primary
+                            bg-blue-600 hover:bg-blue-500 ring-blue-600
                         {% endif %}
                     ">
                 {{ modal_confirm_text }}
             </button>
         {% endif %}
+
+        <button type="button" 
+                onclick="document.getElementById('confirmation_modal').close()" 
+                class="mt-3 inline-flex w-full justify-center rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]">
+            {{ modal_cancel_text }}
+        </button>
     </div>
 </div>
 
-{% endwith %}
 {% endwith %}
 {% endwith %}
 {% endwith %}

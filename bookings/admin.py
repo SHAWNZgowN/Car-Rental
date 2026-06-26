@@ -40,6 +40,9 @@ class BookingAdmin(admin.ModelAdmin):
         'car__name',
         'car__brand',
         'car_instance__plate_number',
+        'guest_name',
+        'guest_contact',
+        'guest_license_number',
     )
     readonly_fields = (
         'id',
@@ -121,17 +124,26 @@ class BookingAdmin(admin.ModelAdmin):
     booking_id_display.admin_order_field = 'id'
     
     def customer_display(self, obj):
-        full_name = obj.user.get_full_name() or obj.user.username
-        verification = ''
-        if hasattr(obj.user, 'profile'):
-            if obj.user.profile.status == 'Verified':
-                verification = ' <span style="color: #10b981;">✓</span>'
-        
-        return format_html(
-            '<a href="/admin/auth/user/{}/change/" style="font-weight: 500;">{}</a>{}<br>'
-            '<small style="color: #6b7280;">{}</small>',
-            obj.user.id, full_name, verification, obj.user.email
-        )
+        if obj.user:
+            full_name = obj.user.get_full_name() or obj.user.username
+            verification = ''
+            if hasattr(obj.user, 'profile'):
+                if obj.user.profile.status == 'Verified':
+                    verification = ' <span style="color: #10b981;">✓</span>'
+            
+            return format_html(
+                '<a href="/admin/auth/user/{}/change/" style="font-weight: 500;">{}</a>{}<br>'
+                '<small style="color: #6b7280;">{}</small>',
+                obj.user.id, full_name, verification, obj.user.email
+            )
+        else:
+            # Walk-in Guest
+            return format_html(
+                '<span style="font-weight: 500;">{}</span> '
+                '<span style="background: #e5e7eb; color: #374151; padding: 2px 6px; border-radius: 4px; font-size: 10px;">Guest</span><br>'
+                '<small style="color: #6b7280;">{}</small>',
+                obj.guest_name, obj.guest_contact or 'No contact'
+            )
     customer_display.short_description = 'Customer'
     customer_display.admin_order_field = 'user__username'
     
@@ -307,9 +319,9 @@ class PaymentAdmin(admin.ModelAdmin):
     )
     search_fields = (
         'payment_intent_id', 
-        'booking__id', 
         'booking__user__username',
-        'booking__user__email'
+        'booking__user__email',
+        'booking__guest_name',
     )
     readonly_fields = (
         'booking',
@@ -354,11 +366,18 @@ class PaymentAdmin(admin.ModelAdmin):
     booking_link.short_description = 'Booking'
     
     def customer_display(self, obj):
-        return format_html(
-            '<a href="/admin/auth/user/{}/change/">{}</a>',
-            obj.booking.user.id, 
-            obj.booking.user.get_full_name() or obj.booking.user.username
-        )
+        if obj.booking and obj.booking.user:
+            return format_html(
+                '<a href="/admin/auth/user/{}/change/">{}</a>',
+                obj.booking.user.id, 
+                obj.booking.user.get_full_name() or obj.booking.user.username
+            )
+        elif obj.booking:
+            return format_html(
+                '<span>{} (Walk-in)</span>',
+                obj.booking.guest_name
+            )
+        return '—'
     customer_display.short_description = 'Customer'
     
     def amount_display(self, obj):
@@ -524,6 +543,7 @@ class BookingExtensionAdmin(admin.ModelAdmin):
         'booking__id', 
         'booking__user__username', 
         'booking__user__email',
+        'booking__guest_name',
         'payment_intent_id',
         'receipt_number'
     )
@@ -605,6 +625,11 @@ class BookingExtensionAdmin(admin.ModelAdmin):
             return format_html(
                 '<a href="/admin/auth/user/{}/change/">{}</a>',
                 user.id, name
+            )
+        elif obj.booking and obj.booking.guest_name:
+            return format_html(
+                '<span>{} (Walk-in)</span>',
+                obj.booking.guest_name
             )
         return '—'
     customer_display.short_description = 'Customer'

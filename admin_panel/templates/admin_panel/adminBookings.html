@@ -14,7 +14,7 @@
       x-data="{ 
           activeTab: new URLSearchParams(window.location.search).get('tab') || 'bookings', 
           animateIn: false,
-          validTabs: ['bookings', 'pickups', 'returns', 'completed', 'penalty'],
+          validTabs: ['bookings', 'pickups', 'returns', 'advance', 'completed', 'penalty'],
           fromCalendar: new URLSearchParams(window.location.search).get('from_calendar') === 'true',
           init() {
               // Validate the tab parameter
@@ -108,6 +108,17 @@
                 hx-indicator="#loading-spinner">
             <i class="fas fa-undo-alt text-sm mr-2"></i>
             EXPECTED RETURNS
+        </button>
+        
+        <button @click="activeTab = 'advance'"
+                :class="activeTab === 'advance' ? 'btn-primary' : 'btn-ghost'"
+                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+                data-tab="advance"
+                hx-get="{% url 'booking_list_partial' 'advance' %}"
+                hx-target="#booking-content-container"
+                hx-indicator="#loading-spinner">
+            <i class="fas fa-clock text-sm mr-2"></i>
+            ADVANCE BOOKINGS
         </button>
 
         <button @click="activeTab = 'completed'"

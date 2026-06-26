@@ -64,7 +64,13 @@
                                 <div class="flex justify-between items-center">
                                     <span class="text-sm text-base-content/70">Method:</span>
                                     <span class="text-sm font-medium flex items-center">
-                                        <i class="fa-solid fa-mobile-screen mr-1 text-secondary"></i> GCash
+                                        {% if booking.payment_method == 'online payment' %}
+                                            <i class="fa-solid fa-mobile-screen mr-1 text-secondary"></i> GCash
+                                        {% elif booking.payment_method == 'counter_payment' %}
+                                            <i class="fa-solid fa-store mr-1 text-warning"></i> Counter Payment
+                                        {% else %}
+                                            <i class="fa-solid fa-credit-card mr-1 text-info"></i> {{ booking.get_payment_method_display }}
+                                        {% endif %}
                                     </span>
                                 </div>
                                 <div class="flex justify-between items-center">

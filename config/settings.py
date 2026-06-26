@@ -215,8 +215,9 @@ STATICFILES_DIRS = [
 
 # WhiteNoise: Compress and cache static files for performance
 # Only enable in production (when DEBUG=False)
-if not DEBUG:
-    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# (Migrated to STORAGES dict below)
+
+import cloudinary
 
 # Cloudinary Configuration
 CLOUDINARY_STORAGE = {
@@ -225,13 +226,23 @@ CLOUDINARY_STORAGE = {
     'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET'),
 }
 
-# Conditional Media Storage
-if DEBUG:
-    # Local Development: Use standard local file storage
-    DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
-else:
-    # Production (Render): Use Cloudinary
-    DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+cloudinary.config(
+    cloud_name=os.environ.get('CLOUDINARY_CLOUD_NAME'),
+    api_key=os.environ.get('CLOUDINARY_API_KEY'),
+    api_secret=os.environ.get('CLOUDINARY_API_SECRET'),
+    secure=True,
+)
+
+_use_cloudinary = os.environ.get('USE_CLOUDINARY', 'False').lower() in ('true', '1')
+
+STORAGES = {
+    "default": {
+        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage" if (not DEBUG or _use_cloudinary) else "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage" if not DEBUG else "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
 
 LOGIN_REDIRECT_URL = '/rentals/home/' 
 LOGOUT_REDIRECT_URL = '/users/login/'
@@ -244,6 +255,19 @@ ACCOUNT_LOGOUT_ON_GET = True
 # DEMO: 60 seconds (1 minute)
 # PRODUCTION: 86400 seconds (24 hours)
 BOOKING_EXPIRY_SECONDS = 300
+
+# Advance Booking Settings
+# Turnaround buffer (in hours) between an active rental's return and the next booking's pickup.
+# This allows time for cleaning, inspection, and minor maintenance.
+# Plan specifies 48-72 hours (2-3 calendar days) for safety margin.
+ADVANCE_BOOKING_TURNAROUND_HOURS = 48
+
+# Grace period (in hours) before a PENDING_CONFIRMATION booking auto-confirms.
+# During this time, the active renter can confirm their return or request an extension.
+ADVANCE_BOOKING_GRACE_HOURS = 48
+
+# Alias for turnaround in days (for template/date math convenience)
+ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS = 2
 
 
 # Default primary key field type

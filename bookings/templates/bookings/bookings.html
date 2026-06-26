@@ -253,6 +253,7 @@
     <!-- Booking Form -->  
     <form
         id="booking-form"
+        data-testid="booking-form"
         class="mb-4 transition-all duration-300"
         method="POST"
         action="{% url 'submit_booking' car_id=car.id %}"
@@ -262,6 +263,8 @@
         <input type="hidden" name="car_id" value="{{ car.id }}">
         {% include "bookings/partials/booking_step_1.html" %}
     </form>
+    <script src="{% static 'bookings/js/booking_date_picker.js' %}"></script>
+    <script src="{% static 'bookings/js/booking_intake.js' %}"></script>
 
         {% comment %}
             <!-- Features Section -->

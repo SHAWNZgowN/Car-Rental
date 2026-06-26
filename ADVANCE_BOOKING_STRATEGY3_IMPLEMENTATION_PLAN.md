@@ -28,11 +28,13 @@ Integrate a hybrid advance booking system that allows customers to book vehicles
 > **Extension Request Behavior Change**
 >
 > The existing `can_extend()` method currently checks if the user has future bookings. With advance bookings, this logic needs refinement:
+>
 > - If an advance booking exists on the same vehicle instance, extension should be blocked OR
 > - Customer should be offered alternative vehicles OR  
 > - Admin should be notified to manually resolve the conflict
 >
 > **Decision Required**: Which approach do you prefer?
+>
 > 1. **Block extension entirely** (safest, least friction)
 > 2. **Auto-suggest alternatives** (more complex, better UX)
 > 3. **Manual admin resolution** (flexible, requires staff involvement)
@@ -46,10 +48,12 @@ Integrate a hybrid advance booking system that allows customers to book vehicles
 #### [MODIFY] [Booking](file:///c:/Users/Shawn/OneDrive/Desktop/Car-Rental/bookings/models.py)
 
 **Changes to Status Choices** (Lines 9-17):
+
 - Add new status: `PENDING_CONFIRMATION = "pending_confirmation", "Pending Confirmation"`
 - This status represents an advance booking in the grace period waiting for confirmation
 
 **New Fields to Add**:
+
 ```python
 # Advance Booking Fields
 is_advance_booking = BooleanField(default=False, help_text="True if this booking was made while the vehicle was in use")
@@ -60,10 +64,12 @@ conflicting_with_booking = ForeignKey('self', null=True, blank=True, on_delete=S
 ```
 
 **Modified Methods**:
+
 - `can_extend()` (Lines 228-251): Add logic to check for advance bookings on the same `car_instance`
 - `save()` (Lines 90-180): Add validation for advance bookings to prevent double-booking the same instance
 
 **New Methods to Add**:
+
 ```python
 def is_grace_period_active(self):
     """Check if this advance booking is still in grace period"""
@@ -80,16 +86,22 @@ def get_conflicting_active_rental(self):
 #### [MODIFY] [Car](file:///c:/Users/Shawn/OneDrive/Desktop/Car-Rental/rentals/models.py#L164-203)
 
 **Modified Methods**:
-- `get_available_count_for_dates()` (Lines 164-203): 
+
+- `get_available_count_for_dates()` (Lines 164-203):
   - Current logic only checks `PENDING`, `APPROVED`, `PAID` bookings
   - **Add**: Check for `PENDING_CONFIRMATION` bookings
   - **Add**: Account for `blocks_car_instance` field to ensure instance-level reservation
 
 **New Method to Add**:
+
 ```python
 def get_advance_booking_eligibility(self, pickup_date, return_date):
     """
     Check if this car can accept an advance booking for the given dates.
+    
+    Must validate:
+    1. Grace period availability
+    2. **Maintenance Buffer**: pickup_date must be >= active_rental.return_date + BUFFER_DAYS
     
     Returns:
         dict: {
@@ -99,6 +111,10 @@ def get_advance_booking_eligibility(self, pickup_date, return_date):
             'available_after': date or None
         }
     """
+
+def get_blocked_instance_status(self):
+    """Return the current status of the reserved instance"""
+
 ```
 
 ---
@@ -141,16 +157,20 @@ class AdvanceBookingRequest(models.Model):
 #### [MODIFY] [Notification](file:///c:/Users/Shawn/OneDrive/Desktop/Car-Rental/admin_panel/models.py#L6-92)
 
 **Changes to NotificationType** (Lines 7-16):
+
 - Add: `ADVANCE_BOOKING_REQUESTED = 'advance_booking_requested', 'Advance Booking Requested'`
 - Add: `ADVANCE_BOOKING_CONFIRMED = 'advance_booking_confirmed', 'Advance Booking Confirmed'`
 - Add: `EXTENSION_BLOCKED_BY_ADVANCE = 'extension_blocked', 'Extension Blocked by Advance Booking'`
 - Add: `ADVANCE_BOOKING_CONFLICT = 'advance_conflict', 'Advance Booking Conflict'`
 
 **New Notification Triggers**:
+
 1. When Customer B creates advance booking → Notify Customer A (active renter) + Admin
 2. When grace period expires → Notify Customer B + Admin
 3. When Customer A tries to extend → Notify if blocked by advance booking
 4. When conflict resolution needed → Notify Admin
+5. **Urgent**: When advance booking pickup is in 24h but instance is still in MAINTENANCE
+6. **Alert**: When instance enters MAINTENANCE but has upcoming advance booking within 3 days
 
 ---
 
@@ -199,6 +219,7 @@ def handle_extension_conflict(active_booking, new_return_date):
 ```
 
 **Modified Helper Functions**:
+
 - `find_available_instance()` (Lines 17-43): Add parameter to filter out instances blocked by advance bookings
 - `check_and_cancel_expired_bookings()` (Lines 321-368): Add logic to auto-confirm expired `PENDING_CONFIRMATION` bookings
 
@@ -211,11 +232,13 @@ def handle_extension_conflict(active_booking, new_return_date):
 **Modified Functions**:
 
 **`filter_cars()` (Lines 61-110)**:
+
 - **Current**: Only shows cars with `instances__status='available'`
 - **New**: Also show cars that have instances in `'in_use'` with availability after their return date
 - **Add annotation**: `earliest_available_date` for in-use cars
 
 **`book_car()` (Lines 173-249)**:
+
 - **Current**: Redirects with error if user has active booking
 - **New**: Allow advance bookings if pickup date is after active rental's return date
 
@@ -226,6 +249,7 @@ def handle_extension_conflict(active_booking, new_return_date):
 **Modified Functions**:
 
 **`booking_step_1()` (Lines 170-416)**:
+
 - **Current**: Checks `car.get_available_count_for_dates()` and blocks if 0
 - **New**: If count is 0, check if car has instances in use with return dates before pickup
   - If yes, call `check_advance_booking_eligibility()`
@@ -233,6 +257,7 @@ def handle_extension_conflict(active_booking, new_return_date):
 - **Add**: Grace period duration configuration from settings
 
 **`submit_booking()` (Lines 510-745)**:
+
 - **Current**: Creates booking with status `PENDING`
 - **New**: If `is_advance_booking=True`, create with status `PENDING_CONFIRMATION`
   - Call `create_advance_booking()` helper
@@ -266,12 +291,14 @@ def active_renter_response(request, booking_id):
 ```
 
 **`check_extension_feasibility()` (Lines 1380-1443)**:
+
 - **Current**: Checks instance-level availability
 - **New**: Check for advance bookings on the same `car_instance`
   - If advance booking exists, return `(False, "Extension blocked by pending advance booking")`
   - Notify admin for manual resolution
 
 **`extension_modal()` (Lines 1320-1344)**:
+
 - **New**: Display warning if advance booking exists on the same vehicle
 
 ---
@@ -283,6 +310,7 @@ def active_renter_response(request, booking_id):
 **Modified Functions**:
 
 **`booking_list_partial()` (Lines 894-1301)**:
+
 - **Add tab**: "Advance Bookings" showing bookings with `status=PENDING_CONFIRMATION`
 - **Add filter**: Show `grace_period_expires` countdown
 - **Add action button**: "Confirm Now" (bypass grace period manually)
@@ -314,9 +342,17 @@ def confirm_advance_booking_early(request, booking_id):
     """
     Admin bypasses grace period and confirms advance booking immediately.
     """
+
+@staff_required
+def check_instance_readiness(request):
+    """
+    Dashboard view to show advance bookings approaching pickup 
+    where instance is still in MAINTENANCE.
+    """
 ```
 
 **`adminBookings.html` Template Updates**:
+
 - Add "Advance Bookings" tab
 - Show badge count for `PENDING_CONFIRMATION` bookings
 
@@ -350,6 +386,7 @@ class Command(BaseCommand):
 #### [NEW] [bookings/templates/bookings/partials/_advance_booking_modal.html](file:///c:/Users/Shawn/OneDrive/Desktop/Car-Rental/bookings/templates/bookings/partials/_advance_booking_modal.html)
 
 **Content**:
+
 - Explanation of advance booking system
 - List of active rentals on this car with return dates
 - Grace period duration (24-48 hours)
@@ -359,6 +396,7 @@ class Command(BaseCommand):
 #### [NEW] [bookings/templates/bookings/partials/_advance_booking_card.html](file:///c:/Users/Shawn/OneDrive/Desktop/Car-Rental/bookings/templates/bookings/partials/_advance_booking_card.html)
 
 **Content**:
+
 - Visual distinction from regular booking cards
 - Grace period countdown timer
 - Status: "Waiting for Confirmation"
@@ -368,12 +406,15 @@ class Command(BaseCommand):
 #### [MODIFY] [bookings/templates/bookings/partials/_booking_card.html](file:///c:/Users/Shawn/OneDrive/Desktop/Car-Rental/bookings/templates/bookings/partials/_booking_card.html)
 
 **Changes**:
+
 - Add visual indicator if booking has advance bookings conflicting
 - Show "Extension Restricted" badge if `can_extend()` returns false due to advance booking
+- Show "Maintenance Prep Needed" badge if booking is upcoming and instance is in MAINTENANCE
 
 #### [NEW] [admin_panel/templates/admin_panel/partials/_advance_booking_row.html](file:///c:/Users/Shawn/OneDrive/Desktop/Car-Rental/admin_panel/templates/admin_panel/partials/_advance_booking_row.html)
 
 **Content**:
+
 - Shows advance booking details
 - Grace period countdown
 - Notifications sent status
@@ -382,6 +423,7 @@ class Command(BaseCommand):
 #### [NEW] [admin_panel/templates/admin_panel/partials/_conflict_resolution_modal.html](file:///c:/Users/Shawn/OneDrive/Desktop/Car-Rental/admin_panel/templates/admin_panel/partials/_conflict_resolution_modal.html)
 
 **Content**:
+
 - Shows both Customer A and Customer B details
 - Dates involved
 - Resolution options (contact, reschedule, cancel)
@@ -400,7 +442,8 @@ class Command(BaseCommand):
 ADVANCE_BOOKING_ENABLED = True
 ADVANCE_BOOKING_GRACE_PERIOD_HOURS = 48  # 24-48 hours recommended
 ADVANCE_BOOKING_MAX_DAYS_AHEAD = 90  # How far in advance can users book
-ADVANCE_BOOKING_NOTIFICATION_METHODS = ['email', 'sms', 'in-app']  # Future: email/SMS integration
+ADVANCE_BOOKING_NOTIFICATION_METHODS = ['email', 'sms', 'in-app']
+ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS = 2  # Mandatory gap between return and next pickup
 ```
 
 ---
@@ -446,6 +489,11 @@ Check: Is pickup_date > active_rental.return_date?
     ↓ YES
 Show "Advance Booking Available" option
     ↓
+    ↓
+Check: Is pickup_date > (active_rental.return_date + 2 days)?
+    ↓ YES
+Show "Advance Booking Available" option
+    ↓
 Customer creates advance booking
     ↓
 Status: PENDING_CONFIRMATION (grace period starts)
@@ -463,11 +511,13 @@ Admin approves → Payment → Instance assigned → Pickup
 ### Extension Flow with Advance Booking
 
 **Current**:
+
 ```
 Customer clicks "Extend" → Validate dates → Create BookingExtension → Payment
 ```
 
 **Modified**:
+
 ```
 Customer clicks "Extend" 
     ↓
@@ -491,6 +541,7 @@ Validate dates → Create BookingExtension → Payment
 **Current Code Location**: `Booking.can_extend()` (Lines 228-251)
 
 **Mitigation**:
+
 - Modify `can_extend()` to check for `PENDING_CONFIRMATION` bookings on the same `car_instance`
 - Return `False` if advance booking exists with `pickup_date <= new_return_date`
 - Surface this in the extension modal UI
@@ -504,6 +555,7 @@ Validate dates → Create BookingExtension → Payment
 **Current Code Location**: `assign_car_instance_to_booking()` in [helpers.py](file:///c:/Users/Shawn/OneDrive/Desktop/Car-Rental/bookings/helpers.py#L47-110)
 
 **Mitigation**:
+
 - Add `blocks_car_instance` field to Booking model
 - Assign specific instance during advance booking creation (not during approval)
 - Use `select_for_update()` when assigning `blocks_car_instance`
@@ -517,6 +569,7 @@ Validate dates → Create BookingExtension → Payment
 **Current Code Location**: None (new management command)
 
 **Mitigation**:
+
 - Use `select_for_update()` in cron job when fetching bookings to process
 - Check status again before transition: `if booking.status == 'PENDING_CONFIRMATION'`
 - Add `updated_at` check to prevent race conditions
@@ -530,6 +583,7 @@ Validate dates → Create BookingExtension → Payment
 **Current Code Location**: None (new notification system)
 
 **Mitigation**:
+
 - Add `notification_sent_to_active_renter` flag to Booking
 - Only send notification once per active rental, aggregate multiple advance requests
 - Send daily digest instead of real-time for multiple requests
@@ -543,6 +597,7 @@ Validate dates → Create BookingExtension → Payment
 **Current Code**: `booking_list()` in [bookings/views.py](file:///c:/Users/Shawn/OneDrive/Desktop/Car-Rental/bookings/views.py#L73-131)
 
 **Mitigation**:
+
 - Add clear UI explanation in booking card
 - Show countdown timer for grace period
 - Add tooltip/help icon explaining the difference
@@ -557,9 +612,24 @@ Validate dates → Create BookingExtension → Payment
 **Current Code**: `Profile.can_book()` in [users/models.py](file:///c:/Users/Shawn/OneDrive/Desktop/Car-Rental/users/models.py#L51-111)
 
 **Mitigation**:
+
 - Modify `can_book()` logic (Lines 88-99): Allow advance bookings if `pickup_date > active_rental.return_date`
 - Add parameter: `can_book(allow_advance=True)`
 - Update validation in `booking_step_1()` to pass this parameter
+
+---
+
+### Conflict 7: Instance Not Ready (Maintenance Delay)
+
+**Scenario**: Customer B's pickup is tomorrow, but car is still in MAINTENANCE from Customer A's return.
+
+**Current Code Location**: None (new validation logic)
+
+**Mitigation**:
+
+- **System**: Daily cron job checks upcoming advance bookings (72h, 48h, 24h warnings)
+- **Admin**: "Urgent Maintenance" dashboard showing blocked instances
+- **Fallback**: Admin can assign different compatible instance if original is stuck in shop
 
 ---
 
@@ -632,6 +702,7 @@ operations = [
 ## Deployment Strategy
 
 ### Phase 1: Model & Database (Week 1)
+
 1. Create migrations for new fields
 2. Add `AdvanceBookingRequest` model
 3. Update `Notification` choices
@@ -639,6 +710,7 @@ operations = [
 5. Verify data integrity
 
 ### Phase 2: Business Logic (Week 2)
+
 1. Implement helper functions
 2. Modify `can_extend()` method
 3. Update availability checking logic
@@ -646,6 +718,7 @@ operations = [
 5. Unit test all new functions
 
 ### Phase 3: User Interface (Week 3)
+
 1. Create advance booking modal
 2. Update booking cards UI
 3. Add grace period countdown
@@ -653,12 +726,14 @@ operations = [
 5. Integration testing
 
 ### Phase 4: Admin Panel (Week 4)
+
 1. Add "Advance Bookings" tab
 2. Create conflict resolution modal
 3. Add admin action buttons
 4. Test admin workflows
 
 ### Phase 5: Automation & Monitoring (Week 5)
+
 1. Implement management command
 2. Set up cron job
 3. Add logging and monitoring
@@ -666,6 +741,7 @@ operations = [
 5. Deploy to production
 
 ### Phase 6: Post-Launch (Ongoing)
+
 1. Monitor grace period expiration success rate
 2. Track conflict resolution methods
 3. Gather user feedback

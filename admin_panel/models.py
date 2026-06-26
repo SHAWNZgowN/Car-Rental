@@ -14,6 +14,7 @@ class Notification(models.Model):
         PENALTY_ADDED = 'penalty_added', 'Penalty Added'
         BOOKING_COMPLETED = 'booking_completed', 'Booking Completed'
         PAYMENT_FAILED = 'payment_failed', 'Payment Failed'
+        BOOKING_UPDATE = 'booking_update', 'Booking Update'
     
     class Audience(models.TextChoices):
         STAFF = 'staff', 'Staff'

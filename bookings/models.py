@@ -15,12 +15,14 @@ class Booking(models.Model):
         PAID = "paid", "Paid"
         UNPAID = "unpaid", "Unpaid"
         PENALTY = "penalty", "Penalty"
+        PENDING_CONFIRMATION = "pending_confirmation", "Pending Confirmation"
 
     class PaymentMethod(models.TextChoices):
         ONLINE_PAYMENT = "online payment", "Online Payment"
+        COUNTER_PAYMENT = "counter_payment", "Counter Payment"
 
     id = models.AutoField(primary_key=True)
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
     car = models.ForeignKey(Car, on_delete=models.CASCADE)
     car_instance = models.ForeignKey(
         CarInstance,
@@ -32,7 +34,7 @@ class Booking(models.Model):
     )
     pickup_date = models.DateField()
     return_date = models.DateField()
-    pickup_time = models.TimeField()
+    pickup_time = models.TimeField(null=True, blank=True)
     pickup_location = models.ForeignKey('PickupLocation', on_delete=models.SET_NULL, null=True)
     payment_method = models.CharField(max_length=50, choices=PaymentMethod.choices)
     with_driver = models.BooleanField(default=False)
@@ -43,7 +45,7 @@ class Booking(models.Model):
     driver_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     grand_total = models.DecimalField(max_digits=10, decimal_places=2, editable=False)
     penalty_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(max_length=25, choices=Status.choices, default=Status.PENDING)
     penalty_status = models.CharField(max_length=10, choices=[('none', 'None'), ('unpaid', 'Unpaid'), ('paid', 'Paid')], default='none')
     is_active = models.BooleanField(default=True)  
     created_at = models.DateTimeField(auto_now_add=True)
@@ -85,6 +87,71 @@ class Booking(models.Model):
         blank=True,
         related_name='bookings',
         help_text="Assigned driver from the global driver pool"
+    )
+
+    # --- Walk-In Guest Fields ---
+    guest_name = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text="Guest name for walk-in bookings (when user is null)"
+    )
+    guest_contact = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        help_text="Guest phone number for walk-in bookings"
+    )
+    guest_license_number = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        help_text="Guest driver's license number for walk-in bookings"
+    )
+    guest_facebook = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        help_text="Guest Facebook username for contact"
+    )
+    processed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='processed_bookings',
+        help_text="Staff member who processed this walk-in booking"
+    )
+
+    # --- Advance Booking Fields ---
+    is_advance_booking = models.BooleanField(
+        default=False,
+        help_text="True if this booking was made while the target vehicle was in use"
+    )
+    blocks_car_instance = models.ForeignKey(
+        CarInstance,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='blocked_by_bookings',
+        help_text="Specific instance 'shadow locked' for this advance booking (instance status unchanged)"
+    )
+    grace_period_expires = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Deadline for active renter confirmation or auto-transition"
+    )
+    notification_sent_to_active_renter = models.BooleanField(
+        default=False,
+        help_text="True if the active renter has been notified of this advance request"
+    )
+    conflicting_with_active_booking = models.ForeignKey(
+        'self',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='advance_requests',
+        help_text="The active rental that this advance booking is waiting on"
     )
 
     def save(self, *args, **kwargs):
@@ -232,10 +299,13 @@ class Booking(models.Model):
         Extension Rules:
         1. Booking must have status='paid' AND car_instance__status='in_use'
         2. User must NOT have any future bookings (pickup_date > current_booking.return_date)
+        3. NEW: No advance booking must be 'shadow locking' this car instance
         
         Returns:
             bool: True if booking can be extended, False otherwise
         """
+        from datetime import timedelta
+        
         # Check if this booking is currently active (PAID and IN_USE)
         if self.status != self.Status.PAID or not self.car_instance or self.car_instance.status != 'in_use':
             return False
@@ -247,11 +317,181 @@ class Booking(models.Model):
             status__in=[self.Status.PENDING, self.Status.APPROVED, self.Status.PAID]
         ).exists()
         
-        # If there are future bookings, user cannot extend
-        return not future_bookings
+        if future_bookings:
+            return False
+        
+        # NEW: Check for advance bookings "shadow locking" this specific car instance
+        # Look for any booking that has locked this instance for pickup within 30 days
+        advance_booking_blocking = Booking.objects.filter(
+            blocks_car_instance=self.car_instance,
+            pickup_date__lte=self.return_date + timedelta(days=30),
+            status__in=[
+                self.Status.PENDING_CONFIRMATION,
+                self.Status.PENDING,
+                self.Status.APPROVED
+            ]
+        ).exclude(pk=self.pk).exists()
+        
+        if advance_booking_blocking:
+            return False
+        
+        return True
+
+    def get_extension_info(self):
+        """
+        Get detailed extension limit information for this booking.
+        
+        Returns a dict with:
+        - can_extend: bool - Whether extension is possible at all
+        - is_blocked: bool - True if extension is blocked immediately (no available days)
+        - is_limited: bool - True if extension is limited by a future booking
+        - max_date: date or None - The latest date the user can extend to
+        - reason: str or None - Human-readable reason for limitation
+        - next_booking_start: date or None - When the next booking starts
+        
+        This method mirrors the logic in get_extension_limit API endpoint
+        but is available as a model method for template use.
+        """
+        from datetime import timedelta
+        from django.conf import settings
+        
+        # Default response for non-extendable bookings
+        default_response = {
+            'can_extend': False,
+            'is_blocked': False,
+            'is_limited': False,
+            'max_date': None,
+            'max_date_formatted': None,
+            'reason': None,
+            'next_booking_start': None,
+        }
+        
+        # Basic eligibility: must be PAID with active car instance
+        if self.status != self.Status.PAID:
+            default_response['reason'] = 'Booking must be in PAID status to extend.'
+            return default_response
+        
+        if not self.car_instance:
+            default_response['reason'] = 'No vehicle assigned to this booking.'
+            return default_response
+        
+        if self.car_instance.status != 'in_use':
+            default_response['reason'] = 'Vehicle is not currently in use.'
+            return default_response
+        
+        # Check for user's future bookings
+        future_user_bookings = Booking.objects.filter(
+            user=self.user,
+            pickup_date__gt=self.return_date,
+            status__in=[self.Status.PENDING, self.Status.APPROVED, self.Status.PAID]
+        ).exists()
+        
+        if future_user_bookings:
+            default_response['reason'] = 'You have another booking scheduled after this one.'
+            return default_response
+        
+        # Get buffer settings
+        turnaround_hours = getattr(settings, 'ADVANCE_BOOKING_TURNAROUND_HOURS', 24)
+        buffer_days = turnaround_hours // 24
+        
+        # Find blocking bookings (advance bookings shadow locking this instance)
+        blocking_bookings = Booking.objects.filter(
+            blocks_car_instance=self.car_instance,
+            pickup_date__gt=self.return_date,
+            status__in=[
+                self.Status.PENDING_CONFIRMATION,
+                self.Status.PENDING,
+                self.Status.APPROVED
+            ]
+        ).exclude(pk=self.pk).order_by('pickup_date')
+        
+        # Find regular future bookings on this instance
+        regular_future_bookings = Booking.objects.filter(
+            car_instance=self.car_instance,
+            pickup_date__gt=self.return_date,
+            status__in=[
+                self.Status.PENDING,
+                self.Status.APPROVED,
+                self.Status.PAID
+            ]
+        ).exclude(pk=self.pk).order_by('pickup_date')
+        
+        # Find the earliest constraint
+        earliest_blocking = None
+        
+        if blocking_bookings.exists():
+            earliest_blocking = blocking_bookings.first().pickup_date
+        
+        if regular_future_bookings.exists():
+            regular_first = regular_future_bookings.first().pickup_date
+            if earliest_blocking is None or regular_first < earliest_blocking:
+                earliest_blocking = regular_first
+        
+        # Calculate max_date
+        if earliest_blocking:
+            # max_date = pickup_date - buffer - 1 (last day user can have the car)
+            max_date = earliest_blocking - timedelta(days=buffer_days + 1)
+            
+            # Check if max_date is before or on current return date (blocked immediately)
+            if max_date <= self.return_date:
+                return {
+                    'can_extend': False,
+                    'is_blocked': True,
+                    'is_limited': False,
+                    'max_date': None,
+                    'max_date_formatted': None,
+                    'reason': 'This vehicle is reserved for another customer immediately after your return.',
+                    'next_booking_start': earliest_blocking,
+                }
+            
+            return {
+                'can_extend': True,
+                'is_blocked': False,
+                'is_limited': True,
+                'max_date': max_date,
+                'max_date_formatted': max_date.strftime('%b %d, %Y'),
+                'reason': f'Vehicle reserved starting {earliest_blocking.strftime("%b %d")}.',
+                'next_booking_start': earliest_blocking,
+            }
+        
+        # No blocking bookings - can extend freely (up to reasonable limit)
+        default_max_days = getattr(settings, 'MAX_EXTENSION_DAYS', 30)
+        max_date = self.return_date + timedelta(days=default_max_days)
+        
+        return {
+            'can_extend': True,
+            'is_blocked': False,
+            'is_limited': False,
+            'max_date': max_date,
+            'max_date_formatted': max_date.strftime('%b %d, %Y'),
+            'reason': None,
+            'next_booking_start': None,
+        }
+
+    # --- Null-Safe Properties for Walk-In Support ---
+    @property
+    def customer_display_name(self):
+        """Returns customer name regardless of booking type (user or walk-in)."""
+        if self.user:
+            full_name = self.user.get_full_name()
+            return full_name if full_name else self.user.username
+        return self.guest_name or "Walk-in Guest"
+
+    @property
+    def customer_contact(self):
+        """Returns customer contact info (email for users, phone for walk-ins)."""
+        if self.user:
+            return self.user.email
+        return self.guest_contact or "—"
+
+    @property
+    def is_walkin(self):
+        """True if this is a walk-in booking without a user account."""
+        return self.user is None
 
     def __str__(self):
-        return f"Booking {self.id} - {self.user.username} - {self.car.name}"
+        customer = self.customer_display_name
+        return f"Booking {self.id} - {customer} - {self.car.name}"
 
 class Payment(models.Model):
     class PaymentStatus(models.TextChoices):
@@ -475,4 +715,55 @@ class BookingExtension(models.Model):
             f"{self.new_return_date.strftime('%b %d, %Y')} "
             f"({self.number_of_days} days) - ₱{self.total:,.2f}"
         )
+
+
+class AdvanceBookingRequest(models.Model):
+    """
+    Audit trail model for the Advance Booking negotiation process.
     
+    Tracks communication between the system and the active renter
+    when an advance booking request is made for their vehicle.
+    """
+    
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        NOTIFIED = 'notified', 'Renter Notified'
+        CONFIRMED = 'confirmed', 'Renter Confirmed Return'
+        AUTO_CONFIRMED = 'auto_confirmed', 'Auto-Confirmed (Grace Expired)'
+        CANCELED = 'canceled', 'Canceled'
+    
+    booking = models.OneToOneField(
+        Booking,
+        on_delete=models.CASCADE,
+        related_name='advance_request',
+        help_text="The advance booking this request is for"
+    )
+    active_renter_booking = models.ForeignKey(
+        Booking,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='received_advance_requests',
+        help_text="The active rental whose return this advance booking is waiting on"
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True
+    )
+    
+    # Notification tracking
+    notification_sent_at = models.DateTimeField(null=True, blank=True)
+    renter_response_at = models.DateTimeField(null=True, blank=True)
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Advance Booking Request'
+        verbose_name_plural = 'Advance Booking Requests'
+    
+    def __str__(self):
+        return f"AdvanceRequest #{self.id} for Booking #{self.booking_id} ({self.get_status_display()})"

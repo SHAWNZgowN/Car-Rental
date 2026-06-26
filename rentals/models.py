@@ -29,6 +29,29 @@ class CarQuerySet(models.QuerySet):
         return self.filter(
             instances__status='available'
         ).distinct()
+    
+    def with_bookable_instances(self):
+        """
+        Filter to cars that are bookable (AVAILABLE now or IN_USE for advance booking).
+        Annotates with availability counts for status badges.
+        
+        Used for public car discovery pages to enable advance booking feature.
+        """
+        return self.filter(
+            models.Q(instances__status='available') | 
+            models.Q(instances__status='in_use')
+        ).distinct().annotate(
+            available_count=models.Count(
+                'instances',
+                filter=models.Q(instances__status='available'),
+                distinct=True
+            ),
+            in_use_count=models.Count(
+                'instances',
+                filter=models.Q(instances__status='in_use'),
+                distinct=True
+            )
+        )
 
 
 class CarManager(models.Manager):
@@ -46,6 +69,10 @@ class CarManager(models.Manager):
     def with_available_instances_only(self):
         """Shortcut to get only cars with available instances."""
         return self.get_queryset().with_available_instances_only()
+    
+    def with_bookable_instances(self):
+        """Shortcut to get cars bookable now or via advance booking."""
+        return self.get_queryset().with_bookable_instances()
 
 
 class Car(models.Model):
@@ -176,30 +203,45 @@ class Car(models.Model):
         Business Rules:
             - Excludes instances with status MAINTENANCE
             - Excludes instances assigned to overlapping APPROVED/PAID/PENDING bookings
+            - Excludes instances "shadow-locked" by PENDING_CONFIRMATION advance bookings
             - Two bookings overlap if: pickup_date < other.return_date AND return_date > other.pickup_date
         """
         from bookings.models import Booking
+        from django.db.models import Q
         
         # Step 1: Count total usable instances (exclude MAINTENANCE)
         total_instances = self.instances.exclude(
             status=CarInstance.Status.MAINTENANCE
         ).count()
         
-        # Step 2: Count instances blocked by overlapping bookings
-        overlapping_bookings = Booking.objects.filter(
+        # Step 2: Count instances blocked by overlapping standard bookings
+        overlapping_standard = Booking.objects.filter(
             car=self,
             status__in=[Booking.Status.APPROVED, Booking.Status.PAID, Booking.Status.PENDING],
-            pickup_date__lt=return_date,  # Booking starts before requested return
-            return_date__gt=pickup_date   # Booking ends after requested pickup
+            pickup_date__lt=return_date,
+            return_date__gt=pickup_date
         )
         
-        # Step 3: Exclude current booking (for edit scenarios)
+        # Step 3: Count instances "shadow-locked" by PENDING_CONFIRMATION advance bookings
+        # These bookings reserve a specific instance via blocks_car_instance
+        overlapping_advance = Booking.objects.filter(
+            blocks_car_instance__car=self,
+            status=Booking.Status.PENDING_CONFIRMATION,
+            pickup_date__lt=return_date,
+            return_date__gt=pickup_date
+        )
+        
+        # Step 4: Exclude current booking (for edit scenarios)
         if exclude_booking_pk:
-            overlapping_bookings = overlapping_bookings.exclude(pk=exclude_booking_pk)
+            overlapping_standard = overlapping_standard.exclude(pk=exclude_booking_pk)
+            overlapping_advance = overlapping_advance.exclude(pk=exclude_booking_pk)
         
-        blocked_count = overlapping_bookings.count()
+        # Combine counts (distinct instances)
+        standard_count = overlapping_standard.count()
+        advance_count = overlapping_advance.count()
+        blocked_count = standard_count + advance_count
         
-        # Step 4: Return available count (never negative)
+        # Step 5: Return available count (never negative)
         return max(0, total_instances - blocked_count)
     
     def instance_count(self):
@@ -298,6 +340,54 @@ class CarInstance(models.Model):
     
     def __str__(self):
         return f"{self.car.brand} {self.car.name} - {self.plate_number} ({self.get_status_display()})"
+
+    def will_be_available_by(self, target_date):
+        """
+        Check if this car instance will be available by the target date.
+        
+        Used for Advance Booking eligibility. Checks the current in-use rental's
+        return date plus the turnaround buffer against the target date.
+        
+        Args:
+            target_date: The date to check availability for (typically pickup_date)
+            
+        Returns:
+            tuple: (is_available: bool, active_booking: Booking or None)
+        """
+        from django.conf import settings
+        from datetime import timedelta
+        from bookings.models import Booking
+        
+        # If already available, immediately return True
+        if self.status == self.Status.AVAILABLE:
+            return (True, None)
+        
+        # If in maintenance WITHOUT a pending advance booking conflict, consider it blocked
+        if self.status == self.Status.MAINTENANCE:
+            return (False, None)
+        
+        # For IN_USE or BOOKED, find the active rental
+        active_booking = Booking.objects.filter(
+            car_instance=self,
+            status__in=[Booking.Status.PAID, Booking.Status.APPROVED]
+        ).first()
+        
+        if not active_booking:
+            # Instance is locked but no active booking found (edge case)
+            return (False, None)
+        
+        # Get turnaround buffer from settings (default 24 hours)
+        turnaround_hours = getattr(settings, 'ADVANCE_BOOKING_TURNAROUND_HOURS', 24)
+        buffer_delta = timedelta(hours=turnaround_hours)
+        
+        # Calculate earliest available date
+        earliest_available = active_booking.return_date + buffer_delta
+        
+        # Check if target date is after the buffer period
+        if target_date >= earliest_available.date() if hasattr(earliest_available, 'date') else target_date >= earliest_available:
+            return (True, active_booking)
+        
+        return (False, active_booking)
 
 
 class Driver(models.Model):

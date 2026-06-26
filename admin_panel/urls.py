@@ -23,7 +23,7 @@ urlpatterns = [
     # Main entry point for the booking management page
     path('adminBookings/', views.adminBookings, name='adminBookings'), 
     
-     # URL for fetching MAIN tab content (uses the 'router' view)
+    # URL for fetching MAIN tab content (uses the 'router' view)
     path('adminBookings/list/<str:tab>/', views.booking_list_partial, name='booking_list_partial'),
     
     # NEW: HTMX partial for fetching modal content (replaces detail)
@@ -36,6 +36,9 @@ urlpatterns = [
     path('adminBookings/<int:pk>/start-rental/', views.start_rental, name='start_rental'),
     path('adminBookings/<int:pk>/complete-rental/', views.complete_rental, name='complete_rental'),
     path('bookings/<int:pk>/complete/', views.complete_booking_and_maintenance, name='complete_booking_and_maintenance'),
+
+    # === COUNTER PAYMENT FEATURE URL ===
+    path('adminBookings/<int:pk>/confirm-counter-payment/', views.confirm_counter_payment, name='confirm_counter_payment'),
 
     # === DRIVER ASSIGNMENT FEATURE URLS ===
     path('adminBookings/<int:pk>/assign-driver-modal/', views.assign_driver_modal, name='assign_driver_modal'),
@@ -58,6 +61,15 @@ urlpatterns = [
     path('revenue_data/', views.revenue_data, name='revenue_data'),
     path('revenue_panel/', views.revenue_panel, name='revenue_panel'),
     path('reports_panel/', views.reports_panel, name='reports_panel'),
+    path('print-report/', views.print_report_view, name='print_report'),
+
+    # === POS / CASHIER FEATURE URLS ===
+    path('pos/', views.adminPOS, name='adminPOS'),
+    path('pos/cars/', views.pos_available_cars, name='pos_available_cars'),
+    path('pos/calculate/', views.pos_calculate_price, name='pos_calculate_price'),
+    path('pos/create/', views.pos_create_booking, name='pos_create_booking'),
+    path('pos/drivers/', views.pos_get_drivers, name='pos_get_drivers'),
+
     
     # --- Operations Calendar URLs ---
     path('calendar_panel/', views.calendar_panel, name='calendar_panel'),
@@ -65,7 +77,10 @@ urlpatterns = [
     
     path('htmx-messages/', views.htmx_messages, name='htmx_messages'),
 
-     # Notification Management URLs
+    # Notification Management URLs
     path('notifications/read/<int:notification_id>/', views.mark_notification_read, name='mark_notification_read'),
-    path('notifications/read-all/', views.mark_all_notifications_read, name='mark_all_notifications_read'),
+    path('notifications/read/all/', views.mark_all_notifications_read, name='mark_all_notifications_read'),
+    
+    # Confirmation Modal
+    path('confirmation-modal/', views.confirmation_modal, name='confirmation_modal'),
 ]

@@ -1,13 +1,14 @@
 from django.urls import path
 from .views import (
-    booking, booking_list, checkout, booking_step_1, booking_step_2, 
-    submit_booking, cancel_booking, create_payment_intent, 
+    booking_list, checkout, cancel_booking, create_payment_intent,
     attach_payment_method, payment_success, view_booking_receipt, 
     user_booking_detail_modal, user_declined_booking_modal, request_extension, 
     create_extension_payment_intent, extension_payment_success,
-    extension_modal, user_booking_extensions, locate_return,
-    get_occupied_dates, paymongo_webhook
+    extension_modal, user_booking_extensions, locate_return, booking,
+    booking_step_1, booking_step_2, submit_booking, paymongo_webhook,
+    get_extension_limit, get_occupied_dates,
 )
+
 
 urlpatterns = [
     path('booking/', booking, name='booking'), 
@@ -35,7 +36,9 @@ urlpatterns = [
     
     # API endpoints
     path('api/occupied-dates/<int:car_id>/', get_occupied_dates, name='get_occupied_dates'),
+    path('api/extension-limit/<int:booking_id>/', get_extension_limit, name='get_extension_limit'),
     
     # Webhook endpoints
     path('webhooks/paymongo/', paymongo_webhook, name='paymongo_webhook'),
 ]
+
