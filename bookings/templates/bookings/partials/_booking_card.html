@@ -359,7 +359,7 @@
                                         href="{% url 'checkout' booking.id %}"
                                         class="btn btn-sm sm:btn-md gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-none hover:from-blue-700 hover:to-indigo-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                                     >
-                                        <i class="fas fa-credit-card"></i> <span class="hidden xs:inline">Proceed to</span> Payment
+                                        <i class="fas fa-credit-card"></i> <span class="hidden sm:inline">Proceed to</span> Payment
                                     </a>
                                 {% endif %}
                             {% endwith %}
@@ -413,7 +413,7 @@
                             hx-swap="innerHTML"
                             onclick="extension_history_modal.showModal()"
                         >
-                            <i class="fas fa-history"></i> <span class="hidden xs:inline">Extension</span> History
+                            <i class="fas fa-history"></i> <span class="hidden sm:inline">Extension</span> History
                         </button>
                         {% endif %}
 
@@ -429,7 +429,7 @@
                                 hx-swap="innerHTML"
                                 onclick="extension_modal.showModal()"
                             >
-                                <i class="fas fa-calendar-plus"></i> <span class="hidden xs:inline">Extend</span> Booking
+                                <i class="fas fa-calendar-plus"></i> <span class="hidden sm:inline">Extend</span> Booking
                             </button>
                             {% elif ext_info.can_extend %}
                             <!-- Scenario C: Unlimited - Show Button Only -->
@@ -441,7 +441,7 @@
                                 hx-swap="innerHTML"
                                 onclick="extension_modal.showModal()"
                             >
-                                <i class="fas fa-calendar-plus"></i> <span class="hidden xs:inline">Extend</span> Booking
+                                <i class="fas fa-calendar-plus"></i> <span class="hidden sm:inline">Extend</span> Booking
                             </button>
                             {% endif %}
                         {% endwith %}
@@ -454,7 +454,7 @@
                             rel="noopener noreferrer"
                             class="btn btn-sm gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white border-none hover:from-amber-600 hover:to-orange-600 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                         >
-                            <i class="fas fa-map-marker-alt"></i> <span class="hidden xs:inline">Locate</span> Return
+                            <i class="fas fa-map-marker-alt"></i> <span class="hidden sm:inline">Locate</span> Return
                         </a>
                         {% else %}
                         <a
@@ -463,7 +463,7 @@
                             rel="noopener noreferrer"
                             class="btn btn-sm gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white border-none hover:from-amber-600 hover:to-orange-600 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                         >
-                            <i class="fas fa-map-marker-alt"></i> <span class="hidden xs:inline">Locate</span> Pickup
+                            <i class="fas fa-map-marker-alt"></i> <span class="hidden sm:inline">Locate</span> Pickup
                         </a>
                         {% endif %}
 
@@ -472,7 +472,7 @@
                             href="{% url 'view_receipt' booking.id %}"
                             class="btn btn-sm gap-1.5 bg-gradient-to-r from-sky-500 to-blue-600 text-white border-none hover:from-sky-600 hover:to-blue-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                         >
-                            <i class="fas fa-receipt"></i> <span class="hidden xs:inline">View</span> Receipt
+                            <i class="fas fa-receipt"></i> <span class="hidden sm:inline">View</span> Receipt
                         </a>
 
                     {% elif booking.status == booking.Status.DECLINED %}
@@ -501,7 +501,7 @@
                                         href="{% url 'view_receipt' booking.id %}"
                                         class="btn btn-sm sm:btn-md gap-1.5 bg-gradient-to-r from-sky-500 to-cyan-600 text-white border-none hover:from-sky-600 hover:to-cyan-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
                                     >
-                                        <i class="fas fa-receipt"></i> <span class="hidden xs:inline">View</span> Receipt
+                                        <i class="fas fa-receipt"></i> <span class="hidden sm:inline">View</span> Receipt
                                     </a>
                                 {% endif %}
                             {% endwith %}
@@ -511,7 +511,7 @@
                         {% with payment=booking.payment %}
                             {% if payment and payment.receipt_number %}
                                 <a href="{% url 'view_receipt' booking.id %}" class="btn btn-sm sm:btn-md gap-1.5 bg-gradient-to-r from-sky-500 to-cyan-600 text-white border-none hover:from-sky-600 hover:to-cyan-700 hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg">
-                                    <i class="fas fa-receipt"></i> <span class="hidden xs:inline">View</span> Receipt
+                                    <i class="fas fa-receipt"></i> <span class="hidden sm:inline">View</span> Receipt
                                 </a>
                             {% endif %}
                         {% endwith %}
@@ -551,7 +551,7 @@
         {% if not payment or payment.status != 'succeeded' %}
         <script>
             (function() {
-                const bookingId = {{ booking.id }};
+                const bookingId = "{{ booking.id }}";
                 const timerElement = document.getElementById('timer-text-' + bookingId);
                 const timerContainer = document.getElementById('timer-' + bookingId);
                 const cancelForm = document.getElementById('cancel-form-' + bookingId);
@@ -559,10 +559,12 @@
                 if (!timerElement || !cancelForm) return;
                 
                 // Get expiry seconds from backend (default to 60 for demo)
-                const expirySeconds = {{ BOOKING_EXPIRY_SECONDS|default:60 }};
+                const expirySeconds = parseInt("{{ BOOKING_EXPIRY_SECONDS|default:60 }}", 10);
                 
                 // Calculate deadline: updated_at + expiry seconds
                 const deadline = new Date("{{ booking.updated_at|date:'c' }}").getTime() + (expirySeconds * 1000);
+                
+                let timerInterval;
                 
                 function updateTimer() {
                     const now = new Date().getTime();
@@ -606,7 +608,7 @@
                 updateTimer();
                 
                 // Update every second
-                const timerInterval = setInterval(updateTimer, 1000);
+                timerInterval = setInterval(updateTimer, 1000);
             })();
         </script>
         {% endif %}
