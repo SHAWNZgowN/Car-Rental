@@ -7,6 +7,9 @@ set -o errexit  # Exit on error
 pip install -r requirements.txt
 
 # Collect static files
+# First build Tailwind CSS so the latest compiled styles.css is ready to be collected
+python manage.py tailwind install
+python manage.py tailwind build
 python manage.py collectstatic --no-input
 
 # Run database migrations
