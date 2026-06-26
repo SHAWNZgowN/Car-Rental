@@ -10,7 +10,7 @@ pip install -r requirements.txt
 # First build Tailwind CSS so the latest compiled styles.css is ready to be collected
 python manage.py tailwind install
 python manage.py tailwind build
-python manage.py collectstatic --no-input
+python manage.py collectstatic --no-input --clear --upload-unhashed-files
 
 # Run database migrations
 python manage.py migrate

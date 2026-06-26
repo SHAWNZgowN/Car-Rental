@@ -93,10 +93,17 @@ INTERNAL_IPS = [
     "127.0.0.1",
 ]
 
-# NPM is only needed locally for Tailwind CSS compilation.
-# The compiled CSS is committed and served via collectstatic in production.
-if DEBUG:
-    NPM_BIN_PATH = r"C:\Users\Shawn\AppData\Roaming\npm\npm.cmd"
+# NPM is needed for Tailwind CSS compilation.
+# On Windows, use the user's specific npm path; on Linux/Render, auto-detect or fall back to system npm.
+import shutil
+NPM_BIN_PATH = shutil.which("npm") or shutil.which("npm.cmd")
+if not NPM_BIN_PATH:
+    import platform
+    if platform.system() == 'Windows':
+        NPM_BIN_PATH = r"C:\Users\Shawn\AppData\Roaming\npm\npm.cmd"
+    else:
+        NPM_BIN_PATH = 'npm'
+
 
 
 
@@ -234,7 +241,6 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # App-level static folders (bookings/static, rentals/static) are auto-discovered
 STATICFILES_DIRS = [
     BASE_DIR / 'theme' / 'static', # Tailwind compiled CSS
-    BASE_DIR / 'static',           # Project-wide static files
 ]
 
 # WhiteNoise: Compress and cache static files for performance
