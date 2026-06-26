@@ -189,12 +189,18 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+_allowed_hosts_str = os.environ.get('ALLOWED_HOSTS', '')
 CSRF_TRUSTED_ORIGINS = [
     'https://*.ngrok-free.app', # Allow all ngrok free subdomains
     'https://*.ngrok.io',       # Older ngrok domains
     'https://*.ngrok-free.dev',
     'https://*.onrender.com',   # Render domains
 ]
+# Automatically trust any HTTPS origin listed in ALLOWED_HOSTS
+for host in _allowed_hosts_str.split(','):
+    host = host.strip()
+    if host and host != '*':
+        CSRF_TRUSTED_ORIGINS.append(f'https://{host}')
 
 # Enforce secure cookies in production (HTTPS only).
 # Render terminates SSL at the proxy level so SECURE_SSL_REDIRECT must stay
