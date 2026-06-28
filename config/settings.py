@@ -295,7 +295,6 @@ STATICFILES_STORAGE = STORAGES["staticfiles"]["BACKEND"]
 LOGIN_REDIRECT_URL = '/rentals/home/' 
 LOGOUT_REDIRECT_URL = '/users/login/'
 SOCIALACCOUNT_LOGIN_ON_GET = True
-ACCOUNT_LOGOUT_ON_GET = True
 
 
 # Booking Auto-Cancellation Settings

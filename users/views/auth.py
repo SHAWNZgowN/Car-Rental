@@ -1,5 +1,6 @@
-from django.contrib.auth import login
+from django.contrib.auth import login, logout
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 
 from config.utils.messages import add_message
 from users.services.authentication import (
@@ -18,7 +19,19 @@ def signUp(request):
 
 
 def userLogin(request):
-    return render(request, "users/userLogin.html")
+    return render(request, "users/userLogIn.html")
+
+
+@require_POST
+def logout_user(request):
+    """Logs out the current user and redirects to the login page.
+
+    Handles logout via POST only to protect against CSRF-based forced logouts.
+    This overrides allauth's /accounts/logout/ which requires a confirmation
+    page template (account/logout.html) that we do not provide.
+    """
+    logout(request)
+    return redirect("login")
 
 
 def register(request):

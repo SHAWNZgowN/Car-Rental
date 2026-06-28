@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from users.views import signUp
+from users.views import signUp, logout_user
 from django.conf import settings
 from django.conf.urls.static import static
 
@@ -24,6 +24,10 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("__reload__/", include("django_browser_reload.urls")),
     path('', signUp),  
+    # Override allauth's logout before it reaches allauth.urls.
+    # Allauth 65.x requires account/logout.html (a confirmation page) which we
+    # don't supply; our modal already handles confirmation on the client side.
+    path('accounts/logout/', logout_user, name='account_logout'),
     path('accounts/', include('allauth.urls')),
     path('users/', include('users.urls')), 
     path('rentals/', include('rentals.urls')), 
