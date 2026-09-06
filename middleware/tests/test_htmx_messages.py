@@ -56,14 +56,16 @@ class HTMXMessagesMiddlewareTests(SimpleTestCase):
             },
         )
 
-    def test_htmx_request_merges_with_existing_hx_trigger_json(self):
-        """Existing HX-Trigger header JSON is preserved and merged."""
+    def _create_middleware_with_trigger(self, trigger_value):
         def custom_get_response(req):
             res = HttpResponse("OK")
-            res['HX-Trigger'] = json.dumps({'refreshCars': True})
+            res['HX-Trigger'] = trigger_value
             return res
+        return HTMXMessagesMiddleware(custom_get_response)
 
-        middleware = HTMXMessagesMiddleware(custom_get_response)
+    def test_htmx_request_merges_with_existing_hx_trigger_json(self):
+        """Existing HX-Trigger header JSON is preserved and merged."""
+        middleware = self._create_middleware_with_trigger(json.dumps({'refreshCars': True}))
         request = self.factory.get('/', HTTP_HX_REQUEST='true')
         request._htmx_messages = [{'message': 'Deleted', 'level': 'warning'}]
         response = middleware(request)
@@ -83,12 +85,7 @@ class HTMXMessagesMiddlewareTests(SimpleTestCase):
 
     def test_htmx_request_handles_existing_invalid_hx_trigger(self):
         """Invalid existing HX-Trigger header is safely overwritten."""
-        def custom_get_response(req):
-            res = HttpResponse("OK")
-            res['HX-Trigger'] = 'not-valid-json'
-            return res
-
-        middleware = HTMXMessagesMiddleware(custom_get_response)
+        middleware = self._create_middleware_with_trigger('not-valid-json')
         request = self.factory.get('/', HTTP_HX_REQUEST='true')
         request._htmx_messages = [{'message': 'Error occurred', 'level': 'error'}]
         response = middleware(request)
@@ -101,6 +98,25 @@ class HTMXMessagesMiddlewareTests(SimpleTestCase):
                 'showToast': {
                     'message': 'Error occurred',
                     'level': 'error',
+                }
+            },
+        )
+
+    def test_htmx_request_handles_existing_non_dict_json_hx_trigger(self):
+        """Existing non-dict JSON HX-Trigger (e.g. array or string) falls back cleanly."""
+        middleware = self._create_middleware_with_trigger(json.dumps(['event1']))
+        request = self.factory.get('/', HTTP_HX_REQUEST='true')
+        request._htmx_messages = [{'message': 'Updated', 'level': 'info'}]
+        response = middleware(request)
+
+        self.assertIn('HX-Trigger', response)
+        trigger_data = json.loads(response['HX-Trigger'])
+        self.assertEqual(
+            trigger_data,
+            {
+                'showToast': {
+                    'message': 'Updated',
+                    'level': 'info',
                 }
             },
         )

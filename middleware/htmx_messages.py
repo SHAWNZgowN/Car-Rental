@@ -72,13 +72,13 @@ class HTMXMessagesMiddleware:
                     # Merge with existing triggers
                     try:
                         existing_data = json.loads(existing_trigger)
-                        existing_data.update(trigger_data)
-                        response['HX-Trigger'] = json.dumps(existing_data)
+                        if isinstance(existing_data, dict):
+                            existing_data.update(trigger_data)
+                            trigger_data = existing_data
                     except (json.JSONDecodeError, TypeError):
                         # If existing trigger is not valid JSON, replace it
-                        response['HX-Trigger'] = json.dumps(trigger_data)
-                else:
-                    # Set new HX-Trigger header
-                    response['HX-Trigger'] = json.dumps(trigger_data)
+                        pass
+
+                response['HX-Trigger'] = json.dumps(trigger_data)
         
         return response
