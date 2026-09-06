@@ -1,9 +1,16 @@
 #!/usr/bin/env python
 """Debug script to check bookings in the database"""
 import os
-import django
+import sys
+from pathlib import Path
+
+# Add project root to sys.path
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
+
+import django
 django.setup()
 
 from bookings.models import Booking

@@ -2,13 +2,18 @@ import os
 import json
 import base64
 import ssl
+import sys
 import traceback
 from urllib import request, error
 from pathlib import Path
 
+# Project root
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
+
 # Manual .env parser
 def get_secret_key():
-    env_path = Path(__file__).parent / '.env'
+    env_path = PROJECT_ROOT / '.env'
     if not env_path.exists():
         print("Error: .env file not found")
         return None
@@ -88,7 +93,7 @@ def create_webhook():
             if response.getcode() == 200:
                 data = json.loads(response.read().decode('utf-8'))
                 hook = data.get('data')
-                print("\n✅ SUCCESS! Webhook Created.")
+                print("\n[OK] SUCCESS! Webhook Created.")
                 print(f"ID: {hook['id']}")
                 print(f"Secret Key: {hook['attributes']['secret_key']}")
                 print("\nIMPORTANT: Update your .env with this new secret key!")

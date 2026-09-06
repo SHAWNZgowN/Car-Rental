@@ -25,3 +25,4 @@ db.sqlite3
 /static/rentals/
 /static/css/
 .qodo
+.agents
