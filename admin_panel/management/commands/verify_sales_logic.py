@@ -75,51 +75,51 @@ class Command(BaseCommand):
             }
 
             # 1. PAID booking
-            b1 = Booking.objects.create(
+            paid_booking = Booking.objects.create(
                 **base_booking_data,
                 status=Booking.Status.PAID,
                 penalty_status="none",
                 penalty_amount=Decimal("0.00"),
             )
-            self.stdout.write(f"Created PAID booking: ID={b1.id}, grand_total={b1.grand_total}, penalty_amount={b1.penalty_amount}")
+            self.stdout.write(f"Created PAID booking: ID={paid_booking.id}, grand_total={paid_booking.grand_total}, penalty_amount={paid_booking.penalty_amount}")
 
             # 2. COMPLETED booking
-            b2 = Booking.objects.create(
+            completed_booking = Booking.objects.create(
                 **base_booking_data,
                 status=Booking.Status.COMPLETED,
                 penalty_status="none",
                 penalty_amount=Decimal("0.00"),
             )
-            self.stdout.write(f"Created COMPLETED booking: ID={b2.id}, grand_total={b2.grand_total}, penalty_amount={b2.penalty_amount}")
+            self.stdout.write(f"Created COMPLETED booking: ID={completed_booking.id}, grand_total={completed_booking.grand_total}, penalty_amount={completed_booking.penalty_amount}")
 
             # 3. PENALTY unpaid booking (should be EXCLUDED)
-            b3 = Booking.objects.create(
+            penalty_unpaid_booking = Booking.objects.create(
                 **base_booking_data,
                 status=Booking.Status.PENALTY,
                 penalty_status="unpaid",
                 penalty_amount=Decimal("500.00"),
             )
-            self.stdout.write(f"Created PENALTY (unpaid) booking: ID={b3.id}, grand_total={b3.grand_total}, penalty_amount={b3.penalty_amount}")
+            self.stdout.write(f"Created PENALTY (unpaid) booking: ID={penalty_unpaid_booking.id}, grand_total={penalty_unpaid_booking.grand_total}, penalty_amount={penalty_unpaid_booking.penalty_amount}")
 
             # 4. PENALTY paid booking (should be COUNTED)
-            b4 = Booking.objects.create(
+            penalty_paid_booking = Booking.objects.create(
                 **base_booking_data,
                 status=Booking.Status.PENALTY,
                 penalty_status="paid",
                 penalty_amount=Decimal("300.00"),
             )
-            self.stdout.write(f"Created PENALTY (paid) booking: ID={b4.id}, grand_total={b4.grand_total}, penalty_amount={b4.penalty_amount}")
+            self.stdout.write(f"Created PENALTY (paid) booking: ID={penalty_paid_booking.id}, grand_total={penalty_paid_booking.grand_total}, penalty_amount={penalty_paid_booking.penalty_amount}")
 
-            b1_contrib = b1.grand_total + b1.penalty_amount
-            b2_contrib = b2.grand_total + b2.penalty_amount
-            b4_contrib = b4.grand_total + b4.penalty_amount
-            expected_total = b1_contrib + b2_contrib + b4_contrib
+            paid_contrib = paid_booking.grand_total + paid_booking.penalty_amount
+            completed_contrib = completed_booking.grand_total + completed_booking.penalty_amount
+            penalty_paid_contrib = penalty_paid_booking.grand_total + penalty_paid_booking.penalty_amount
+            expected_total = paid_contrib + completed_contrib + penalty_paid_contrib
 
             self.stdout.write("\nExpected contributions:")
-            self.stdout.write(f"  PAID booking:           {b1_contrib}")
-            self.stdout.write(f"  COMPLETED booking:      {b2_contrib}")
+            self.stdout.write(f"  PAID booking:           {paid_contrib}")
+            self.stdout.write(f"  COMPLETED booking:      {completed_contrib}")
             self.stdout.write("  PENALTY (unpaid):       EXCLUDED")
-            self.stdout.write(f"  PENALTY (paid):         {b4_contrib}")
+            self.stdout.write(f"  PENALTY (paid):         {penalty_paid_contrib}")
             self.stdout.write("  ---------------------------------")
             self.stdout.write(f"  Expected Total:         {expected_total}\n")
 

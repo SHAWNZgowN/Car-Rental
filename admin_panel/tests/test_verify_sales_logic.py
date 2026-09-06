@@ -12,6 +12,18 @@ from rentals.models import Car, CarInstance
 class VerifySalesLogicCommandTests(TestCase):
     """Test verify_sales_logic management command."""
 
+    def _create_car(self, price=Decimal("2500.00")):
+        return Car.objects.create(
+            name="Toyota Vios",
+            brand=Car.Brand.TOYOTA,
+            category=Car.Category.SEDAN,
+            fuel_type=Car.FuelType.GASOLINE,
+            transmission=Car.Transmission.AUTOMATIC,
+            mileage=15000,
+            seats=5,
+            price=price,
+        )
+
     def test_command_fails_when_no_car_exists(self):
         out = StringIO()
         err = StringIO()
@@ -19,32 +31,14 @@ class VerifySalesLogicCommandTests(TestCase):
             call_command("verify_sales_logic", stdout=out, stderr=err)
 
     def test_command_fails_when_no_location_exists(self):
-        Car.objects.create(
-            name="Toyota Vios",
-            brand=Car.Brand.TOYOTA,
-            category=Car.Category.SEDAN,
-            fuel_type=Car.FuelType.GASOLINE,
-            transmission=Car.Transmission.AUTOMATIC,
-            mileage=15000,
-            seats=5,
-            price=Decimal("2500.00"),
-        )
+        self._create_car()
         out = StringIO()
         err = StringIO()
         with self.assertRaises(CommandError):
             call_command("verify_sales_logic", stdout=out, stderr=err)
 
     def test_command_verifies_sales_logic_successfully(self):
-        car = Car.objects.create(
-            name="Toyota Vios",
-            brand=Car.Brand.TOYOTA,
-            category=Car.Category.SEDAN,
-            fuel_type=Car.FuelType.GASOLINE,
-            transmission=Car.Transmission.AUTOMATIC,
-            mileage=15000,
-            seats=5,
-            price=Decimal("1000.00"),
-        )
+        car = self._create_car(price=Decimal("1000.00"))
         CarInstance.objects.create(
             car=car,
             plate_number="XYZ123",

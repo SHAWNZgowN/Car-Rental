@@ -25,7 +25,7 @@ from django.core.management import call_command, CommandError
 
 if __name__ == '__main__':
     try:
-        call_command('verify_sales_logic')
+        call_command('verify_sales_logic', *sys.argv[1:])
         sys.exit(0)
     except CommandError as e:
         print(f"Error: {e}", file=sys.stderr)

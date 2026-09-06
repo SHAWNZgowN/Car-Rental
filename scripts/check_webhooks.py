@@ -108,4 +108,7 @@ def create_webhook():
 
 if __name__ == "__main__":
     list_webhooks()
-    create_webhook()
+    if "--create" in sys.argv:
+        create_webhook()
+    else:
+        print("\nNote: Pass '--create' to register the ngrok webhook endpoint.")
