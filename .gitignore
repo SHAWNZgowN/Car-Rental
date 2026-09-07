@@ -10,6 +10,7 @@ db.sqlite3
 /media/
 /staticfiles/
 /.tmp/
+/apps/.tmp/
 /bookings/booking-intake-test-media-*/
 
 # Render
