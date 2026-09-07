@@ -1,6 +1,6 @@
 """Compatibility shim for helper imports during the bookings refactor."""
 
-from .queries.availability import check_driver_availability, find_available_instance
+from .models import Booking
 from .services.assignment import assign_car_instance_to_booking
 from .services.cancellations import (
     cancel_booking_logic,
@@ -13,6 +13,15 @@ from .validators.contact import (
     validate_name,
     validate_ph_phone,
 )
+
+
+def find_available_instance(*args, **kwargs):
+    return Booking.objects.find_available_instance(*args, **kwargs)
+
+
+def check_driver_availability(*args, **kwargs):
+    return Booking.objects.check_driver_availability(*args, **kwargs)
+
 
 __all__ = [
     "assign_car_instance_to_booking",

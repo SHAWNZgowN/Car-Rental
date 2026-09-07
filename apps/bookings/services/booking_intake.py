@@ -11,7 +11,7 @@ from django.utils.dateparse import parse_date
 
 from apps.admin_panel.models import Notification
 from apps.bookings.models import AdvanceBookingRequest, Booking, PickupLocation
-from apps.bookings.queries.availability import find_available_instance
+from apps.bookings.helpers import find_available_instance
 from apps.bookings.services import AdvanceBookingService
 from apps.bookings.services.pricing import calculate_booking_costs
 from apps.bookings.services.time_formatting import (
