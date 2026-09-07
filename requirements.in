@@ -1,4 +1,4 @@
-Django
+Django<6
 dj-database-url
 python-dotenv
 paymongo
