@@ -147,8 +147,10 @@ The project is configured for deployment on **Render**.
 ## 📂 Project Structure
 
 - `config/`: Main project settings and configuration.
-- `bookings/`: Booking logic and flows.
-- `rentals/`: Core rental logic and car management.
-- `admin_panel/`: Custom operational dashboard.
+- `apps/`: Dedicated domain applications package container.
+  - `apps/bookings/`: Booking logic and flows.
+  - `apps/rentals/`: Core rental logic and car management.
+  - `apps/admin_panel/`: Custom operational dashboard.
+  - `apps/users/`: User management and authentication.
+- `middleware/`: Custom middleware components.
 - `theme/`: Tailwind CSS theme app.
-- `users/`: User management and authentication.
