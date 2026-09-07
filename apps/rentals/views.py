@@ -11,10 +11,6 @@ from apps.rentals.models import Car
 from apps.rentals.services import (
     CarCatalogService,
     build_booking_entry_context,
-    build_catalog_filters,
-    build_home_context,
-    build_listing_context,
-    build_paginated_catalog_page,
     user_can_start_booking,
 )
 
@@ -26,23 +22,27 @@ def about(request: HttpRequest) -> HttpResponse:
 
 @login_required
 def home(request: HttpRequest) -> HttpResponse:
-    page_obj = build_paginated_catalog_page(build_catalog_filters(request.GET))
-    return render(request, "rentals/home.html", build_home_context(page_obj))
+    page_obj = CarCatalogService.build_paginated_catalog_page(
+        CarCatalogService.build_catalog_filters(request.GET)
+    )
+    return render(
+        request, "rentals/home.html", CarCatalogService.build_home_context(page_obj)
+    )
 
 
 @login_required
 def filter_cars(request: HttpRequest) -> HttpResponse:
-    filters = build_catalog_filters(request.GET)
-    page_obj = build_paginated_catalog_page(filters)
-    context = build_listing_context(page_obj, request.GET)
+    filters = CarCatalogService.build_catalog_filters(request.GET)
+    page_obj = CarCatalogService.build_paginated_catalog_page(filters)
+    context = CarCatalogService.build_listing_context(page_obj, request.GET)
     return render(request, "rentals/partials/_car_listing_results.html", context)
 
 
 @login_required
 def search_cars(request: HttpRequest) -> HttpResponse:
-    filters = build_catalog_filters(request.GET, include_search=True)
-    page_obj = build_paginated_catalog_page(filters)
-    context = build_listing_context(page_obj, request.GET)
+    filters = CarCatalogService.build_catalog_filters(request.GET, include_search=True)
+    page_obj = CarCatalogService.build_paginated_catalog_page(filters)
+    context = CarCatalogService.build_listing_context(page_obj, request.GET)
     return render(request, "rentals/partials/_car_listing_results.html", context)
 
 
