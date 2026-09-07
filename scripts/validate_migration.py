@@ -5,7 +5,7 @@ Run AFTER Phase 3 migrations (0007, 0018, 0008).
 
 Usage:
     python scripts/validate_migration.py
-    python scripts/validate_migration.py --settings=config.settings_test
+    python scripts/validate_migration.py --settings=config.settings.test
 
 Exit Codes:
     0 - All validation checks passed
@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import django
 
 # Setup Django environment
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.development')
 
 # Allow override via command line
 if len(sys.argv) > 1 and sys.argv[1].startswith('--settings='):
