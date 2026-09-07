@@ -29,8 +29,8 @@ if len(sys.argv) > 1 and sys.argv[1].startswith('--settings='):
     
 django.setup()
 
-from rentals.models import Car, CarInstance
-from bookings.models import Booking
+from apps.rentals.models import Car, CarInstance
+from apps.bookings.models import Booking
 from django.db.models import Count, Q
 
 

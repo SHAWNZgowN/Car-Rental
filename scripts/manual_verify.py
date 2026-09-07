@@ -13,8 +13,8 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.development')
 import django
 django.setup()
 
-from rentals.models import Car, CarInstance
-from bookings.models import Booking
+from apps.rentals.models import Car, CarInstance
+from apps.bookings.models import Booking
 from datetime import date, timedelta
 
 print("\n" + "=" * 70)

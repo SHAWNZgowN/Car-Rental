@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from users.views import signUp, logout_user
+from apps.users.views import signUp, logout_user
 from django.conf import settings
 from django.conf.urls.static import static
 
@@ -29,10 +29,10 @@ urlpatterns = [
     # don't supply; our modal already handles confirmation on the client side.
     path('accounts/logout/', logout_user, name='account_logout'),
     path('accounts/', include('allauth.urls')),
-    path('users/', include('users.urls')), 
-    path('rentals/', include('rentals.urls')), 
-    path('bookings/', include('bookings.urls')), 
-    path('admin_panel/', include('admin_panel.urls')), 
+    path('users/', include('apps.users.urls')), 
+    path('rentals/', include('apps.rentals.urls')), 
+    path('bookings/', include('apps.bookings.urls')), 
+    path('admin_panel/', include('apps.admin_panel.urls')), 
 ]
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

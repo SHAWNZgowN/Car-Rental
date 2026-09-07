@@ -1,0 +1,179 @@
+from datetime import datetime
+from decimal import Decimal
+
+from apps.bookings.helpers import assign_car_instance_to_booking, generate_receipt_for_booking
+from apps.bookings.models import Booking, PickupLocation
+from apps.rentals.models import Car, Driver
+
+
+def build_pos_page_context():
+    return {
+        "page_title": "Cashier Station",
+        "active_tab": "pos",
+        "drivers": Driver.objects.filter(status=Driver.Status.AVAILABLE),
+    }
+
+
+def get_available_cars_for_range(start_date, end_date):
+    available_cars = []
+
+    for car in Car.objects.all().prefetch_related("instances"):
+        for instance in car.instances.all():
+            if instance.status == "available":
+                conflicting = Booking.objects.filter(
+                    car_instance=instance,
+                    status__in=[Booking.Status.APPROVED, Booking.Status.PAID],
+                    pickup_date__lte=end_date,
+                    return_date__gte=start_date,
+                ).exists()
+                if not conflicting:
+                    available_cars.append(
+                        {
+                            "id": car.id,
+                            "name": car.name,
+                            "category_display": (
+                                car.get_category_display()
+                                if hasattr(car, "get_category_display")
+                                else car.category
+                            ),
+                            "image_url": (
+                                car.image.url
+                                if car.image
+                                else "/static/images/placeholder-car.jpg"
+                            ),
+                            "daily_rate": car.price,
+                        }
+                    )
+                    break
+
+    return available_cars
+
+
+def build_pos_pricing_context(car, start_date, end_date, with_driver):
+    num_days = (end_date - start_date).days
+    if num_days <= 0:
+        num_days = 1
+
+    daily_rate = car.price
+    subtotal = daily_rate * num_days
+
+    driver_fee = Decimal("0.00")
+    if with_driver and car.driver_available:
+        driver_rate = car.driver_price_per_day or Decimal("1500.00")
+        driver_fee = driver_rate * num_days
+
+    convenience_fee = Decimal("0.00")
+    grand_total = subtotal + driver_fee + convenience_fee
+
+    return {
+        "pricing_ready": True,
+        "car": car,
+        "num_days": num_days,
+        "daily_rate": daily_rate,
+        "subtotal": subtotal,
+        "driver_fee": driver_fee,
+        "convenience_fee": convenience_fee,
+        "grand_total": grand_total,
+        "with_driver": with_driver,
+    }
+
+
+def get_available_drivers_for_range(start_date=None, end_date=None):
+    if start_date and end_date:
+        return Driver.get_available_drivers(start_date, end_date)
+    return Driver.objects.filter(status=Driver.Status.AVAILABLE)
+
+
+def create_pos_booking_from_payload(data, processed_by):
+    guest_name = data.get("guest_name", "").strip()
+    guest_contact = data.get("guest_contact", "").strip()
+    guest_license = data.get("guest_license", "").strip()
+    guest_facebook = data.get("guest_facebook", "").strip()
+
+    car_id = data.get("car_id")
+    start_date_str = data.get("start_date")
+    pickup_time_str = data.get("pickup_time", "08:00")
+    end_date_str = data.get("end_date")
+
+    with_driver_raw = data.get("with_driver")
+    with_driver = False
+    if isinstance(with_driver_raw, bool):
+        with_driver = with_driver_raw
+    elif with_driver_raw == "on" or with_driver_raw == "true":
+        with_driver = True
+
+    driver_id = data.get("driver_id")
+
+    errors = []
+    if not guest_name:
+        errors.append("Guest name is required")
+    if not guest_contact:
+        errors.append("Contact number is required")
+    if not car_id:
+        errors.append("Please select a car")
+    if not start_date_str or not end_date_str:
+        errors.append("Please select pickup and return dates")
+    if errors:
+        raise ValueError("\n".join(errors))
+
+    try:
+        pickup_date = datetime.strptime(start_date_str, "%Y-%m-%d").date()
+        return_date = datetime.strptime(end_date_str, "%Y-%m-%d").date()
+        pickup_time = datetime.strptime(pickup_time_str, "%H:%M").time()
+    except ValueError as exc:
+        raise ValueError("Invalid date/time format") from exc
+
+    try:
+        car = Car.objects.get(pk=car_id)
+    except Car.DoesNotExist as exc:
+        raise ValueError("Selected car not found") from exc
+
+    if return_date < pickup_date:
+        raise ValueError("Return date must be on or after pickup date")
+
+    num_days = (return_date - pickup_date).days
+    if num_days == 0:
+        num_days = 1
+
+    pickup_location = PickupLocation.get_rental_office()
+
+    driver = None
+    if with_driver and driver_id:
+        try:
+            driver = Driver.objects.get(pk=driver_id)
+        except Driver.DoesNotExist:
+            driver = None
+
+    booking = Booking(
+        user=None,
+        car=car,
+        pickup_date=pickup_date,
+        return_date=return_date,
+        pickup_time=pickup_time,
+        pickup_location=pickup_location,
+        payment_method=Booking.PaymentMethod.COUNTER_PAYMENT,
+        with_driver=with_driver,
+        driver=driver,
+        daily_rate=car.price,
+        number_of_days=num_days,
+        status=Booking.Status.APPROVED,
+        guest_name=guest_name,
+        guest_contact=guest_contact,
+        guest_license_number=guest_license,
+        guest_facebook=guest_facebook if guest_facebook else None,
+        processed_by=processed_by,
+    )
+    booking.save()
+
+    success, message = assign_car_instance_to_booking(booking)
+    if not success:
+        raise ValueError(f"Failed to assign vehicle: {message}")
+
+    if driver:
+        driver.status = Driver.Status.UNAVAILABLE
+        driver.save(update_fields=["status"])
+
+    payment = generate_receipt_for_booking(booking)
+    booking.status = Booking.Status.PAID
+    booking.save(update_fields=["status", "updated_at"])
+    return booking, payment

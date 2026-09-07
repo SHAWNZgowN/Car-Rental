@@ -1,0 +1,177 @@
+"""
+Admin Panel Views Package
+
+Re-exports all view functions for backward compatibility with urls.py.
+The original views.py has been refactored into modular files for better
+maintainability and DRY principle adherence.
+"""
+
+# Auth views
+from .auth import (
+    adminLogin,
+    staff_login,
+)
+
+# Import in_staff_group from permissions for backward compatibility
+from apps.admin_panel.permissions import in_staff_group
+
+# Reports views
+from .reports import (
+    adminReport,
+    revenue_data,
+    revenue_panel,
+    reports_panel,
+    print_report_view,
+    _payment_status_safe,
+)
+
+# Export views
+from .export import (
+    export_bookings_xlsx,
+    booking_receipt_modal,
+)
+
+# Calendar views
+from .calendar import (
+    calendar_panel,
+    calendar_events,
+)
+
+# Car management views
+from .cars import (
+    adminCars,
+    car_list_partial,
+    car_instances_list,
+    change_car_status,
+    change_instance_status,
+)
+
+# Booking management views
+from .bookings import (
+    adminBookings,
+    booking_list_partial,
+    booking_detail_modal,
+)
+
+# Booking action views
+from .booking_actions import (
+    approve_booking,
+    assign_driver_modal,
+    assign_driver,
+    approve_booking_with_driver,
+    decline_booking,
+    decline_reason_modal,
+    confirm_counter_payment,
+)
+
+# POS Views
+from .pos import (
+    adminPOS,
+    pos_available_cars,
+    pos_calculate_price,
+    pos_create_booking,
+    pos_get_drivers,
+)
+
+# Rental views
+from .rentals import (
+    start_rental,
+    complete_rental,
+    complete_booking_and_maintenance,
+)
+
+# Penalty views
+from .penalties import (
+    penalty_modal,
+    add_penalty,
+    mark_penalty_paid,
+    mark_delinquent,
+)
+
+# Extension views
+from .extensions import (
+    view_booking_extensions,
+    admin_view_receipt,
+)
+
+# Notification views
+from .notifications import (
+    mark_notification_read,
+    mark_all_notifications_read,
+    htmx_messages,
+    confirmation_modal,
+)
+
+
+# All exported views for `from apps.admin_panel.views import *`
+__all__ = [
+    # Auth
+    'adminLogin',
+    'staff_login',
+    'in_staff_group',
+    
+    # Reports
+    'adminReport',
+    'revenue_data',
+    'revenue_panel',
+    'reports_panel',
+    'print_report_view',
+    '_payment_status_safe',
+    
+    # Export
+    'export_bookings_xlsx',
+    'booking_receipt_modal',
+    
+    # Calendar
+    'calendar_panel',
+    'calendar_events',
+    
+    # Cars
+    'adminCars',
+    'car_list_partial',
+    'car_instances_list',
+    'change_car_status',
+    'change_instance_status',
+    
+    # Bookings
+    'adminBookings',
+    'booking_list_partial',
+    'booking_detail_modal',
+    
+    # Booking Actions
+    'approve_booking',
+    'assign_driver_modal',
+    'assign_driver',
+    'approve_booking_with_driver',
+    'decline_booking',
+    'decline_reason_modal',
+    'confirm_counter_payment',
+
+    # POS Views
+    'adminPOS',
+    'pos_available_cars',
+    'pos_calculate_price',
+    'pos_create_booking',
+    'pos_get_drivers',
+    
+    # Rentals
+    'start_rental',
+    'complete_rental',
+    'complete_booking_and_maintenance',
+    
+    # Penalties
+    'penalty_modal',
+    'add_penalty',
+    'mark_penalty_paid',
+    'mark_delinquent',
+    
+    # Extensions
+    'view_booking_extensions',
+    'admin_view_receipt',
+    
+    # Notifications
+    'mark_notification_read',
+    'mark_all_notifications_read',
+    'htmx_messages',
+    'confirmation_modal',
+]

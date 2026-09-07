@@ -13,8 +13,8 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.development')
 import django
 django.setup()
 
-from bookings.models import Booking
-from rentals.models import Car
+from apps.bookings.models import Booking
+from apps.rentals.models import Car
 
 print("=" * 60)
 print("CHECKING ALL BOOKINGS WITH STATUS: pending, approved, paid")

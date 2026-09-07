@@ -1,0 +1,163 @@
+"""Extension workflow helpers."""
+
+import logging
+from datetime import timedelta
+from decimal import Decimal
+
+from django.db import transaction
+from django.utils import timezone
+
+from apps.admin_panel.models import Notification
+from apps.bookings.models import Booking, BookingExtension
+from django.contrib.auth.models import User
+
+
+logger = logging.getLogger(__name__)
+
+
+def check_extension_feasibility(booking, new_return_date):
+    """Validate if a booking extension is allowed."""
+    if booking.status != Booking.Status.PAID:
+        return False, "Booking must be in PAID status to extend."
+
+    if not booking.car_instance:
+        return False, "No vehicle assigned to this booking."
+
+    if booking.car_instance.status != booking.car_instance.Status.IN_USE:
+        return False, "Assigned vehicle is not currently in use."
+
+    today = timezone.localdate()
+    if new_return_date <= booking.return_date:
+        return False, "New return date must be after your current return date."
+
+    if new_return_date < today:
+        return False, "Return date cannot be in the past."
+
+    available_count = booking.car.get_available_count_for_dates(
+        booking.return_date,
+        new_return_date,
+        exclude_booking_pk=booking.pk,
+    )
+
+    reserved_extensions = BookingExtension.objects.filter(
+        booking__car=booking.car,
+        status=BookingExtension.Status.RESERVED,
+        previous_return_date__lt=new_return_date,
+        new_return_date__gt=booking.return_date,
+        reserved_until__gt=timezone.now(),
+    ).exclude(booking=booking).count()
+
+    if available_count - reserved_extensions <= 0:
+        return False, "No availability for the selected extension period."
+
+    overlapping_bookings = Booking.objects.filter(
+        car=booking.car,
+        car_instance=booking.car_instance,
+        pickup_date__lt=new_return_date,
+        return_date__gt=booking.return_date,
+        status__in=[Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PAID],
+    ).exclude(pk=booking.pk).exists()
+
+    if overlapping_bookings:
+        return (
+            False,
+            "Your assigned vehicle is already reserved for another booking during this period.",
+        )
+
+    from django.conf import settings
+
+    turnaround_hours = getattr(settings, "ADVANCE_BOOKING_TURNAROUND_HOURS", 24)
+    buffer_days = turnaround_hours // 24
+    buffered_return = new_return_date + timedelta(days=buffer_days)
+
+    shadow_lock_conflict = Booking.objects.filter(
+        blocks_car_instance=booking.car_instance,
+        pickup_date__lte=buffered_return,
+        return_date__gt=booking.return_date,
+        status__in=[
+            Booking.Status.PENDING_CONFIRMATION,
+            Booking.Status.PENDING,
+            Booking.Status.APPROVED,
+        ],
+    ).exclude(pk=booking.pk).exists()
+
+    if shadow_lock_conflict:
+        return (
+            False,
+            f"Another customer has reserved this vehicle. You must return by {(new_return_date - timedelta(days=buffer_days + 1)).strftime('%b %d')} to allow for vehicle preparation.",
+        )
+
+    return True, None
+
+
+@transaction.atomic
+def finalize_extension(extension_id, payment_intent_id):
+    """Apply a paid extension to a booking atomically."""
+    extension = BookingExtension.objects.select_for_update().get(pk=extension_id)
+
+    if extension.status == BookingExtension.Status.PAID:
+        logger.info("Extension #%s already marked as PAID (idempotent)", extension_id)
+        return extension
+
+    booking = Booking.objects.select_for_update().get(pk=extension.booking_id)
+
+    allowed, reason = check_extension_feasibility(booking, extension.new_return_date)
+    if not allowed:
+        extension.status = BookingExtension.Status.FAILED
+        extension.save(update_fields=["status", "updated_at"])
+        logger.error("Extension #%s failed validation: %s", extension_id, reason)
+        raise ValueError(f"Extension conflict: {reason}")
+
+    extension.mark_paid(payment_intent_id)
+
+    booking.return_date = extension.new_return_date
+    booking.number_of_days += extension.number_of_days
+    booking.total_price = (booking.total_price + extension.subtotal).quantize(
+        Decimal("0.01")
+    )
+    booking.driver_fee = (booking.driver_fee + extension.driver_fee).quantize(
+        Decimal("0.01")
+    )
+    booking.convenience_fee = (
+        booking.convenience_fee + extension.convenience_fee
+    ).quantize(Decimal("0.01"))
+    booking.grand_total = (booking.grand_total + extension.total).quantize(
+        Decimal("0.01")
+    )
+
+    booking.save(
+        update_fields=[
+            "return_date",
+            "number_of_days",
+            "total_price",
+            "driver_fee",
+            "convenience_fee",
+            "grand_total",
+            "updated_at",
+        ],
+        skip_driver_validation=True,
+    )
+
+    staff_users = User.objects.filter(is_staff=True)
+    for staff in staff_users:
+        Notification.objects.create(
+            user=staff,
+            audience=Notification.Audience.STAFF,
+            notification_type=Notification.NotificationType.BOOKING_PAID,
+            title=f"Booking #{booking.pk} Extended",
+            message=f"{booking.user.get_full_name() or booking.user.username} extended booking to {booking.return_date.strftime('%b %d, %Y')}. New total: ₱{booking.grand_total:,.2f}",
+            link=f"/admin_panel/adminBookings/?tab=returns&highlight={booking.pk}",
+            related_booking_id=booking.pk,
+            icon="fa-calendar-plus",
+            color="blue",
+            priority=1,
+        )
+
+    logger.info(
+        "Extension #%s finalized for Booking #%s. New return: %s, New total: ₱%s",
+        extension.id,
+        booking.pk,
+        booking.return_date,
+        booking.grand_total,
+    )
+    return extension
