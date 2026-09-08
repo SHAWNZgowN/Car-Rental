@@ -18,8 +18,11 @@ from config.utils.messages import add_message
 from ..models import Booking, BookingExtension, Payment
 from ..services.assignment import assign_car_instance_to_booking
 from ..services.extensions import finalize_extension
-from ..services.payment_events import handle_payment_failed, handle_payment_paid
-from ..services.paymongo_service import PayMongoError, paymongo
+from ..services.paymongo_service import (
+    PayMongoError,
+    booking_payment_service,
+    paymongo,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -48,35 +51,10 @@ def create_payment_intent(request, booking_id):
             logger.error("Invalid amount calculated for booking %s: %s", booking_id, amount)
             return JsonResponse({"error": "Invalid payment amount."}, status=400)
 
-        intent_result = paymongo.create_payment_intent(
-            amount=amount,
-            description=f"Rental Booking #{booking.id} - {booking.car.name}",
-            payment_methods=["gcash"],
-            statement_descriptor="YourRentalCoName",
-            metadata={
-                "booking_id": str(booking.id),
-                "user_id": str(request.user.id),
-                "car_id": str(booking.car.id),
-            },
-        )
+        intent_result = booking_payment_service.create_booking_payment_intent(booking, request.user)
 
-        Payment.objects.update_or_create(
-            booking=booking,
-            defaults={
-                "amount": booking.grand_total,
-                "status": intent_result.get("status", "unknown"),
-                "payment_intent_id": intent_result["id"],
-                "raw_response": None,
-            },
-        )
+        return JsonResponse(intent_result)
 
-        return JsonResponse(
-            {
-                "payment_intent_id": intent_result["id"],
-                "client_key": intent_result["client_key"],
-                "next_action": intent_result.get("next_action"),
-            }
-        )
     except PayMongoError as exc:
         logger.error(
             "PayMongo API Error creating intent for booking %s: %s",
@@ -122,30 +100,15 @@ def attach_payment_method(request):
             reverse("extension_payment_success" if is_extension else "payment_confirmation")
         )
 
-        attach_result = paymongo.attach_payment_method(
+        attach_result = booking_payment_service.attach_payment_method(
             payment_intent_id=payment_intent_id,
             payment_method_id=payment_method_id,
             return_url=return_url,
+            is_extension=is_extension,
         )
 
-        if not is_extension:
-            try:
-                payment = Payment.objects.get(payment_intent_id=payment_intent_id)
-                payment.payment_method_id = payment_method_id
-                payment.status = attach_result.get("status", "unknown")
-                payment.save()
-            except Payment.DoesNotExist:
-                logger.warning(
-                    "Payment record not found for PI %s during attach update.",
-                    payment_intent_id,
-                )
+        return JsonResponse(attach_result)
 
-        return JsonResponse(
-            {
-                "status": attach_result.get("status", "unknown"),
-                "next_action": attach_result.get("next_action"),
-            }
-        )
     except json.JSONDecodeError:
         logger.error("Invalid JSON received in attach_payment_method request body", exc_info=True)
         return JsonResponse({"error": "Invalid request data format."}, status=400)
