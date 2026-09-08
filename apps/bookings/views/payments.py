@@ -22,6 +22,7 @@ from ..services.payment_events import handle_payment_failed, handle_payment_paid
 from ..services.paymongo_service import (
     PayMongoError,
     booking_payment_service,
+    paymongo,
 )
 
 

@@ -1,17 +1,18 @@
 import logging
 
-from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
-
-from apps.bookings.helpers import assign_car_instance_to_booking, generate_receipt_for_booking
-from apps.bookings.models import Booking
-from apps.rentals.models import CarInstance, Driver
 
 from apps.admin_panel.services.notifications import (
     create_customer_notification,
     create_staff_counter_payment_notifications,
 )
+from apps.bookings.helpers import (
+    assign_car_instance_to_booking,
+    generate_receipt_for_booking,
+)
+from apps.bookings.models import Booking
+from apps.rentals.models import CarInstance, Driver
 
 logger = logging.getLogger(__name__)
 
@@ -57,9 +58,14 @@ def get_available_drivers_for_booking(booking):
 
 def assign_driver_workflow(booking, driver_id):
     if booking.status not in [Booking.Status.APPROVED, Booking.Status.PAID]:
-        raise ValueError("Cannot change driver: Booking is not in 'Approved' or 'Paid' state.")
+        raise ValueError(
+            "Cannot change driver: Booking is not in 'Approved' or 'Paid' state."
+        )
 
-    if booking.car_instance and booking.car_instance.status == CarInstance.Status.IN_USE:
+    if (
+        booking.car_instance
+        and booking.car_instance.status == CarInstance.Status.IN_USE
+    ):
         raise ValueError("Cannot change driver while vehicle is in use.")
 
     if not driver_id:
@@ -81,14 +87,22 @@ def assign_driver_workflow(booking, driver_id):
         try:
             old_driver.status = Driver.Status.AVAILABLE
             old_driver.save(update_fields=["status"])
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(
+                "Failed to update driver status for booking %s: %s",
+                getattr(booking, "id", None),
+                e,
+            )
 
     try:
         driver.status = Driver.Status.UNAVAILABLE
         driver.save(update_fields=["status"])
-    except Exception:
-        pass
+    except Exception as e:
+        logger.warning(
+            "Failed to update driver status for booking %s: %s",
+            getattr(booking, "id", None),
+            e,
+        )
 
     if old_driver and old_driver.pk != driver.pk:
         return f"Driver changed from {old_driver.full_name} to {driver.full_name}."
@@ -123,8 +137,12 @@ def approve_booking_with_driver_workflow(booking, driver_id):
     try:
         driver.status = Driver.Status.UNAVAILABLE
         driver.save(update_fields=["status"])
-    except Exception:
-        pass
+    except Exception as e:
+        logger.warning(
+            "Failed to update driver status for booking %s: %s",
+            getattr(booking, "id", None),
+            e,
+        )
 
     base = reverse("booking_list")
     link = f"{base}?tab=recent"
@@ -154,8 +172,12 @@ def decline_booking_workflow(booking, decline_reasons_list, declined_by):
         try:
             booking.driver.status = Driver.Status.AVAILABLE
             booking.driver.save(update_fields=["status"])
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(
+                "Failed to update driver status for booking %s: %s",
+                getattr(booking, "id", None),
+                e,
+            )
 
     booking.status = Booking.Status.DECLINED
     booking.decline_reasons = decline_reasons_list
@@ -187,12 +209,18 @@ def confirm_counter_payment_workflow(booking):
         raise ValueError("Only approved bookings can be confirmed as paid.")
 
     payment = generate_receipt_for_booking(booking)
-    logger.info("Generated receipt %s for counter payment booking %s", payment.receipt_number, booking.pk)
+    logger.info(
+        "Generated receipt %s for counter payment booking %s",
+        payment.receipt_number,
+        booking.pk,
+    )
 
     if not booking.car_instance:
         success, message = assign_car_instance_to_booking(booking)
         if not success:
-            raise RuntimeError(f"Payment confirmed but vehicle assignment failed: {message}")
+            raise RuntimeError(
+                f"Payment confirmed but vehicle assignment failed: {message}"
+            )
         logger.info("Assigned car instance for booking %s: %s", booking.pk, message)
 
     booking.status = Booking.Status.PAID

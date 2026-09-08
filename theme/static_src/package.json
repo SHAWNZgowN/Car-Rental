@@ -6,9 +6,11 @@
     "start": "npm run dev",
     "build": "npm run build:clean && npm run build:tailwind",
     "build:clean": "rimraf ../static/css/dist",
-    "build:tailwind": "cross-env NODE_ENV=production tailwindcss --postcss -i ./src/styles.css -o ../static/css/dist/styles.css --minify",
-    "dev": "cross-env NODE_ENV=development tailwindcss --postcss -i ./src/styles.css -o ../static/css/dist/styles.css -w",
-    "tailwindcss": "node ./node_modules/tailwindcss/lib/cli.js"
+    "build:tailwind": "cross-env BROWSERSLIST_IGNORE_OLD_DATA=true NODE_ENV=production tailwindcss --postcss -i ./src/styles.css -o ../static/css/dist/styles.css --minify",
+    "dev": "cross-env BROWSERSLIST_IGNORE_OLD_DATA=true NODE_ENV=development tailwindcss --postcss -i ./src/styles.css -o ../static/css/dist/styles.css -w",
+    "tailwindcss": "node ./node_modules/tailwindcss/lib/cli.js",
+    "format:frontend": "prettier --write \"**/*.{js,css,json}\"",
+    "lint:frontend": "prettier --check \"**/*.{js,css,json}\""
   },
   "keywords": [],
   "author": "",
@@ -18,13 +20,16 @@
     "@tailwindcss/aspect-ratio": "^0.4.2",
     "@tailwindcss/forms": "^0.5.7",
     "@tailwindcss/typography": "^0.5.10",
+    "caniuse-lite": "^1.0.30001810",
     "cross-env": "^7.0.3",
     "daisyui": "^4.12.23",
     "postcss": "^8.4.32",
     "postcss-import": "^15.1.0",
     "postcss-nested": "^6.0.1",
     "postcss-simple-vars": "^7.0.1",
+    "prettier": "^3.9.6",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "rimraf": "^5.0.5",
-    "tailwindcss": "^3.4.0"
+    "tailwindcss": "^3.4.19"
   }
 }

@@ -1,0 +1,21 @@
+# ==============================================================================
+# CRITICAL: DO NOT ALLOW PRETTIER TO FORMAT DJANGO HTML TEMPLATES
+# Prettier will corrupt Django template tags ({% ... %}, {{ ... }})
+# Use `djlint` instead for all HTML / Django templates.
+# ==============================================================================
+*.html
+**/*.html
+templates/
+**/templates/**
+
+# Virtual environment and generated assets
+.git/
+node_modules/
+**/node_modules/**
+venv/
+staticfiles/
+media/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+package-lock.json

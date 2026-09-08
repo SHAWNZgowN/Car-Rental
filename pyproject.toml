@@ -1,0 +1,63 @@
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+exclude = [
+    ".git",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".pytest_cache",
+    "venv",
+    "**/migrations/*",
+    "staticfiles",
+    "media",
+    "theme/static_src/node_modules",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # Pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "DJ",  # flake8-django
+    "S",   # flake8-bandit
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+]
+ignore = [
+    "E501", # Line length handled by formatter
+    "S101", # Allow assert in tests
+]
+
+[tool.ruff.lint.per-file-ignores]
+"*/tests/*" = ["S105", "S106", "S107"] # Allow test passwords in tests
+"scripts/*" = ["S101", "T201", "E402"]          # Allow prints and late imports after django.setup() in scripts
+"config/settings/*" = ["F403", "F405"]  # Allow wildcard imports in settings
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.djlint]
+profile = "django"
+extension = "html"
+ignore = "H006,H013,H021,H030,H031" # H006: img dims, H013: img alt, H021: inline styles, H030/H031: meta tags
+indent = 2
+blank_line_after_tag = "load,extends"
+format_css = false
+format_js = false
+preserve_blank_lines = true
+
+[tool.mypy]
+python_version = "3.13"
+check_untyped_defs = true
+ignore_missing_imports = true
+warn_unused_ignores = true
+exclude = [
+    "^venv/",
+    "^staticfiles/",
+    "^media/",
+    "^theme/static_src/node_modules/",
+    ".*/migrations/.*",
+]
