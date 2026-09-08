@@ -18,10 +18,10 @@ from config.utils.messages import add_message
 from ..models import Booking, BookingExtension, Payment
 from ..services.assignment import assign_car_instance_to_booking
 from ..services.extensions import finalize_extension
+from ..services.payment_events import handle_payment_failed, handle_payment_paid
 from ..services.paymongo_service import (
     PayMongoError,
     booking_payment_service,
-    paymongo,
 )
 
 
@@ -362,7 +362,7 @@ def paymongo_webhook(request):
     raw_body = request.body
 
     try:
-        paymongo.verify_webhook_signature(
+        event_data = booking_payment_service.verify_and_parse_webhook(
             payload=raw_body,
             signature_header=signature_header,
             webhook_secret=settings.PAYMONGO_WEBHOOK_SECRET,
@@ -370,9 +370,11 @@ def paymongo_webhook(request):
     except PayMongoError as exc:
         logger.warning("Webhook signature verification failed: %s", exc)
         return HttpResponse(status=401)
+    except json.JSONDecodeError as exc:
+        logger.error("Webhook JSON parse error: %s", exc)
+        return HttpResponse(status=400)
 
     try:
-        event_data = json.loads(raw_body)
         event_type = event_data.get("data", {}).get("attributes", {}).get("type")
         event_id = event_data.get("data", {}).get("id")
         payment_attributes = (

@@ -2,6 +2,7 @@ import inspect
 from pathlib import Path
 from decimal import Decimal
 from datetime import date, time, timedelta
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -524,6 +525,85 @@ class BookingIntakeServiceTests(TestCase):
         self.assertEqual(Booking.objects.count(), initial_booking_count)
         self.user.refresh_from_db()
         self.assertNotEqual(self.user.first_name, "ShouldRollback")
+
+
+class PayMongoWebhookIntegrationTests(TestCase):
+    """Integration tests for webhook verification and event dispatching."""
+
+    @patch("apps.bookings.views.payments.handle_payment_paid")
+    @patch("apps.bookings.views.payments.booking_payment_service.verify_and_parse_webhook")
+    def test_webhook_payment_paid_dispatches_correctly(self, mock_verify, mock_handle_paid):
+        import json
+        from django.test import RequestFactory
+        from apps.bookings.views.payments import paymongo_webhook
+
+        mock_verify.return_value = {
+            "data": {
+                "id": "evt_test123",
+                "attributes": {
+                    "type": "payment.paid",
+                    "data": {
+                        "attributes": {
+                            "payment_intent_id": "pi_123456",
+                            "status": "paid",
+                        }
+                    },
+                },
+            }
+        }
+
+        factory = RequestFactory()
+        payload = json.dumps({"test": "data"}).encode("utf-8")
+        request = factory.post(
+            "/bookings/webhook/paymongo/",
+            data=payload,
+            content_type="application/json",
+            HTTP_PAYMONGO_SIGNATURE="valid_sig",
+        )
+
+        response = paymongo_webhook(request)
+        self.assertEqual(response.status_code, 200)
+        mock_handle_paid.assert_called_once_with(
+            "pi_123456", {"payment_intent_id": "pi_123456", "status": "paid"}
+        )
+
+    @patch("apps.bookings.views.payments.handle_payment_failed")
+    @patch("apps.bookings.views.payments.booking_payment_service.verify_and_parse_webhook")
+    def test_webhook_payment_failed_dispatches_correctly(self, mock_verify, mock_handle_failed):
+        import json
+        from django.test import RequestFactory
+        from apps.bookings.views.payments import paymongo_webhook
+
+        mock_verify.return_value = {
+            "data": {
+                "id": "evt_fail123",
+                "attributes": {
+                    "type": "payment.failed",
+                    "data": {
+                        "attributes": {
+                            "payment_intent_id": "pi_fail999",
+                            "status": "failed",
+                        }
+                    },
+                },
+            }
+        }
+
+        factory = RequestFactory()
+        payload = json.dumps({"test": "data"}).encode("utf-8")
+        request = factory.post(
+            "/bookings/webhook/paymongo/",
+            data=payload,
+            content_type="application/json",
+            HTTP_PAYMONGO_SIGNATURE="valid_sig",
+        )
+
+        response = paymongo_webhook(request)
+        self.assertEqual(response.status_code, 200)
+        mock_handle_failed.assert_called_once_with(
+            "pi_fail999", {"payment_intent_id": "pi_fail999", "status": "failed"}
+        )
+
 
 
 
