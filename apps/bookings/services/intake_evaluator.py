@@ -32,7 +32,9 @@ class StepOneEvaluation:
         self.messages.append(("info", message))
 
 
-def evaluate_step_one_submission(user: User, car: Car, cleaned_data: dict[str, Any]) -> StepOneEvaluation:
+def evaluate_step_one_submission(
+    user: User, car: Car, cleaned_data: dict[str, Any]
+) -> StepOneEvaluation:
     """Evaluate date availability, fleet conflicts, advance booking eligibility, and driver availability."""
     evaluation = StepOneEvaluation()
     pickup_date = cleaned_data["pickup_date"]
@@ -93,7 +95,9 @@ def evaluate_step_one_submission(user: User, car: Car, cleaned_data: dict[str, A
             if advance_eligibility["is_eligible"]:
                 active_bookings = advance_eligibility.get("active_bookings", [])
                 if active_bookings:
-                    buffer_days = getattr(settings, "ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS", 2)
+                    buffer_days = getattr(
+                        settings, "ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS", 2
+                    )
                     active_return = active_bookings[0].return_date
                     if active_bookings[0].user_id == user.id:
                         if pickup_date < active_return:
@@ -102,7 +106,9 @@ def evaluate_step_one_submission(user: User, car: Car, cleaned_data: dict[str, A
                                 f"You can re-book starting from {active_return.strftime('%b %d, %Y')}."
                             )
                     else:
-                        earliest_allowed = active_return + timedelta(days=buffer_days + 1)
+                        earliest_allowed = active_return + timedelta(
+                            days=buffer_days + 1
+                        )
                         if pickup_date <= active_return + timedelta(days=buffer_days):
                             evaluation.add_error(
                                 f"This car is in use until {active_return.strftime('%b %d, %Y')}. "
@@ -112,9 +118,15 @@ def evaluate_step_one_submission(user: User, car: Car, cleaned_data: dict[str, A
 
                 if evaluation.is_valid:
                     evaluation.is_advance_booking = True
-                    evaluation.advance_eligible_instances = advance_eligibility["eligible_instances"]
-                    evaluation.advance_active_bookings = advance_eligibility["active_bookings"]
-                    evaluation.advance_earliest_available = advance_eligibility["earliest_available"]
+                    evaluation.advance_eligible_instances = advance_eligibility[
+                        "eligible_instances"
+                    ]
+                    evaluation.advance_active_bookings = advance_eligibility[
+                        "active_bookings"
+                    ]
+                    evaluation.advance_earliest_available = advance_eligibility[
+                        "earliest_available"
+                    ]
                     evaluation.add_info(
                         "This car is currently in use but will be available for your dates. "
                         "You can request an Advance Booking."

@@ -1,12 +1,12 @@
 from decimal import Decimal
 from pathlib import Path
-from django.test import TestCase, Client
+
 from django.contrib.auth import get_user_model
+from django.test import Client, TestCase
 from django.urls import reverse
 from rest_framework.test import APIRequestFactory
 
-from apps.rentals.models import Car, CarInstance, Driver, CarQuerySet
-
+from apps.rentals.models import Car, CarInstance, CarQuerySet
 
 User = get_user_model()
 
@@ -84,7 +84,7 @@ class RentalsStandardizationTests(TestCase):
 
     def test_filters_module_apply_car_filters(self):
         """Test filtering logic extracted to rentals/filters.py."""
-        from apps.rentals.filters import apply_car_filters, CarFilter
+        from apps.rentals.filters import CarFilter, apply_car_filters
 
         qs = Car.objects.all()
         filtered = apply_car_filters(qs, brand=Car.Brand.TOYOTA)
@@ -110,8 +110,13 @@ class RentalsStandardizationTests(TestCase):
     def test_views_module_consolidated(self):
         """Verify views.py is a consolidated single file module."""
         rentals_dir = Path(__file__).resolve().parent.parent
-        self.assertTrue((rentals_dir / "views.py").is_file(), "rentals/views.py should be a file")
-        self.assertFalse((rentals_dir / "views").is_dir(), "rentals/views directory should be deleted")
+        self.assertTrue(
+            (rentals_dir / "views.py").is_file(), "rentals/views.py should be a file"
+        )
+        self.assertFalse(
+            (rentals_dir / "views").is_dir(),
+            "rentals/views directory should be deleted",
+        )
 
         response = self.client.get(reverse("home"))
         self.assertEqual(response.status_code, 200)
@@ -122,13 +127,21 @@ class RentalsStandardizationTests(TestCase):
     def test_services_module_consolidated(self):
         """Verify services.py is a consolidated single file module."""
         rentals_dir = Path(__file__).resolve().parent.parent
-        self.assertTrue((rentals_dir / "services.py").is_file(), "rentals/services.py should be a file")
-        self.assertFalse((rentals_dir / "services").is_dir(), "rentals/services directory should be deleted")
+        self.assertTrue(
+            (rentals_dir / "services.py").is_file(),
+            "rentals/services.py should be a file",
+        )
+        self.assertFalse(
+            (rentals_dir / "services").is_dir(),
+            "rentals/services directory should be deleted",
+        )
 
     def test_permissions_and_serializers_stubs(self):
         """Verify permissions.py and serializers.py stubs exist and function."""
         from apps.rentals.permissions import IsAdminOrReadOnly
-        from apps.rentals.serializers import CarSerializer, CarInstanceSerializer, DriverSerializer
+        from apps.rentals.serializers import (
+            CarSerializer,
+        )
 
         perm = IsAdminOrReadOnly()
         rf = APIRequestFactory()
@@ -152,7 +165,7 @@ class RentalsStandardizationTests(TestCase):
             # Skip migrations directory
             if "migrations" in py_file.parts:
                 continue
-            with open(py_file, "r", encoding="utf-8") as f:
+            with open(py_file, encoding="utf-8") as f:
                 lines = f.readlines()
                 if len(lines) > 300:
                     oversized_files.append((py_file.name, len(lines)))
@@ -167,4 +180,6 @@ class RentalsStandardizationTests(TestCase):
         """Enforce acceptance criterion: rentals/queries/ directory deleted."""
         rentals_dir = Path(__file__).resolve().parent.parent
         queries_dir = rentals_dir / "queries"
-        self.assertFalse(queries_dir.exists(), "rentals/queries/ directory should be deleted")
+        self.assertFalse(
+            queries_dir.exists(), "rentals/queries/ directory should be deleted"
+        )

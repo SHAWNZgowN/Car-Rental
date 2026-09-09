@@ -2,33 +2,35 @@
 Creates a full PostgreSQL database dump using CREATE DATABASE WITH TEMPLATE.
 This creates a complete copy of the production database as a backup.
 """
-import psycopg2
-from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
+
 from datetime import datetime
 
+import psycopg2
+from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
+
 # Database credentials
-DB_USER = 'shawn'
-DB_PASSWORD = '151815'
-DB_HOST = 'localhost'
-DB_PORT = '5432'
-SOURCE_DB = 'car_rental_db'
+DB_USER = "shawn"
+DB_PASSWORD = "151815"
+DB_HOST = "localhost"
+DB_PORT = "5432"
+SOURCE_DB = "car_rental_db"
 
 # Generate backup database name with timestamp
-timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-BACKUP_DB = f'car_rental_db_backup_{timestamp}'
+timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+BACKUP_DB = f"car_rental_db_backup_{timestamp}"
 
 print("=" * 70)
 print("POSTGRESQL DATABASE BACKUP (Clone Method)")
 print("=" * 70)
 
-print(f"\n[1/3] Connecting to PostgreSQL server...")
+print("\n[1/3] Connecting to PostgreSQL server...")
 try:
     conn = psycopg2.connect(
         user=DB_USER,
         password=DB_PASSWORD,
         host=DB_HOST,
         port=DB_PORT,
-        database='postgres'
+        database="postgres",
     )
     conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)
     cursor = conn.cursor()
@@ -40,8 +42,10 @@ except Exception as e:
 print(f"\n[2/3] Creating backup database: {BACKUP_DB}")
 print(f"   Cloning from: {SOURCE_DB}")
 try:
-    cursor.execute(f"CREATE DATABASE {BACKUP_DB} WITH TEMPLATE {SOURCE_DB} OWNER {DB_USER};")
-    print(f"✅ Backup database created")
+    cursor.execute(
+        f"CREATE DATABASE {BACKUP_DB} WITH TEMPLATE {SOURCE_DB} OWNER {DB_USER};"
+    )
+    print("✅ Backup database created")
 except Exception as e:
     print(f"❌ Failed to create backup: {e}")
     print(f"   Note: Ensure no active connections to {SOURCE_DB}")
@@ -49,14 +53,14 @@ except Exception as e:
     conn.close()
     exit(1)
 
-print(f"\n[3/3] Verifying backup...")
+print("\n[3/3] Verifying backup...")
 try:
     cursor.execute(f"SELECT datname FROM pg_database WHERE datname = '{BACKUP_DB}';")
     result = cursor.fetchone()
     if result:
         print(f"✅ Backup verified: {result[0]}")
     else:
-        print(f"❌ Backup verification failed")
+        print("❌ Backup verification failed")
         exit(1)
 except Exception as e:
     print(f"❌ Verification failed: {e}")

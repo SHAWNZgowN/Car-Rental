@@ -12,12 +12,10 @@ from django.utils.dateparse import parse_date
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from apps.rentals.models import CarInstance
-
 from ..models import Booking, BookingExtension
+from ..permissions import can_extend_booking
 from ..services.extensions import check_extension_feasibility
 from ..services.paymongo_service import PayMongoError, paymongo
-
 
 logger = logging.getLogger(__name__)
 
@@ -30,11 +28,9 @@ def extension_modal(request, booking_id):
         user=request.user,
     )
 
-    if booking.status != Booking.Status.PAID:
-        return JsonResponse({"error": "Only paid bookings can be extended"}, status=400)
-
-    if not booking.car_instance or booking.car_instance.status != CarInstance.Status.IN_USE:
-        return JsonResponse({"error": "Car must be in use to extend booking"}, status=400)
+    can_extend, err_msg = can_extend_booking(request.user, booking)
+    if not can_extend:
+        return JsonResponse({"error": err_msg}, status=400)
 
     return render(
         request,
@@ -50,9 +46,9 @@ def user_booking_extensions(request, booking_id):
         id=booking_id,
         user=request.user,
     )
-    extensions = booking.extensions.filter(status=BookingExtension.Status.PAID).order_by(
-        "created_at"
-    )
+    extensions = booking.extensions.filter(
+        status=BookingExtension.Status.PAID
+    ).order_by("created_at")
     return render(
         request,
         "bookings/partials/_extension_history_modal.html",
@@ -168,16 +164,16 @@ def request_extension(request, booking_id):
     )
 
 
+@login_required
 @csrf_exempt
 @require_POST
 def create_extension_payment_intent(request, extension_id):
+    extension = get_object_or_404(
+        BookingExtension.objects.select_related("booking__user"),
+        pk=extension_id,
+        booking__user=request.user,
+    )
     try:
-        extension = get_object_or_404(
-            BookingExtension.objects.select_related("booking__user"),
-            pk=extension_id,
-            booking__user=request.user,
-        )
-
         if extension.is_reservation_expired():
             extension.status = BookingExtension.Status.CANCELLED
             extension.save(update_fields=["status", "updated_at"])

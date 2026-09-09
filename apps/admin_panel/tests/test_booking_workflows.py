@@ -3,8 +3,8 @@ from decimal import Decimal
 
 from django.contrib.auth.models import Group, User
 from django.test import Client, TestCase
-from django.utils import timezone
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.bookings.models import Booking, PickupLocation
 from apps.rentals.models import Car, CarInstance

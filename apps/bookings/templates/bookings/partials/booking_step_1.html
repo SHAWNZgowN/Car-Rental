@@ -2,9 +2,9 @@
     data-booking-date-picker
     data-car-id="{{ car.id }}"
     data-active-booking-return-date="{{ active_booking_return_date|default:'' }}"
-    x-data="{ 
-        loading: false, 
-        cardHeight: 0, 
+    x-data="{
+        loading: false,
+        cardHeight: 0,
         withDriver: {{ step_state.with_driver|yesno:'true,false' }},
         pickupDate: '{{ step_state.pickup_date|default:''|escapejs }}',
         returnDate: '{{ step_state.return_date|default:''|escapejs }}',
@@ -22,20 +22,20 @@
             const start = new Date(this.pickupDate);
             const end = new Date(this.returnDate);
             const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
-            
+
             let total = this.carRate * days;
-            
+
             if (this.withDriver) {
                 const weekendDays = Array.from({length: days}, (_, i) => {
                     const date = new Date(start);
                     date.setDate(start.getDate() + i);
                     return date.getDay() === 0 || date.getDay() === 6;
                 }).filter(Boolean).length;
-                
+
                 const weekdayDays = days - weekendDays;
                 total += (weekdayDays * this.weekdayRate) + (weekendDays * this.weekendRate);
             }
-            
+
             return total;
         }
     }"
@@ -68,10 +68,10 @@
                 <div class="h-full w-1/3 bg-white rounded-r-full"></div>
             </div>
         </div>
-        
+
         <div class="card-body p-8">
             {% csrf_token %}
-            
+
             <!-- Date & Time Section -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Pickup Date -->
@@ -83,11 +83,11 @@
                         </span>
                     </label>
                     <div class="relative">
-                        <input type="text" 
+                        <input type="text"
                                id="pickup-date-input"
                                data-testid="pickup-date-input"
-                               name="pickup_date" 
-                               class="input input-bordered w-full pl-4 pr-12 h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 cursor-pointer rounded-xl" 
+                               name="pickup_date"
+                               class="input input-bordered w-full pl-4 pr-12 h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 cursor-pointer rounded-xl"
                                placeholder="Select date"
                                required
                                readonly
@@ -105,7 +105,7 @@
                         <span id="pickup-date-error-text"></span>
                     </div>
                 </div>
-                
+
                 <!-- Return Date -->
                 <div class="form-control group">
                     <label class="label">
@@ -115,11 +115,11 @@
                         </span>
                     </label>
                     <div class="relative">
-                        <input type="text" 
+                        <input type="text"
                                id="return-date-input"
                                data-testid="return-date-input"
-                               name="return_date" 
-                               class="input input-bordered w-full pl-4 pr-12 h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 cursor-pointer rounded-xl" 
+                               name="return_date"
+                               class="input input-bordered w-full pl-4 pr-12 h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 cursor-pointer rounded-xl"
                                placeholder="Select date"
                                required
                                readonly
@@ -130,7 +130,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Pickup Time -->
                 <div class="form-control group">
                     <label class="label">
@@ -140,10 +140,10 @@
                         </span>
                     </label>
                     <div class="relative">
-                        <input type="time" 
+                        <input type="time"
                                data-testid="pickup-time-input"
-                               name="pickup_time" 
-                               class="input input-bordered w-full pl-4 pr-12 h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 rounded-xl" 
+                               name="pickup_time"
+                               class="input input-bordered w-full pl-4 pr-12 h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 rounded-xl"
                                required
                                value="{{ step_state.pickup_time_24hr_for_input | default:'' }}" />
                         <div class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
@@ -174,17 +174,17 @@
                     </label>
                     <div class="flex gap-2">
                         <div class="relative flex-1">
-                            <select 
+                            <select
                                 data-testid="pickup-location-select"
-                                name="pickup_location" 
-                                class="select select-bordered w-full h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 rounded-xl appearance-none pr-10" 
+                                name="pickup_location"
+                                class="select select-bordered w-full h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 rounded-xl appearance-none pr-10"
                                 required
                                 @change="selectedLocation = $event.target.selectedOptions[0].dataset.mapsLink"
                             >
                                 <option value="" disabled {% if not step_state.pickup_location %}selected{% endif %} data-maps-link="">Select Location</option>
                                 {% for location in pickup_locations %}
-                                    <option 
-                                        value="{{ location.name }}" 
+                                    <option
+                                        value="{{ location.name }}"
                                         {% if step_state.pickup_location == location.name %}selected{% endif %}
                                         data-maps-link="{{ location.google_maps_link }}"
                                     >
@@ -193,7 +193,7 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <button 
+                        <button
                             type="button"
                             class="btn btn-square h-12 w-12 bg-blue-500 hover:bg-blue-600 border-none text-white rounded-xl shadow-lg shadow-blue-500/25 transition-all duration-200 hover:scale-105"
                             @click="if (selectedLocation) window.open(selectedLocation, '_blank')"
@@ -205,7 +205,7 @@
                         </button>
                     </div>
                 </div>
-                
+
                 <!-- Payment Method -->
                 <div class="form-control">
                     <label class="label">
@@ -234,9 +234,9 @@
             <!-- Additional Services Section -->
             <div class="space-y-4">
                 <h3 class="font-semibold text-gray-800 text-lg">Additional Services</h3>
-                
+
                 <!-- Driver Option Card -->
-                <div 
+                <div
                     class="relative rounded-2xl border-2 transition-all duration-300 overflow-hidden"
                     :class="[
                         withDriver ? 'border-blue-500 bg-blue-50/50 shadow-lg shadow-blue-500/10' : 'border-gray-200 bg-gray-50/30',
@@ -252,12 +252,12 @@
                             </span>
                         </div>
                     </template>
-                    
+
                     <div class="p-4 sm:p-5">
                         <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4">
                             <!-- Custom checkbox - hidden on mobile, shown on sm+ -->
                             <div class="hidden sm:block sm:mt-1">
-                                <div 
+                                <div
                                     class="w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all duration-200"
                                     :class="[
                                         withDriver ? 'bg-blue-500 border-blue-500' : 'border-gray-300 bg-white',
@@ -266,25 +266,25 @@
                                 >
                                     <i class="fas fa-check text-white text-sm" x-show="withDriver" x-transition></i>
                                 </div>
-                                <input 
-                                    type="checkbox" 
+                                <input
+                                    type="checkbox"
                                     data-testid="with-driver-checkbox"
-                                    name="with_driver" 
-                                    class="hidden" 
+                                    name="with_driver"
+                                    class="hidden"
                                     x-model="withDriver"
                                     :disabled="!canSelectDriver"
                                     {% if step_state.with_driver %}checked{% endif %}
                                 >
                             </div>
-                            
+
                             <!-- Icon -->
-                            <div 
+                            <div
                                 class="w-16 h-16 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200"
                                 :class="withDriver ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'bg-gray-100 text-gray-400'"
                             >
                                 <i class="fas fa-id-card-clip text-2xl sm:text-xl"></i>
                             </div>
-                            
+
                             <!-- Content -->
                             <div class="flex-1 text-center sm:text-left w-full">
                                 <div class="flex flex-col sm:flex-row items-center sm:justify-between gap-2">
@@ -297,7 +297,7 @@
                                                 <span x-text="totalDriverCount + ' Driver' + (totalDriverCount != 1 ? 's' : '') + ' Available'"></span>
                                             </span>
                                         </template>
-                                        <span 
+                                        <span
                                             class="px-3 py-1 rounded-full text-xs font-semibold transition-all duration-200"
                                             :class="withDriver ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-600'"
                                             x-show="canSelectDriver"
@@ -307,7 +307,7 @@
                                     </div>
                                 </div>
                                 <p class="text-gray-600 text-sm mt-2 sm:mt-1">Experienced & licensed driver for your journey</p>
-                                
+
                                 <!-- No drivers available message -->
                                 <template x-if="!canSelectDriver">
                                     <div class="mt-3 p-3 rounded-lg bg-gray-100 text-gray-600 text-sm">
@@ -315,14 +315,14 @@
                                         <span x-text="!driverServiceAvailable ? 'Driver service is not available for this vehicle.' : 'No drivers currently in the system. Please contact us for assistance.'"></span>
                                     </div>
                                 </template>
-                                
+
                                 <!-- Mobile checkbox indicator -->
                                 <div class="sm:hidden mt-3 flex justify-center" x-show="canSelectDriver">
-                                    <div 
+                                    <div
                                         class="inline-flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200"
                                         :class="withDriver ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'"
                                     >
-                                        <div 
+                                        <div
                                             class="w-5 h-5 rounded border-2 flex items-center justify-center transition-all duration-200"
                                             :class="withDriver ? 'bg-blue-500 border-blue-500' : 'border-gray-300 bg-white'"
                                         >
@@ -331,9 +331,9 @@
                                         <span class="text-sm font-medium" x-text="withDriver ? 'Driver Selected' : 'Tap to Select'"></span>
                                     </div>
                                 </div>
-                                
+
                                 <!-- Driver rates (shown when selected) -->
-                                <div 
+                                <div
                                     class="mt-4 pt-4 border-t border-blue-200/50 space-y-2"
                                     x-show="withDriver"
                                     x-transition:enter="transition ease-out duration-200"
@@ -503,4 +503,3 @@
     fill: #dbeafe !important;
 }
 </style>
-

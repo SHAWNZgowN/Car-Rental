@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 from django.contrib.auth.models import User
 from django.db import transaction
@@ -30,13 +29,20 @@ class AdvanceBookingLifecycleService:
             booking.save(update_fields=["status", "updated_at"])
 
             if hasattr(booking, "advance_request"):
-                booking.advance_request.status = AdvanceBookingRequest.Status.AUTO_CONFIRMED
+                booking.advance_request.status = (
+                    AdvanceBookingRequest.Status.AUTO_CONFIRMED
+                )
                 booking.advance_request.save(update_fields=["status", "updated_at"])
 
             logger.info("Confirmed advance booking #%s", booking.id)
             return (True, booking)
         except Exception as exc:
-            logger.error("Error confirming advance booking #%s: %s", booking.id, exc, exc_info=True)
+            logger.error(
+                "Error confirming advance booking #%s: %s",
+                booking.id,
+                exc,
+                exc_info=True,
+            )
             return (False, str(exc))
 
     @classmethod
@@ -59,7 +65,9 @@ class AdvanceBookingLifecycleService:
                         advance_booking.advance_request.status = (
                             AdvanceBookingRequest.Status.AUTO_CONFIRMED
                         )
-                        advance_booking.advance_request.save(update_fields=["status", "updated_at"])
+                        advance_booking.advance_request.save(
+                            update_fields=["status", "updated_at"]
+                        )
                 except Exception as exc:
                     logger.warning(
                         "Could not update AdvanceBookingRequest for booking #%s: %s",
@@ -116,12 +124,15 @@ class AdvanceBookingLifecycleService:
         try:
             with transaction.atomic():
                 booking.status = Booking.Status.CANCELED
-                blocked_instance = booking.blocks_car_instance
                 booking.blocks_car_instance = None
-                booking.save(update_fields=["status", "blocks_car_instance", "updated_at"])
+                booking.save(
+                    update_fields=["status", "blocks_car_instance", "updated_at"]
+                )
 
                 if hasattr(booking, "advance_request"):
-                    booking.advance_request.status = AdvanceBookingRequest.Status.CANCELLED
+                    booking.advance_request.status = (
+                        AdvanceBookingRequest.Status.CANCELED
+                    )
                     booking.advance_request.save(update_fields=["status", "updated_at"])
 
                 admins = User.objects.filter(is_staff=True)
@@ -135,7 +146,12 @@ class AdvanceBookingLifecycleService:
                 logger.info("Cancelled advance booking #%s: %s", booking.id, reason)
                 return True
         except Exception as exc:
-            logger.error("Error cancelling advance booking #%s: %s", booking.id, exc, exc_info=True)
+            logger.error(
+                "Error cancelling advance booking #%s: %s",
+                booking.id,
+                exc,
+                exc_info=True,
+            )
             return False
 
     @classmethod
@@ -207,6 +223,11 @@ class AdvanceBookingLifecycleService:
                     confirmed_count += 1
             except Exception as exc:
                 error_count += 1
-                logger.error("Error auto-confirming booking #%s: %s", booking.id, exc, exc_info=True)
+                logger.error(
+                    "Error auto-confirming booking #%s: %s",
+                    booking.id,
+                    exc,
+                    exc_info=True,
+                )
 
         return {"total": total, "confirmed": confirmed_count, "errors": error_count}

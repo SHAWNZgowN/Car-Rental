@@ -18,7 +18,7 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('plate_number', models.CharField(
-                    max_length=20, 
+                    max_length=20,
                     unique=True,
                     help_text='Unique vehicle plate number'
                 )),
@@ -56,7 +56,7 @@ class Migration(migrations.Migration):
                 'verbose_name_plural': 'Car Instances',
             },
         ),
-        
+
         # Add indexes for performance
         migrations.AddIndex(
             model_name='carinstance',

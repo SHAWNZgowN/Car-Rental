@@ -8,7 +8,10 @@ from django.http import QueryDict
 
 from apps.bookings.models import Booking, PickupLocation
 from apps.bookings.services.pricing import BookingPricingService
-from apps.bookings.services.time_formatting import format_time_12_hour, format_time_24_hour
+from apps.bookings.services.time_formatting import (
+    format_time_12_hour,
+    format_time_24_hour,
+)
 from apps.rentals.models import Car, CarInstance, Driver
 
 DETAILS_SESSION_KEY = "booking_details"
@@ -47,7 +50,9 @@ def build_step_one_state(source: Any = None) -> dict[str, Any]:
     if hasattr(return_date, "isoformat"):
         return_date = return_date.isoformat()
 
-    pickup_time_24hr = source.get("pickup_time_24hr") or source.get("pickup_time_24hr_for_input", "")
+    pickup_time_24hr = source.get("pickup_time_24hr") or source.get(
+        "pickup_time_24hr_for_input", ""
+    )
     pickup_time_val = source.get("pickup_time")
     if hasattr(pickup_time_val, "strftime"):
         pickup_time_24hr = pickup_time_val.strftime("%H:%M")
@@ -58,14 +63,18 @@ def build_step_one_state(source: Any = None) -> dict[str, Any]:
     if isinstance(source, QueryDict):
         with_driver = source.get("with_driver") == "on"
     else:
-        with_driver = str(with_driver).lower() in {"1", "true", "on"} or with_driver is True
+        with_driver = (
+            str(with_driver).lower() in {"1", "true", "on"} or with_driver is True
+        )
 
     return {
         "pickup_date": pickup_date,
         "return_date": return_date,
         "pickup_time_24hr_for_input": pickup_time_24hr,
         "pickup_location": pickup_location,
-        "payment_method": source.get("payment_method", Booking.PaymentMethod.ONLINE_PAYMENT),
+        "payment_method": source.get(
+            "payment_method", Booking.PaymentMethod.ONLINE_PAYMENT
+        ),
         "with_driver": with_driver,
     }
 
@@ -77,12 +86,19 @@ def build_step_one_context(
     active_booking = get_active_rental(request.user)
     context: dict[str, Any] = {
         "session_details": request.session.get(DETAILS_SESSION_KEY, {}),
-        "step_state": step_state or build_step_one_state(request.session.get(DETAILS_SESSION_KEY, {})),
+        "step_state": step_state
+        or build_step_one_state(request.session.get(DETAILS_SESSION_KEY, {})),
         "car": car,
-        "pickup_locations": PickupLocation.objects.filter(is_rental_office=False).order_by("name"),
-        "active_booking_return_date": active_booking.return_date.strftime("%Y-%m-%d") if active_booking else None,
+        "pickup_locations": PickupLocation.objects.filter(
+            is_rental_office=False
+        ).order_by("name"),
+        "active_booking_return_date": active_booking.return_date.strftime("%Y-%m-%d")
+        if active_booking
+        else None,
         "driver_service_available": car.driver_available,
-        "total_driver_count": Driver.objects.filter(status=Driver.Status.AVAILABLE).count(),
+        "total_driver_count": Driver.objects.filter(
+            status=Driver.Status.AVAILABLE
+        ).count(),
     }
 
     if evaluation:
@@ -90,9 +106,13 @@ def build_step_one_context(
             context["available_driver_count"] = evaluation.available_driver_count
         if evaluation.is_advance_booking:
             context["is_advance_booking_possible"] = True
-            context["advance_eligible_instances"] = evaluation.advance_eligible_instances
+            context["advance_eligible_instances"] = (
+                evaluation.advance_eligible_instances
+            )
             context["advance_active_bookings"] = evaluation.advance_active_bookings
-            context["advance_earliest_available"] = evaluation.advance_earliest_available
+            context["advance_earliest_available"] = (
+                evaluation.advance_earliest_available
+            )
 
     return context
 

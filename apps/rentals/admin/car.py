@@ -102,7 +102,7 @@ class CarAdmin(admin.ModelAdmin):
         trans_icons = {"manual": "⚙️", "automatic": "🅰️"}
 
         return format_html(
-            '<span style="font-size: 12px;">' "{} {} | {} {} | 👥 {}</span>",
+            '<span style="font-size: 12px;">{} {} | {} {} | 👥 {}</span>',
             fuel_icons.get(obj.fuel_type, ""),
             obj.get_fuel_type_display(),
             trans_icons.get(obj.transmission, ""),

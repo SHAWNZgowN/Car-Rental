@@ -3,7 +3,7 @@ Service layer for rentals domain logic.
 """
 
 from dataclasses import dataclass
-from typing import Any, Dict
+from typing import Any
 
 from django.core.paginator import EmptyPage, Page, PageNotAnInteger, Paginator
 
@@ -44,7 +44,7 @@ class CarCatalogService:
         )
 
     @staticmethod
-    def build_home_context(page_obj: Page) -> Dict[str, Any]:
+    def build_home_context(page_obj: Page) -> dict[str, Any]:
         return {
             "page_obj": page_obj,
             "brand_choices": Car.Brand.choices,
@@ -54,7 +54,7 @@ class CarCatalogService:
         }
 
     @staticmethod
-    def build_listing_context(page_obj: Page, filter_params: Any) -> Dict[str, Any]:
+    def build_listing_context(page_obj: Page, filter_params: Any) -> dict[str, Any]:
         return {
             "page_obj": page_obj,
             "filter_params": filter_params,
@@ -101,6 +101,6 @@ def user_can_start_booking(user) -> bool:
     return user.profile.can_book()
 
 
-def build_booking_entry_context(request, car: Car) -> Dict[str, Any]:
+def build_booking_entry_context(request, car: Car) -> dict[str, Any]:
     initialize_intake_session(request, car)
     return build_step_one_context(request, car)

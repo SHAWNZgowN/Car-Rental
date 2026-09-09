@@ -56,7 +56,7 @@
                             <span class="font-semibold">Extended {{ booking.extension_count }}×</span>
                         </span>
                         {% endif %}
-                        
+
                         {# Payment Method Badge #}
                         {% include "bookings/partials/_payment_method_badge.html" with payment_method=booking.payment_method %}
                     </div>
@@ -189,7 +189,7 @@
                         </div>
                     </div>
                     <!-- View License Button -->
-                    <button 
+                    <button
                         type="button"
                         class="btn btn-sm bg-purple-100 hover:bg-purple-200 text-purple-700 border-none gap-1.5 transition-all duration-200"
                         onclick="document.getElementById('driver-license-modal-{{ booking.id }}').showModal()"
@@ -199,7 +199,7 @@
                     </button>
                 </div>
             </div>
-            
+
             <!-- Driver License Modal -->
             <dialog id="driver-license-modal-{{ booking.id }}" class="modal">
                 <div class="modal-box max-w-2xl">
@@ -232,7 +232,7 @@
                             {% endif %}
                         </div>
                     </div>
-                </div>  
+                </div>
                 <form method="dialog" class="modal-backdrop">
                     <button>close</button>
                 </form>
@@ -555,21 +555,21 @@
                 const timerElement = document.getElementById('timer-text-' + bookingId);
                 const timerContainer = document.getElementById('timer-' + bookingId);
                 const cancelForm = document.getElementById('cancel-form-' + bookingId);
-                
+
                 if (!timerElement || !cancelForm) return;
-                
+
                 // Get expiry seconds from backend (default to 60 for demo)
                 const expirySeconds = parseInt("{{ BOOKING_EXPIRY_SECONDS|default:60 }}", 10);
-                
+
                 // Calculate deadline: updated_at + expiry seconds
                 const deadline = new Date("{{ booking.updated_at|date:'c' }}").getTime() + (expirySeconds * 1000);
-                
+
                 let timerInterval;
-                
+
                 function updateTimer() {
                     const now = new Date().getTime();
                     const remaining = deadline - now;
-                    
+
                     // If time has expired, reload the page to show updated state from backend
                     if (remaining <= 0) {
                         if (timerInterval) clearInterval(timerInterval);
@@ -580,22 +580,22 @@
                         window.location.reload();
                         return;
                     }
-                    
+
                     // Calculate minutes and seconds from remaining milliseconds
                     const totalSeconds = Math.floor(remaining / 1000);
                     const minutes = Math.floor(totalSeconds / 60);
                     const seconds = totalSeconds % 60;
                     const formattedTime = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
-                    
+
                     timerElement.textContent = formattedTime;
-                    
+
                     // Visual warning when time is running out (10 seconds or less)
                     if (totalSeconds <= 10) {
                         timerContainer.classList.remove('bg-orange-50', 'text-orange-600');
                         timerContainer.classList.add('bg-red-100', 'text-red-700', 'animate-pulse');
                     }
                 }
-                
+
                 // Check immediately on load if already expired
                 const initialRemaining = deadline - new Date().getTime();
                 if (initialRemaining <= 0) {
@@ -603,10 +603,10 @@
                     window.location.reload();
                     return;
                 }
-                
+
                 // Initial update
                 updateTimer();
-                
+
                 // Update every second
                 timerInterval = setInterval(updateTimer, 1000);
             })();

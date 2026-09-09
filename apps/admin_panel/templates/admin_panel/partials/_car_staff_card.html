@@ -1,225 +1,217 @@
 <!-- Clean Minimalist Card -->
-<div id="car-card-{{ car.id }}" 
+<div id="car-card-{{ car.id }}"
      class="group bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
      x-data="{ hover: false, showDropdown: false, selectedInstance: '' }">
-    
-    <!-- Car Image Section -->
-    <div class="relative h-48 overflow-hidden rounded-t-2xl">
-        {% if car.image %}
-        <img src="{{ car.image.url }}" 
-             alt="{{ car.name }}" 
-             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-             @mouseenter="hover = true" 
-             @mouseleave="hover = false">
-        {% else %}
-        <div class="w-full h-full bg-gray-100 flex items-center justify-center">
-            <div class="text-center">
-                <i class="fas fa-image text-4xl text-gray-300 mb-2"></i>
-                <p class="text-xs text-gray-400">No image available</p>
-            </div>
-        </div>
-        {% endif %}
-        
-        <!-- Clean Status Badge -->
-        <div class="absolute top-3 left-3">
-            {% if status == 'available' %}
-                {% if car.available_instance_count > 0 %}
-                    <div class="flex items-center gap-2 bg-emerald-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
-                        <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
-                        <span>{{ car.available_instance_count }} Available</span>
-                    </div>
-                {% else %}
-                    <div class="flex items-center gap-2 bg-gray-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
-                        <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
-                        <span>No Units Available</span>
-                    </div>
-                {% endif %}
-            {% elif status == 'booked' %}
-                {% if car.booked_instance_count > 0 %}
-                    <div class="flex items-center gap-2 bg-blue-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
-                        <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
-                        <span>{{ car.booked_instance_count }} Booked</span>
-                    </div>
-                {% endif %}
-            {% elif status == 'in_use' %}
-                {% if car.in_use_instance_count > 0 %}
-                    <div class="flex items-center gap-2 bg-orange-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
-                        <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
-                        <span>{{ car.in_use_instance_count }} In Use</span>
-                    </div>
-                {% endif %}
-            {% elif status == 'maintenance' %}
-                {% if car.maintenance_instance_count > 0 %}
-                    <div class="flex items-center gap-2 bg-red-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
-                        <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
-                        <span>{{ car.maintenance_instance_count }} In Maintenance</span>
-                    </div>
-                {% endif %}
-            {% endif %}
-        </div>
-        
-        <!-- Instance Count Badge -->
-        <div class="absolute bottom-3 right-3 bg-gray-900/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg text-xs font-bold">
-            <i class="fas fa-warehouse mr-1"></i>{{ car.instance_count }} Total
-        </div>
-    </div>
-    
-    <!-- Card Content -->
-    <div class="p-5 space-y-4">
-        <!-- Car Title -->
+
+  <!-- Car Image Section -->
+  <div class="relative h-48 overflow-hidden rounded-t-2xl">
+    {% if car.image %}
+      <img src="{{ car.image.url }}"
+           alt="{{ car.name }}"
+           class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+           @mouseenter="hover = true"
+           @mouseleave="hover = false">
+    {% else %}
+      <div class="w-full h-full bg-gray-100 flex items-center justify-center">
         <div class="text-center">
-            <h3 class="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors duration-200">
-                {{ car.name }}
-            </h3>
+          <i class="fas fa-image text-4xl text-gray-300 mb-2"></i>
+          <p class="text-xs text-gray-400">No image available</p>
         </div>
-        
-        <!-- Clean Specs Grid -->
-        <div class="grid grid-cols-3 gap-3 text-sm">
-            <!-- Row 1 -->
-            <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
-                <i class="fas fa-gas-pump text-blue-500 mb-1"></i>
-                <span class="text-xs text-gray-600 font-medium">{{ car.get_fuel_type_display }}</span>
-            </div>
-            
-            <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
-                <i class="fas fa-cog text-blue-500 mb-1"></i>
-                <span class="text-xs text-gray-600 font-medium">{{ car.get_transmission_display }}</span>
-            </div>
-            
-            <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
-                <i class="fas fa-users text-blue-500 mb-1"></i>
-                <span class="text-xs text-gray-600 font-medium">{{ car.seats }} Seats</span>
-            </div>
-        </div>
-        
-        <!-- Secondary Info -->
-        <div class="grid grid-cols-3 gap-3 text-sm">
-            <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
-                <i class="fas fa-warehouse text-blue-500 mb-1"></i>
-                <span class="text-xs text-gray-600 font-medium">Total: {{ car.instance_count }}</span>
-            </div>
-            
-            <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
-                <i class="fas fa-tag text-blue-500 mb-1"></i>
-                <span class="text-xs text-gray-600 font-medium">{{ car.get_category_display }}</span>
-            </div>
-            
-            {% if status == 'available' %}
-                <div class="flex flex-col items-center text-center p-2 bg-emerald-50 rounded-lg border border-emerald-200">
-                    <i class="fas fa-check-circle text-emerald-600 mb-1"></i>
-                    <span class="text-xs text-emerald-700 font-bold">{{ car.available_instance_count }} Available</span>
-                </div>
-            {% elif status == 'booked' %}
-                <div class="flex flex-col items-center text-center p-2 bg-blue-50 rounded-lg border border-blue-200">
-                    <i class="fas fa-calendar-check text-blue-600 mb-1"></i>
-                    <span class="text-xs text-blue-700 font-bold">{{ car.booked_instance_count }} Booked</span>
-                </div>
-            {% elif status == 'in_use' %}
-                <div class="flex flex-col items-center text-center p-2 bg-orange-50 rounded-lg border border-orange-200">
-                    <i class="fas fa-car text-orange-600 mb-1"></i>
-                    <span class="text-xs text-orange-700 font-bold">{{ car.in_use_instance_count }} In Use</span>
-                </div>
-            {% elif status == 'maintenance' %}
-                <div class="flex flex-col items-center text-center p-2 bg-red-50 rounded-lg border border-red-200">
-                    <i class="fas fa-wrench text-red-600 mb-1"></i>
-                    <span class="text-xs text-red-700 font-bold">{{ car.maintenance_instance_count }} Maintenance</span>
-                </div>
-            {% endif %}
-        </div>
-        
-        <!-- Action Section: Dropdown + Button -->
-        <div class="pt-3 space-y-3">
-            {% if status == 'available' %}
-                <!-- Available Tab: Can move to Maintenance -->
-                {% with available_instances=car.instances.all|dictsort:"plate_number" %}
-                    {% if car.available_instance_count > 0 %}
-                        <!-- Dropdown for selecting instance -->
-                        <div class="relative">
-                            <label class="block text-xs font-medium text-gray-700 mb-1">Select Vehicle:</label>
-                            <select x-model="selectedInstance" 
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
-                                <option value="">-- Choose Plate Number --</option>
-                                {% for instance in available_instances %}
-                                    {% if instance.status == 'available' %}
-                                        <option value="{{ instance.id }}">{{ instance.plate_number }}</option>
-                                    {% endif %}
-                                {% endfor %}
-                            </select>
-                        </div>
-                        
-                        <!-- Button to change status -->
-                        <button 
-                            :disabled="!selectedInstance"
-                            :class="!selectedInstance ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-md'"
-                            class="w-full btn btn-warning rounded-xl h-11 text-sm font-medium transition-all duration-200 flex items-center justify-center"
-                            hx-post="{% url 'change_instance_status' car.id %}"
-                            hx-vals='js:{"instance_id": document.querySelector(`#car-card-{{ car.id }} select`).value, "new_status": "maintenance"}'
-                            hx-trigger="click"
-                            hx-swap="none">
-                            <i class="fas fa-wrench mr-2"></i> Move to Maintenance
-                        </button>
-                    {% else %}
-                        <div class="text-center py-3 text-sm text-gray-500">
-                            No available instances
-                        </div>
-                    {% endif %}
-                {% endwith %}
-                
-            {% elif status == 'booked' or status == 'in_use' %}
-                <!-- Booked/In Use Tabs: Button is disabled -->
-                <button disabled 
-                        class="w-full btn btn-disabled rounded-xl h-11 text-sm font-medium opacity-50 cursor-not-allowed flex items-center justify-center">
-                    <i class="fas fa-ban mr-2"></i> Cannot Modify
-                </button>
-                {% if status == 'booked' %}
-                    <p class="text-xs text-gray-500 text-center">Instances are currently BOOKED</p>
-                {% else %}
-                    <p class="text-xs text-gray-500 text-center">Instances are currently IN USE</p>
-                {% endif %}
-                
-            {% elif status == 'maintenance' %}
-                <!-- Maintenance Tab: Can move back to Available -->
-                {% with maintenance_instances=car.instances.all|dictsort:"plate_number" %}
-                    {% if car.maintenance_instance_count > 0 %}
-                        <!-- Dropdown for selecting instance -->
-                        <div class="relative">
-                            <label class="block text-xs font-medium text-gray-700 mb-1">Select Vehicle:</label>
-                            <select x-model="selectedInstance" 
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all">
-                                <option value="">-- Choose Plate Number --</option>
-                                {% for instance in maintenance_instances %}
-                                    {% if instance.status == 'maintenance' %}
-                                        <option value="{{ instance.id }}">{{ instance.plate_number }}</option>
-                                    {% endif %}
-                                {% endfor %}
-                            </select>
-                        </div>
-                        
-                        <!-- Button to change status -->
-                        <button 
-                            :disabled="!selectedInstance"
-                            :class="!selectedInstance ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-md'"
-                            class="w-full btn btn-success rounded-xl h-11 text-sm font-medium transition-all duration-200 flex items-center justify-center"
-                            hx-post="{% url 'change_instance_status' car.id %}"
-                            hx-vals='js:{"instance_id": document.querySelector(`#car-card-{{ car.id }} select`).value, "new_status": "available"}'
-                            hx-trigger="click"
-                            hx-swap="none">
-                            <i class="fas fa-check-circle mr-2"></i> Mark as Available
-                        </button>
-                    {% else %}
-                        <div class="text-center py-3 text-sm text-gray-500">
-                            No instances in maintenance
-                        </div>
-                    {% endif %}
-                {% endwith %}
-            {% endif %}
-        </div>
-        
-        <!-- Clean Timestamp -->
-        <div class="pt-2 border-t border-gray-100">
-            <p class="text-xs text-gray-500 text-center">
-                Updated {{ car.updated_at|date:"M d, Y H:i" }}
-            </p>
-        </div>
+      </div>
+    {% endif %}
+
+    <!-- Clean Status Badge -->
+    <div class="absolute top-3 left-3">
+      {% if status == 'available' %}
+        {% if car.available_instance_count > 0 %}
+          <div class="flex items-center gap-2 bg-emerald-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
+            <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+            <span>{{ car.available_instance_count }} Available</span>
+          </div>
+        {% else %}
+          <div class="flex items-center gap-2 bg-gray-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
+            <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+            <span>No Units Available</span>
+          </div>
+        {% endif %}
+      {% elif status == 'booked' %}
+        {% if car.booked_instance_count > 0 %}
+          <div class="flex items-center gap-2 bg-blue-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
+            <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+            <span>{{ car.booked_instance_count }} Booked</span>
+          </div>
+        {% endif %}
+      {% elif status == 'in_use' %}
+        {% if car.in_use_instance_count > 0 %}
+          <div class="flex items-center gap-2 bg-orange-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
+            <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+            <span>{{ car.in_use_instance_count }} In Use</span>
+          </div>
+        {% endif %}
+      {% elif status == 'maintenance' %}
+        {% if car.maintenance_instance_count > 0 %}
+          <div class="flex items-center gap-2 bg-red-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
+            <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+            <span>{{ car.maintenance_instance_count }} In Maintenance</span>
+          </div>
+        {% endif %}
+      {% endif %}
     </div>
+
+    <!-- Instance Count Badge -->
+    <div class="absolute bottom-3 right-3 bg-gray-900/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg text-xs font-bold">
+      <i class="fas fa-warehouse mr-1"></i>{{ car.instance_count }} Total
+    </div>
+  </div>
+
+  <!-- Card Content -->
+  <div class="p-5 space-y-4">
+    <!-- Car Title -->
+    <div class="text-center">
+      <h3 class="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors duration-200">
+        {{ car.name }}
+      </h3>
+    </div>
+
+    <!-- Clean Specs Grid -->
+    <div class="grid grid-cols-3 gap-3 text-sm">
+      <!-- Row 1 -->
+      <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
+        <i class="fas fa-gas-pump text-blue-500 mb-1"></i>
+        <span class="text-xs text-gray-600 font-medium">{{ car.get_fuel_type_display }}</span>
+      </div>
+
+      <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
+        <i class="fas fa-cog text-blue-500 mb-1"></i>
+        <span class="text-xs text-gray-600 font-medium">{{ car.get_transmission_display }}</span>
+      </div>
+
+      <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
+        <i class="fas fa-users text-blue-500 mb-1"></i>
+        <span class="text-xs text-gray-600 font-medium">{{ car.seats }} Seats</span>
+      </div>
+    </div>
+
+    <!-- Secondary Info -->
+    <div class="grid grid-cols-3 gap-3 text-sm">
+      <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
+        <i class="fas fa-warehouse text-blue-500 mb-1"></i>
+        <span class="text-xs text-gray-600 font-medium">Total: {{ car.instance_count }}</span>
+      </div>
+
+      <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
+        <i class="fas fa-tag text-blue-500 mb-1"></i>
+        <span class="text-xs text-gray-600 font-medium">{{ car.get_category_display }}</span>
+      </div>
+
+      {% if status == 'available' %}
+        <div class="flex flex-col items-center text-center p-2 bg-emerald-50 rounded-lg border border-emerald-200">
+          <i class="fas fa-check-circle text-emerald-600 mb-1"></i>
+          <span class="text-xs text-emerald-700 font-bold">{{ car.available_instance_count }} Available</span>
+        </div>
+      {% elif status == 'booked' %}
+        <div class="flex flex-col items-center text-center p-2 bg-blue-50 rounded-lg border border-blue-200">
+          <i class="fas fa-calendar-check text-blue-600 mb-1"></i>
+          <span class="text-xs text-blue-700 font-bold">{{ car.booked_instance_count }} Booked</span>
+        </div>
+      {% elif status == 'in_use' %}
+        <div class="flex flex-col items-center text-center p-2 bg-orange-50 rounded-lg border border-orange-200">
+          <i class="fas fa-car text-orange-600 mb-1"></i>
+          <span class="text-xs text-orange-700 font-bold">{{ car.in_use_instance_count }} In Use</span>
+        </div>
+      {% elif status == 'maintenance' %}
+        <div class="flex flex-col items-center text-center p-2 bg-red-50 rounded-lg border border-red-200">
+          <i class="fas fa-wrench text-red-600 mb-1"></i>
+          <span class="text-xs text-red-700 font-bold">{{ car.maintenance_instance_count }} Maintenance</span>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Action Section: Dropdown + Button -->
+    <div class="pt-3 space-y-3">
+      {% if status == 'available' %}
+        <!-- Available Tab: Can move to Maintenance -->
+        {% with available_instances=car.instances.all|dictsort:"plate_number" %}
+          {% if car.available_instance_count > 0 %}
+            <!-- Dropdown for selecting instance -->
+            <div class="relative">
+              <label class="block text-xs font-medium text-gray-700 mb-1">Select Vehicle:</label>
+              <select x-model="selectedInstance"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
+                <option value="">-- Choose Plate Number --</option>
+                {% for instance in available_instances %}
+                  {% if instance.status == 'available' %}
+                    <option value="{{ instance.id }}">{{ instance.plate_number }}</option>
+                  {% endif %}
+                {% endfor %}
+              </select>
+            </div>
+
+            <!-- Button to change status -->
+            <button :disabled="!selectedInstance"
+                    :class="!selectedInstance ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-md'"
+                    class="w-full btn btn-warning rounded-xl h-11 text-sm font-medium transition-all duration-200 flex items-center justify-center"
+                    hx-post="{% url 'change_instance_status' car.id %}"
+                    hx-vals='js:{"instance_id": document.querySelector(`#car-card-{{ car.id }} select`).value, "new_status": "maintenance"}'
+                    hx-trigger="click"
+                    hx-swap="none">
+              <i class="fas fa-wrench mr-2"></i> Move to Maintenance
+            </button>
+          {% else %}
+            <div class="text-center py-3 text-sm text-gray-500">No available instances</div>
+          {% endif %}
+        {% endwith %}
+
+      {% elif status == 'booked' or status == 'in_use' %}
+        <!-- Booked/In Use Tabs: Button is disabled -->
+        <button disabled
+                class="w-full btn btn-disabled rounded-xl h-11 text-sm font-medium opacity-50 cursor-not-allowed flex items-center justify-center">
+          <i class="fas fa-ban mr-2"></i> Cannot Modify
+        </button>
+        {% if status == 'booked' %}
+          <p class="text-xs text-gray-500 text-center">Instances are currently BOOKED</p>
+        {% else %}
+          <p class="text-xs text-gray-500 text-center">Instances are currently IN USE</p>
+        {% endif %}
+
+      {% elif status == 'maintenance' %}
+        <!-- Maintenance Tab: Can move back to Available -->
+        {% with maintenance_instances=car.instances.all|dictsort:"plate_number" %}
+          {% if car.maintenance_instance_count > 0 %}
+            <!-- Dropdown for selecting instance -->
+            <div class="relative">
+              <label class="block text-xs font-medium text-gray-700 mb-1">Select Vehicle:</label>
+              <select x-model="selectedInstance"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all">
+                <option value="">-- Choose Plate Number --</option>
+                {% for instance in maintenance_instances %}
+                  {% if instance.status == 'maintenance' %}
+                    <option value="{{ instance.id }}">{{ instance.plate_number }}</option>
+                  {% endif %}
+                {% endfor %}
+              </select>
+            </div>
+
+            <!-- Button to change status -->
+            <button :disabled="!selectedInstance"
+                    :class="!selectedInstance ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-md'"
+                    class="w-full btn btn-success rounded-xl h-11 text-sm font-medium transition-all duration-200 flex items-center justify-center"
+                    hx-post="{% url 'change_instance_status' car.id %}"
+                    hx-vals='js:{"instance_id": document.querySelector(`#car-card-{{ car.id }} select`).value, "new_status": "available"}'
+                    hx-trigger="click"
+                    hx-swap="none">
+              <i class="fas fa-check-circle mr-2"></i> Mark as Available
+            </button>
+          {% else %}
+            <div class="text-center py-3 text-sm text-gray-500">No instances in maintenance</div>
+          {% endif %}
+        {% endwith %}
+      {% endif %}
+    </div>
+
+    <!-- Clean Timestamp -->
+    <div class="pt-2 border-t border-gray-100">
+      <p class="text-xs text-gray-500 text-center">Updated {{ car.updated_at|date:"M d, Y H:i" }}</p>
+    </div>
+  </div>
 </div>

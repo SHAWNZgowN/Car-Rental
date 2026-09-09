@@ -59,7 +59,9 @@ class InstanceAssignmentTests(TestCase):
         self.assertIn(instance, [self.instance1, self.instance2])
 
     def test_find_available_instance_none_available(self):
-        CarInstance.objects.filter(car=self.car).update(status=CarInstance.Status.BOOKED)
+        CarInstance.objects.filter(car=self.car).update(
+            status=CarInstance.Status.BOOKED
+        )
 
         instance = find_available_instance(self.car)
 

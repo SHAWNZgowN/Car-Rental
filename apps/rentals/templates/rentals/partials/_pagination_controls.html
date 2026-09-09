@@ -2,52 +2,50 @@
 {# Receives page_obj and filter_params (request.GET) #}
 
 {% if page_obj.has_other_pages %}
-<div class="flex justify-center mt-10 mb-6">
+  <div class="flex justify-center mt-10 mb-6">
     <div class="join">
-        {# --- Previous Page Link --- #}
-        {% if page_obj.has_previous %}
-            <a href="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ page_obj.previous_page_number }}"
-               hx-get="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ page_obj.previous_page_number }}"
-               hx-target="#car-listings"
-               hx-indicator="#loading-indicator"
-               class="join-item btn btn-primary btn-sm">
-                <i class="fas fa-angle-left"></i> 
-            </a>
-        {% else %}
-            <button class="join-item btn btn-sm btn-disabled">
-                <i class="fas fa-angle-left"></i> 
-            </button>
-        {% endif %}
+      {# --- Previous Page Link --- #}
+      {% if page_obj.has_previous %}
+        <a href="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ page_obj.previous_page_number }}"
+           hx-get="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ page_obj.previous_page_number }}"
+           hx-target="#car-listings"
+           hx-indicator="#loading-indicator"
+           class="join-item btn btn-primary btn-sm">
+          <i class="fas fa-angle-left"></i>
+        </a>
+      {% else %}
+        <button class="join-item btn btn-sm btn-disabled">
+          <i class="fas fa-angle-left"></i>
+        </button>
+      {% endif %}
 
-        {# --- Page Number Links (example - adjust for more complex logic if needed) --- #}
-         {% for i in page_obj.paginator.page_range %}
-            {% if page_obj.number == i %}
-                <button class="join-item btn btn-sm btn-active">{{ i }}</button>
-            {% else %}
-                 <a href="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ i }}"
-                   hx-get="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ i }}"
-                   hx-target="#car-listings"
-                   hx-indicator="#loading-indicator"
-                   class="join-item btn btn-sm">
-                    {{ i }}
-                </a>
-            {% endif %}
-         {% endfor %}
-
-        {# --- Next Page Link --- #}
-        {% if page_obj.has_next %}
-             <a href="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ page_obj.next_page_number }}"
-               hx-get="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ page_obj.next_page_number }}"
-               hx-target="#car-listings"
-               hx-indicator="#loading-indicator"
-               class="join-item btn btn-primary btn-sm">
-                 <i class="fas fa-angle-right"></i>
-            </a>
+      {# --- Page Number Links (example - adjust for more complex logic if needed) --- #}
+      {% for i in page_obj.paginator.page_range %}
+        {% if page_obj.number == i %}
+          <button class="join-item btn btn-sm btn-active">{{ i }}</button>
         {% else %}
-             <button class="join-item btn btn-sm btn-disabled">
-                 <i class="fas fa-angle-right"></i>
-            </button>
+          <a href="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ i }}"
+             hx-get="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ i }}"
+             hx-target="#car-listings"
+             hx-indicator="#loading-indicator"
+             class="join-item btn btn-sm">{{ i }}</a>
         {% endif %}
+      {% endfor %}
+
+      {# --- Next Page Link --- #}
+      {% if page_obj.has_next %}
+        <a href="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ page_obj.next_page_number }}"
+           hx-get="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ page_obj.next_page_number }}"
+           hx-target="#car-listings"
+           hx-indicator="#loading-indicator"
+           class="join-item btn btn-primary btn-sm">
+          <i class="fas fa-angle-right"></i>
+        </a>
+      {% else %}
+        <button class="join-item btn btn-sm btn-disabled">
+          <i class="fas fa-angle-right"></i>
+        </button>
+      {% endif %}
     </div>
-</div>
+  </div>
 {% endif %}

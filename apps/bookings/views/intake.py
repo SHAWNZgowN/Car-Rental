@@ -1,13 +1,12 @@
 import logging
 
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from config.utils.messages import add_message
 from apps.rentals.models import Car
 from apps.users.models import Profile
+from config.utils.messages import add_message
 
 from ..forms.intake import (
     BookingDetailsForm,
@@ -16,7 +15,6 @@ from ..forms.intake import (
 )
 from ..services.booking_intake import (
     BookingIntakeError,
-    build_occupied_dates_payload,
     build_step_one_context,
     build_step_one_state,
     build_step_two_context,
@@ -31,7 +29,6 @@ from ..services.booking_intake import (
     store_personal_info_session,
     store_verified_personal_info_session,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +45,9 @@ def booking(request):
         return redirect("home")
 
     car = get_object_or_404(Car, id=car_id)
-    return render(request, "bookings/bookings.html", build_step_one_context(request, car))
+    return render(
+        request, "bookings/bookings.html", build_step_one_context(request, car)
+    )
 
 
 @login_required
@@ -173,7 +172,7 @@ def submit_booking(request, car_id):
         return redirect("booking_list")
 
     try:
-        booking = create_booking_from_submission(request, car, submission)
+        create_booking_from_submission(request, car, submission)
     except BookingIntakeError as exc:
         logger.error("Booking intake submission failed: %s", exc.message, exc_info=True)
         add_message(request, exc.message, level=exc.level)
@@ -186,26 +185,4 @@ def submit_booking(request, car_id):
         level="success",
     )
 
-    if booking.payment_method == booking.PaymentMethod.ONLINE_PAYMENT:
-        return redirect("booking_list")
     return redirect("booking_list")
-
-
-def get_occupied_dates(request, car_id):
-    try:
-        car = Car.objects.get(pk=car_id)
-    except Car.DoesNotExist:
-        return JsonResponse({"success": False, "error": "Car not found"}, status=404)
-
-    try:
-        return JsonResponse(build_occupied_dates_payload(request, car))
-    except Exception:
-        logger.exception("Error fetching occupied dates for car %s", car_id)
-        return JsonResponse(
-            {
-                "success": False,
-                "error": "Failed to fetch occupied dates",
-                "blocked_dates": [],
-            },
-            status=500,
-        )

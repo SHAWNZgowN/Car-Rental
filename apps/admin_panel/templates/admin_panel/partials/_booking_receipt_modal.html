@@ -1,384 +1,431 @@
 {% load humanize %}
+
 <!-- Admin Receipt Modal - Single column optimized layout -->
 <div class="modal-content bg-white rounded-xl shadow-sm max-w-3xl mx-auto overflow-hidden">
-    
-    <!-- Header -->
-    <div class="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 p-6 relative overflow-hidden">
-        <div class="relative z-10">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
-                        <i class="fas fa-receipt text-2xl text-white"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-2xl font-bold text-white">Payment Receipt</h2>
-                        <p class="text-indigo-100 text-sm mt-1">Booking #{{ booking.id }} - {{ booking.car.name }}</p>
-                    </div>
-                </div>
-                <button type="button" 
-                        onclick="booking_modal.close()"
-                        class="btn btn-circle btn-ghost text-white hover:bg-white/20 transition-all">
-                    <i class="fas fa-times text-xl"></i>
-                </button>
-            </div>
+
+  <!-- Header -->
+  <div class="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 p-6 relative overflow-hidden">
+    <div class="relative z-10">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+            <i class="fas fa-receipt text-2xl text-white"></i>
+          </div>
+          <div>
+            <h2 class="text-2xl font-bold text-white">Payment Receipt</h2>
+            <p class="text-indigo-100 text-sm mt-1">Booking #{{ booking.id }} - {{ booking.car.name }}</p>
+          </div>
         </div>
+        <button type="button"
+                onclick="booking_modal.close()"
+                class="btn btn-circle btn-ghost text-white hover:bg-white/20 transition-all">
+          <i class="fas fa-times text-xl"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content - Single Column Layout -->
+  <div class="p-6 bg-gradient-to-b from-gray-50 to-white max-h-[70vh] overflow-y-auto">
+
+    <!-- Receipt Details Card -->
+    <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200 mb-4">
+      <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4 flex items-center">
+        <i class="fas fa-file-invoice text-blue-600 mr-2"></i> Receipt Information
+      </h3>
+      <div class="grid grid-cols-2 gap-4 text-sm">
+        <div>
+          <p class="text-gray-500 text-xs mb-1">Receipt Number</p>
+          <p class="font-mono font-semibold text-gray-800">{{ payment.receipt_number }}</p>
+        </div>
+        <div>
+          <p class="text-gray-500 text-xs mb-1">Status</p>
+          <span class="badge badge-success badge-sm">{{ payment.status|title }}</span>
+        </div>
+        <div>
+          <p class="text-gray-500 text-xs mb-1">Payment Date</p>
+          <p class="font-medium text-gray-800">{{ payment.updated_at|date:"M j, Y" }}</p>
+          <p class="text-xs text-gray-500">{{ payment.updated_at|time:"g:i A" }}</p>
+        </div>
+        <div>
+          <p class="text-gray-500 text-xs mb-1">Payment Method</p>
+          {% include "bookings/partials/_payment_method_badge.html" with payment_method=booking.payment_method %}
+        </div>
+      </div>
     </div>
 
-    <!-- Main Content - Single Column Layout -->
-    <div class="p-6 bg-gradient-to-b from-gray-50 to-white max-h-[70vh] overflow-y-auto">
-        
-        <!-- Receipt Details Card -->
-        <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200 mb-4">
-            <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4 flex items-center">
-                <i class="fas fa-file-invoice text-blue-600 mr-2"></i> Receipt Information
-            </h3>
-            <div class="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                    <p class="text-gray-500 text-xs mb-1">Receipt Number</p>
-                    <p class="font-mono font-semibold text-gray-800">{{ payment.receipt_number }}</p>
-                </div>
-                <div>
-                    <p class="text-gray-500 text-xs mb-1">Status</p>
-                    <span class="badge badge-success badge-sm">{{ payment.status|title }}</span>
-                </div>
-                <div>
-                    <p class="text-gray-500 text-xs mb-1">Payment Date</p>
-                    <p class="font-medium text-gray-800">{{ payment.updated_at|date:"M j, Y" }}</p>
-                    <p class="text-xs text-gray-500">{{ payment.updated_at|time:"g:i A" }}</p>
-                </div>
-                <div>
-                    <p class="text-gray-500 text-xs mb-1">Payment Method</p>
-                    {% include "bookings/partials/_payment_method_badge.html" with payment_method=booking.payment_method %}
-                </div>
+    <!-- Customer Info Card -->
+    <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200 mb-4">
+      <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4 flex items-center">
+        <i class="fas fa-user text-blue-600 mr-2"></i> Customer Information
+      </h3>
+      <div class="space-y-3 text-sm">
+        <div class="flex justify-between items-center">
+          <span class="text-gray-500">Name:</span>
+          <span class="font-semibold text-gray-800">
+            {% if booking.user %}
+              {{ booking.user.get_full_name }}
+            {% else %}
+              {{ booking.guest_name }} <span class="badge badge-sm badge-ghost ml-2">Guest</span>
+            {% endif %}
+          </span>
+        </div>
+        {% if booking.user %}
+          <div class="flex justify-between items-center">
+            <span class="text-gray-500">Email:</span>
+            <span class="font-medium text-gray-800">{{ booking.user.email }}</span>
+          </div>
+          {% if booking.user.profile.phone %}
+            <div class="flex justify-between items-center">
+              <span class="text-gray-500">Phone:</span>
+              <span class="font-medium text-gray-800">{{ booking.user.profile.phone }}</span>
             </div>
+          {% endif %}
+        {% else %}
+          <div class="flex justify-between items-center">
+            <span class="text-gray-500">Contact:</span>
+            <span class="font-medium text-gray-800">{{ booking.guest_contact }}</span>
+          </div>
+          {% if booking.guest_license_number %}
+            <div class="flex justify-between items-center">
+              <span class="text-gray-500">License:</span>
+              <span class="font-mono text-gray-800">{{ booking.guest_license_number }}</span>
+            </div>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Booking Details Card -->
+    <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200 mb-4">
+      <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4 flex items-center">
+        <i class="fas fa-car-side text-blue-600 mr-2"></i> Booking Details
+      </h3>
+      <div class="space-y-3 text-sm">
+        <div class="flex justify-between items-center pb-3 border-b">
+          <span class="text-gray-500">Vehicle:</span>
+          <span class="font-semibold text-gray-800 text-right">{{ booking.car.name }}</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-gray-500">Category:</span>
+          <span class="font-medium text-gray-800">{{ booking.car.get_category_display }}</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-gray-500">Duration:</span>
+          <span class="font-medium text-gray-800">{{ booking.number_of_days }} Day{{ booking.number_of_days|pluralize }}</span>
+        </div>
+        <div class="flex justify-between items-start pt-2 border-t">
+          <span class="text-gray-500">Pickup:</span>
+          <div class="text-right">
+            <p class="font-medium text-gray-800">{{ booking.pickup_date|date:"M j, Y" }}</p>
+            <p class="text-xs text-gray-500">{{ booking.pickup_time|time:"g:i A" }}</p>
+          </div>
+        </div>
+        <div class="flex justify-between items-start">
+          <span class="text-gray-500">Return:</span>
+          <div class="text-right">
+            <p class="font-medium text-gray-800">{{ booking.return_date|date:"M j, Y" }}</p>
+          </div>
+        </div>
+        <div class="flex justify-between items-start pt-2 border-t">
+          <span class="text-gray-500">Pickup Location:</span>
+          <span class="font-medium text-gray-800 text-right">{{ booking.pickup_location.name }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Extensions Section -->
+    {% if booking.extensions.exists %}
+      <div class="bg-white border border-gray-200 p-5 rounded-lg mb-4 shadow-sm">
+        <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-4 flex items-center">
+          <i class="fas fa-calendar-plus text-gray-500 mr-2"></i> Booking Extensions
+        </h3>
+        <div class="space-y-3">
+          {% for extension in booking.extensions.all %}
+            {% if extension.status == 'paid' %}
+              <div class="flex justify-between items-start bg-gray-50 p-4 rounded-lg border border-gray-100">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-2">
+                    <span class="badge badge-ghost badge-xs">Extension #{{ forloop.counter }}</span>
+                    <span class="text-xs text-gray-500 font-mono">{{ extension.receipt_number|truncatechars:15 }}</span>
+                  </div>
+                  <p class="text-sm font-medium text-gray-800 mb-1">
+                    {{ extension.previous_return_date|date:"M j" }} → {{ extension.new_return_date|date:"M j, Y" }}
+                  </p>
+                  <p class="text-xs text-green-600">+{{ extension.number_of_days }} day{{ extension.number_of_days|pluralize }} added</p>
+                </div>
+                <div class="text-right">
+                  <p class="font-bold text-gray-800 text-lg">₱{{ extension.total|floatformat:2|intcomma }}</p>
+                  <p class="text-xs text-gray-500 mt-1">{{ extension.created_at|date:"M j, Y" }}</p>
+                </div>
+              </div>
+            {% endif %}
+          {% endfor %}
+
+          <div class="flex justify-between items-center pt-3 border-t-2 border-gray-300 mt-3">
+            <span class="font-semibold text-gray-800">Total Extensions</span>
+            <span class="font-bold text-lg text-gray-800">₱{{ total_extension_cost|floatformat:2|intcomma }}</span>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Cost Breakdown Card -->
+    <div class="bg-gradient-to-br from-blue-50 to-indigo-50 p-5 rounded-lg shadow-md border-2 border-blue-300 mb-4">
+      <h3 class="text-sm font-semibold text-blue-700 uppercase tracking-wider mb-4 flex items-center">
+        <i class="fas fa-calculator text-blue-600 mr-2"></i> Total Booking Breakdown
+      </h3>
+      <div class="space-y-3 text-sm">
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-gray-700 font-medium">Base Rental Fee</p>
+            <p class="text-xs text-gray-500">
+              ₱{{ booking.daily_rate|floatformat:2|intcomma }} × {{ booking.number_of_days }} day{{ booking.number_of_days|pluralize }}
+            </p>
+          </div>
+          <span class="font-semibold text-gray-800">₱{{ booking.total_price|floatformat:2|intcomma }}</span>
         </div>
 
-        <!-- Customer Info Card -->
-        <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200 mb-4">
-            <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4 flex items-center">
-                <i class="fas fa-user text-blue-600 mr-2"></i> Customer Information
-            </h3>
-            <div class="space-y-3 text-sm">
-                <div class="flex justify-between items-center">
-                    <span class="text-gray-500">Name:</span>
-                    <span class="font-semibold text-gray-800">
-                        {% if booking.user %}
-                            {{ booking.user.get_full_name }}
-                        {% else %}
-                            {{ booking.guest_name }} <span class="badge badge-sm badge-ghost ml-2">Guest</span>
-                        {% endif %}
-                    </span>
+        {% if booking.with_driver and booking.driver_fee > 0 %}
+          <div class="flex justify-between items-center pt-2 border-t">
+            <div>
+              <p class="text-gray-700 font-medium">Driver Service</p>
+              {% if weekday_days > 0 or weekend_days > 0 %}
+                <div class="text-xs text-gray-500 mt-1 space-y-0.5">
+                  {% if weekday_days > 0 %}
+                    <p>Weekday: ₱{{ driver_weekday_rate|floatformat:2|intcomma }} × {{ weekday_days }} day{{ weekday_days|pluralize }}</p>
+                  {% endif %}
+                  {% if weekend_days > 0 %}
+                    <p>Weekend: ₱{{ driver_weekend_rate|floatformat:2|intcomma }} × {{ weekend_days }} day{{ weekend_days|pluralize }}</p>
+                  {% endif %}
                 </div>
-                {% if booking.user %}
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-500">Email:</span>
-                        <span class="font-medium text-gray-800">{{ booking.user.email }}</span>
-                    </div>
-                    {% if booking.user.profile.phone %}
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-500">Phone:</span>
-                        <span class="font-medium text-gray-800">{{ booking.user.profile.phone }}</span>
-                    </div>
-                    {% endif %}
-                {% else %}
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-500">Contact:</span>
-                        <span class="font-medium text-gray-800">{{ booking.guest_contact }}</span>
-                    </div>
-                    {% if booking.guest_license_number %}
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-500">License:</span>
-                        <span class="font-mono text-gray-800">{{ booking.guest_license_number }}</span>
-                    </div>
-                    {% endif %}
-                {% endif %}
+              {% endif %}
             </div>
-        </div>
-
-        <!-- Booking Details Card -->
-        <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200 mb-4">
-            <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4 flex items-center">
-                <i class="fas fa-car-side text-blue-600 mr-2"></i> Booking Details
-            </h3>
-            <div class="space-y-3 text-sm">
-                <div class="flex justify-between items-center pb-3 border-b">
-                    <span class="text-gray-500">Vehicle:</span>
-                    <span class="font-semibold text-gray-800 text-right">{{ booking.car.name }}</span>
-                </div>
-                <div class="flex justify-between items-center">
-                    <span class="text-gray-500">Category:</span>
-                    <span class="font-medium text-gray-800">{{ booking.car.get_category_display }}</span>
-                </div>
-                <div class="flex justify-between items-center">
-                    <span class="text-gray-500">Duration:</span>
-                    <span class="font-medium text-gray-800">{{ booking.number_of_days }} Day{{ booking.number_of_days|pluralize }}</span>
-                </div>
-                <div class="flex justify-between items-start pt-2 border-t">
-                    <span class="text-gray-500">Pickup:</span>
-                    <div class="text-right">
-                        <p class="font-medium text-gray-800">{{ booking.pickup_date|date:"M j, Y" }}</p>
-                        <p class="text-xs text-gray-500">{{ booking.pickup_time|time:"g:i A" }}</p>
-                    </div>
-                </div>
-                <div class="flex justify-between items-start">
-                    <span class="text-gray-500">Return:</span>
-                    <div class="text-right">
-                        <p class="font-medium text-gray-800">{{ booking.return_date|date:"M j, Y" }}</p>
-                    </div>
-                </div>
-                <div class="flex justify-between items-start pt-2 border-t">
-                    <span class="text-gray-500">Pickup Location:</span>
-                    <span class="font-medium text-gray-800 text-right">{{ booking.pickup_location.name }}</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Extensions Section -->
-        {% if booking.extensions.exists %}
-        <div class="bg-white border border-gray-200 p-5 rounded-lg mb-4 shadow-sm">
-            <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-4 flex items-center">
-                <i class="fas fa-calendar-plus text-gray-500 mr-2"></i> Booking Extensions
-            </h3>
-            <div class="space-y-3">
-                {% for extension in booking.extensions.all %}
-                    {% if extension.status == 'paid' %}
-                    <div class="flex justify-between items-start bg-gray-50 p-4 rounded-lg border border-gray-100">
-                        <div class="flex-1">
-                            <div class="flex items-center gap-2 mb-2">
-                                <span class="badge badge-ghost badge-xs">Extension #{{ forloop.counter }}</span>
-                                <span class="text-xs text-gray-500 font-mono">{{ extension.receipt_number|truncatechars:15 }}</span>
-                            </div>
-                            <p class="text-sm font-medium text-gray-800 mb-1">
-                                {{ extension.previous_return_date|date:"M j" }} → {{ extension.new_return_date|date:"M j, Y" }}
-                            </p>
-                            <p class="text-xs text-green-600">+{{ extension.number_of_days }} day{{ extension.number_of_days|pluralize }} added</p>
-                        </div>
-                        <div class="text-right">
-                            <p class="font-bold text-gray-800 text-lg">₱{{ extension.total|floatformat:2|intcomma }}</p>
-                            <p class="text-xs text-gray-500 mt-1">{{ extension.created_at|date:"M j, Y" }}</p>
-                        </div>
-                    </div>
-                    {% endif %}
-                {% endfor %}
-                
-                <div class="flex justify-between items-center pt-3 border-t-2 border-gray-300 mt-3">
-                    <span class="font-semibold text-gray-800">Total Extensions</span>
-                    <span class="font-bold text-lg text-gray-800">₱{{ total_extension_cost|floatformat:2|intcomma }}</span>
-                </div>
-            </div>
-        </div>
+            <span class="font-semibold text-gray-800">₱{{ booking.driver_fee|floatformat:2|intcomma }}</span>
+          </div>
         {% endif %}
 
-        <!-- Cost Breakdown Card -->
-        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 p-5 rounded-lg shadow-md border-2 border-blue-300 mb-4">
-            <h3 class="text-sm font-semibold text-blue-700 uppercase tracking-wider mb-4 flex items-center">
-                <i class="fas fa-calculator text-blue-600 mr-2"></i> Total Booking Breakdown
-            </h3>
-            <div class="space-y-3 text-sm">
-                <div class="flex justify-between items-center">
-                    <div>
-                        <p class="text-gray-700 font-medium">Base Rental Fee</p>
-                        <p class="text-xs text-gray-500">₱{{ booking.daily_rate|floatformat:2|intcomma }} × {{ booking.number_of_days }} day{{ booking.number_of_days|pluralize }}</p>
-                    </div>
-                    <span class="font-semibold text-gray-800">₱{{ booking.total_price|floatformat:2|intcomma }}</span>
-                </div>
-
-                {% if booking.with_driver and booking.driver_fee > 0 %}
-                <div class="flex justify-between items-center pt-2 border-t">
-                    <div>
-                        <p class="text-gray-700 font-medium">Driver Service</p>
-                        {% if weekday_days > 0 or weekend_days > 0 %}
-                        <div class="text-xs text-gray-500 mt-1 space-y-0.5">
-                            {% if weekday_days > 0 %}
-                            <p>Weekday: ₱{{ driver_weekday_rate|floatformat:2|intcomma }} × {{ weekday_days }} day{{ weekday_days|pluralize }}</p>
-                            {% endif %}
-                            {% if weekend_days > 0 %}
-                            <p>Weekend: ₱{{ driver_weekend_rate|floatformat:2|intcomma }} × {{ weekend_days }} day{{ weekend_days|pluralize }}</p>
-                            {% endif %}
-                        </div>
-                        {% endif %}
-                    </div>
-                    <span class="font-semibold text-gray-800">₱{{ booking.driver_fee|floatformat:2|intcomma }}</span>
-                </div>
-                {% endif %}
-                
-                {% if booking.convenience_fee > 0 %}
-                <div class="flex justify-between items-center pt-2 border-t">
-                    <p class="text-gray-700 font-medium">Convenience Fee</p>
-                    <span class="font-semibold text-gray-800">₱{{ booking.convenience_fee|floatformat:2|intcomma }}</span>
-                </div>
-                {% endif %}
-
-                <div class="flex justify-between items-center pt-3 border-t-2 border-blue-300">
-                    <span class="font-bold text-blue-900 text-base">Booking Total</span>
-                    <span class="font-bold text-xl text-blue-600">₱{{ booking.grand_total|floatformat:2|intcomma }}</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Penalties Section -->
-        {% if booking.penalties.exists %}
-        <div class="bg-gradient-to-br from-red-50 to-orange-50 border border-red-200 p-5 rounded-lg mb-4">
-            <h3 class="text-sm font-semibold text-red-700 uppercase tracking-wider mb-4 flex items-center">
-                <i class="fas fa-exclamation-triangle text-red-600 mr-2"></i> Penalties
-            </h3>
-            <div class="space-y-2">
-                {% for penalty in booking.penalties.all %}
-                <div class="flex justify-between items-center bg-white p-3 rounded-lg shadow-sm border border-red-100">
-                    <div class="flex-1">
-                        <p class="text-sm font-medium text-gray-800">{{ penalty.name }}</p>
-                        {% if penalty.description %}
-                        <p class="text-xs text-gray-500 mt-1">{{ penalty.description }}</p>
-                        {% endif %}
-                    </div>
-                    <span class="font-semibold text-red-600 ml-3">₱{{ penalty.amount|floatformat:2|intcomma }}</span>
-                </div>
-                {% endfor %}
-                
-                <div class="flex justify-between items-center pt-3 border-t-2 border-red-300 mt-3">
-                    <span class="font-semibold text-red-900">Total Penalties</span>
-                    <span class="font-bold text-lg text-red-700">₱{{ booking.penalty_amount|floatformat:2|intcomma }}</span>
-                </div>
-            </div>
-        </div>
+        {% if booking.convenience_fee > 0 %}
+          <div class="flex justify-between items-center pt-2 border-t">
+            <p class="text-gray-700 font-medium">Convenience Fee</p>
+            <span class="font-semibold text-gray-800">₱{{ booking.convenience_fee|floatformat:2|intcomma }}</span>
+          </div>
         {% endif %}
 
-        <!-- Payment Summary (Grand Total) -->
-        <div class="bg-gradient-to-br from-emerald-50 to-green-50 border-2 border-emerald-300 p-5 rounded-lg mb-4 shadow-md">
-            <h3 class="text-sm font-semibold text-emerald-800 uppercase tracking-wider mb-4 flex items-center">
-                <i class="fas fa-file-invoice-dollar text-emerald-600 mr-2"></i> Payment Summary
-            </h3>
-            <div class="space-y-3">
-                <!-- Booking Total -->
-                <div class="flex justify-between items-center bg-white p-3 rounded-lg shadow-sm">
-                    <div class="flex items-center">
-                        <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-car text-blue-600 text-sm"></i>
-                        </div>
-                        <span class="text-sm font-medium text-gray-700">Booking Total</span>
-                    </div>
-                    <span class="font-semibold text-gray-800">₱{{ booking.grand_total|floatformat:2|intcomma }}</span>
-                </div>
+        <div class="flex justify-between items-center pt-3 border-t-2 border-blue-300">
+          <span class="font-bold text-blue-900 text-base">Booking Total</span>
+          <span class="font-bold text-xl text-blue-600">₱{{ booking.grand_total|floatformat:2|intcomma }}</span>
+        </div>
+      </div>
+    </div>
 
-                <!-- Penalties -->
-                <div class="flex justify-between items-center bg-white p-3 rounded-lg shadow-sm">
-                    <div class="flex items-center">
-                        <div class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-exclamation-triangle text-red-600 text-sm"></i>
-                        </div>
-                        <span class="text-sm font-medium text-gray-700">Total Penalties</span>
-                    </div>
-                    <span class="font-semibold text-gray-800">₱{{ booking.penalty_amount|floatformat:2|intcomma|default:"0.00" }}</span>
-                </div>
-
-                <!-- Grand Total -->
-                <div class="flex justify-between items-center pt-4 mt-2 border-t-2 border-emerald-400">
-                    <div class="flex items-center">
-                        <div class="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center mr-3 shadow-md">
-                            <i class="fas fa-coins text-white"></i>
-                        </div>
-                        <span class="font-bold text-lg text-gray-900">Grand Total</span>
-                    </div>
-                    {% with grand_total=booking.grand_total|add:booking.penalty_amount %}
-                    <span class="font-bold text-2xl text-emerald-600">₱{{ grand_total|floatformat:2|intcomma }}</span>
-                    {% endwith %}
-                </div>
+    <!-- Penalties Section -->
+    {% if booking.penalties.exists %}
+      <div class="bg-gradient-to-br from-red-50 to-orange-50 border border-red-200 p-5 rounded-lg mb-4">
+        <h3 class="text-sm font-semibold text-red-700 uppercase tracking-wider mb-4 flex items-center">
+          <i class="fas fa-exclamation-triangle text-red-600 mr-2"></i> Penalties
+        </h3>
+        <div class="space-y-2">
+          {% for penalty in booking.penalties.all %}
+            <div class="flex justify-between items-center bg-white p-3 rounded-lg shadow-sm border border-red-100">
+              <div class="flex-1">
+                <p class="text-sm font-medium text-gray-800">{{ penalty.name }}</p>
+                {% if penalty.description %}<p class="text-xs text-gray-500 mt-1">{{ penalty.description }}</p>{% endif %}
+              </div>
+              <span class="font-semibold text-red-600 ml-3">₱{{ penalty.amount|floatformat:2|intcomma }}</span>
             </div>
+          {% endfor %}
+
+          <div class="flex justify-between items-center pt-3 border-t-2 border-red-300 mt-3">
+            <span class="font-semibold text-red-900">Total Penalties</span>
+            <span class="font-bold text-lg text-red-700">₱{{ booking.penalty_amount|floatformat:2|intcomma }}</span>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Payment Summary (Grand Total) -->
+    <div class="bg-gradient-to-br from-emerald-50 to-green-50 border-2 border-emerald-300 p-5 rounded-lg mb-4 shadow-md">
+      <h3 class="text-sm font-semibold text-emerald-800 uppercase tracking-wider mb-4 flex items-center">
+        <i class="fas fa-file-invoice-dollar text-emerald-600 mr-2"></i> Payment Summary
+      </h3>
+      <div class="space-y-3">
+        <!-- Booking Total -->
+        <div class="flex justify-between items-center bg-white p-3 rounded-lg shadow-sm">
+          <div class="flex items-center">
+            <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+              <i class="fas fa-car text-blue-600 text-sm"></i>
+            </div>
+            <span class="text-sm font-medium text-gray-700">Booking Total</span>
+          </div>
+          <span class="font-semibold text-gray-800">₱{{ booking.grand_total|floatformat:2|intcomma }}</span>
         </div>
 
+        <!-- Penalties -->
+        <div class="flex justify-between items-center bg-white p-3 rounded-lg shadow-sm">
+          <div class="flex items-center">
+            <div class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center mr-3">
+              <i class="fas fa-exclamation-triangle text-red-600 text-sm"></i>
+            </div>
+            <span class="text-sm font-medium text-gray-700">Total Penalties</span>
+          </div>
+          <span class="font-semibold text-gray-800">₱{{ booking.penalty_amount|floatformat:2|intcomma|default:"0.00" }}</span>
+        </div>
+
+        <!-- Grand Total -->
+        <div class="flex justify-between items-center pt-4 mt-2 border-t-2 border-emerald-400">
+          <div class="flex items-center">
+            <div class="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center mr-3 shadow-md">
+              <i class="fas fa-coins text-white"></i>
+            </div>
+            <span class="font-bold text-lg text-gray-900">Grand Total</span>
+          </div>
+          {% with grand_total=booking.grand_total|add:booking.penalty_amount %}
+            <span class="font-bold text-2xl text-emerald-600">₱{{ grand_total|floatformat:2|intcomma }}</span>
+          {% endwith %}
+        </div>
+      </div>
     </div>
 
-    <!-- Footer -->
-    <div class="bg-gray-100 border-t border-gray-200 p-4 flex items-center justify-between print:hidden">
-        <p class="text-xs text-gray-500">
-            <i class="fas fa-info-circle mr-1"></i>
-            Generated on {{ "now"|date:"M j, Y, g:i A" }}
-        </p>
-        <div class="flex gap-2">
-            <button type="button"
-                    onclick="printReceipt()"
-                    class="btn btn-outline btn-sm gap-2 print:hidden">
-                <i class="fas fa-print"></i>
-                Print Receipt
-            </button>
-            <button type="button"
-                    onclick="booking_modal.close()"
-                    class="btn btn-primary btn-sm gap-2 print:hidden">
-                <i class="fas fa-times"></i>
-                Close
-            </button>
-        </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="bg-gray-100 border-t border-gray-200 p-4 flex items-center justify-between print:hidden">
+    <p class="text-xs text-gray-500">
+      <i class="fas fa-info-circle mr-1"></i>
+      Generated on {{ "now"|date:"M j, Y, g:i A" }}
+    </p>
+    <div class="flex gap-2">
+      <button type="button"
+              onclick="printReceipt()"
+              class="btn btn-outline btn-sm gap-2 print:hidden">
+        <i class="fas fa-print"></i>
+        Print Receipt
+      </button>
+      <button type="button"
+              onclick="booking_modal.close()"
+              class="btn btn-primary btn-sm gap-2 print:hidden">
+        <i class="fas fa-times"></i>
+        Close
+      </button>
     </div>
+  </div>
 </div>
 
 <!-- Hidden Printable Receipt Template -->
 <div id="printable-receipt-hidden" style="display:none;">
-    <div class="header">
-        <h1>PAYMENT RECEIPT</h1>
-        <p>Booking #{{ booking.id }}</p>
+  <div class="header">
+    <h1>PAYMENT RECEIPT</h1>
+    <p>Booking #{{ booking.id }}</p>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Receipt Information</div>
+    <div class="row">
+      <span>Receipt #:</span><span>{{ payment.receipt_number }}</span>
     </div>
-    
-    <div class="section">
-        <div class="section-title">Receipt Information</div>
-        <div class="row"><span>Receipt #:</span><span>{{ payment.receipt_number }}</span></div>
-        <div class="row"><span>Status:</span><span>{{ payment.status|title }}</span></div>
-        <div class="row"><span>Date:</span><span>{{ payment.updated_at|date:"M j, Y" }} {{ payment.updated_at|time:"g:i A" }}</span></div>
-        <div class="row"><span>Payment:</span><span>{{ booking.payment_method|title }}</span></div>
+    <div class="row">
+      <span>Status:</span><span>{{ payment.status|title }}</span>
     </div>
-    
-    <div class="section">
-        <div class="section-title">Customer Information</div>
-        {% if booking.user %}
-            <div class="row"><span>Name:</span><span>{{ booking.user.get_full_name }}</span></div>
-            <div class="row"><span>Email:</span><span>{{ booking.user.email }}</span></div>
-            {% if booking.user.profile.phone %}
-            <div class="row"><span>Phone:</span><span>{{ booking.user.profile.phone }}</span></div>
-            {% endif %}
-        {% else %}
-            <div class="row"><span>Name:</span><span>{{ booking.guest_name }} (Guest)</span></div>
-            <div class="row"><span>Contact:</span><span>{{ booking.guest_contact }}</span></div>
-            {% if booking.guest_license_number %}
-            <div class="row"><span>License:</span><span>{{ booking.guest_license_number }}</span></div>
-            {% endif %}
-        {% endif %}
+    <div class="row">
+      <span>Date:</span><span>{{ payment.updated_at|date:"M j, Y" }} {{ payment.updated_at|time:"g:i A" }}</span>
     </div>
-    
-    <div class="section">
-        <div class="section-title">Booking Details</div>
-        <div class="row"><span>Vehicle:</span><span>{{ booking.car.name }}</span></div>
-        <div class="row"><span>Category:</span><span>{{ booking.car.get_category_display }}</span></div>
-        <div class="row"><span>Duration:</span><span>{{ booking.number_of_days }} Day(s)</span></div>
-        <div class="row"><span>Pickup:</span><span>{{ booking.pickup_date|date:"M j, Y" }}</span></div>
-        <div class="row"><span>Time:</span><span>{{ booking.pickup_time|time:"g:i A" }}</span></div>
-        <div class="row"><span>Return:</span><span>{{ booking.return_date|date:"M j, Y" }}</span></div>
-        <div class="row"><span>Location:</span><span>{{ booking.pickup_location.name }}</span></div>
+    <div class="row">
+      <span>Payment:</span><span>{{ booking.payment_method|title }}</span>
     </div>
-    
-    <div class="section">
-        <div class="section-title">Cost Breakdown</div>
-        <div class="row"><span>Base Fee (₱{{ booking.daily_rate|floatformat:2 }} x {{ booking.number_of_days }}):</span><span>₱{{ booking.total_price|floatformat:2 }}</span></div>
-        {% if booking.with_driver and booking.driver_fee > 0 %}
-        <div class="row"><span>Driver Service:</span><span>₱{{ booking.driver_fee|floatformat:2 }}</span></div>
-        {% endif %}
-        {% if booking.convenience_fee > 0 %}
-        <div class="row"><span>Convenience Fee:</span><span>₱{{ booking.convenience_fee|floatformat:2 }}</span></div>
-        {% endif %}
-        <div class="row total"><span>Booking Total:</span><span>₱{{ booking.grand_total|floatformat:2 }}</span></div>
-    </div>
-    
-    {% if booking.penalty_amount > 0 %}
-    <div class="section">
-        <div class="section-title">Penalties</div>
-        <div class="row"><span>Total Penalties:</span><span>₱{{ booking.penalty_amount|floatformat:2 }}</span></div>
-    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Customer Information</div>
+    {% if booking.user %}
+      <div class="row">
+        <span>Name:</span><span>{{ booking.user.get_full_name }}</span>
+      </div>
+      <div class="row">
+        <span>Email:</span><span>{{ booking.user.email }}</span>
+      </div>
+      {% if booking.user.profile.phone %}
+        <div class="row">
+          <span>Phone:</span><span>{{ booking.user.profile.phone }}</span>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="row">
+        <span>Name:</span><span>{{ booking.guest_name }} (Guest)</span>
+      </div>
+      <div class="row">
+        <span>Contact:</span><span>{{ booking.guest_contact }}</span>
+      </div>
+      {% if booking.guest_license_number %}
+        <div class="row">
+          <span>License:</span><span>{{ booking.guest_license_number }}</span>
+        </div>
+      {% endif %}
     {% endif %}
-    
-    <div class="section grand-total">
-        <div class="row"><span>GRAND TOTAL:</span><span>₱{{ booking.grand_total|add:booking.penalty_amount|floatformat:2 }}</span></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Booking Details</div>
+    <div class="row">
+      <span>Vehicle:</span><span>{{ booking.car.name }}</span>
     </div>
-    
-    <div class="footer">
-        <p>Thank you for your business!</p>
-        <p>Generated: {% now "M j, Y, g:i A" %}</p>
+    <div class="row">
+      <span>Category:</span><span>{{ booking.car.get_category_display }}</span>
     </div>
+    <div class="row">
+      <span>Duration:</span><span>{{ booking.number_of_days }} Day(s)</span>
+    </div>
+    <div class="row">
+      <span>Pickup:</span><span>{{ booking.pickup_date|date:"M j, Y" }}</span>
+    </div>
+    <div class="row">
+      <span>Time:</span><span>{{ booking.pickup_time|time:"g:i A" }}</span>
+    </div>
+    <div class="row">
+      <span>Return:</span><span>{{ booking.return_date|date:"M j, Y" }}</span>
+    </div>
+    <div class="row">
+      <span>Location:</span><span>{{ booking.pickup_location.name }}</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Cost Breakdown</div>
+    <div class="row">
+      <span>Base Fee (₱{{ booking.daily_rate|floatformat:2 }} x {{ booking.number_of_days }}):</span><span>₱{{ booking.total_price|floatformat:2 }}</span>
+    </div>
+    {% if booking.with_driver and booking.driver_fee > 0 %}
+      <div class="row">
+        <span>Driver Service:</span><span>₱{{ booking.driver_fee|floatformat:2 }}</span>
+      </div>
+    {% endif %}
+    {% if booking.convenience_fee > 0 %}
+      <div class="row">
+        <span>Convenience Fee:</span><span>₱{{ booking.convenience_fee|floatformat:2 }}</span>
+      </div>
+    {% endif %}
+    <div class="row total">
+      <span>Booking Total:</span><span>₱{{ booking.grand_total|floatformat:2 }}</span>
+    </div>
+  </div>
+
+  {% if booking.penalty_amount > 0 %}
+    <div class="section">
+      <div class="section-title">Penalties</div>
+      <div class="row">
+        <span>Total Penalties:</span><span>₱{{ booking.penalty_amount|floatformat:2 }}</span>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="section grand-total">
+    <div class="row">
+      <span>GRAND TOTAL:</span><span>₱{{ booking.grand_total|add:booking.penalty_amount|floatformat:2 }}</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    <p>Thank you for your business!</p>
+    <p>Generated: {% now "M j, Y, g:i A" %}</p>
+  </div>
 </div>

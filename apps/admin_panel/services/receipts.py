@@ -5,9 +5,9 @@ from apps.bookings.models import BookingExtension
 
 
 def build_extension_details_context(booking):
-    extensions = booking.extensions.filter(status=BookingExtension.Status.PAID).order_by(
-        "created_at"
-    )
+    extensions = booking.extensions.filter(
+        status=BookingExtension.Status.PAID
+    ).order_by("created_at")
     return {
         "booking": booking,
         "extensions": extensions,

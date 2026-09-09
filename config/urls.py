@@ -14,25 +14,27 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.contrib import admin
-from django.urls import path, include
-from apps.users.views import signUp, logout_user
+
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
+
+from apps.users.views import logout_user, signUp
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path("admin/", admin.site.urls),
     path("__reload__/", include("django_browser_reload.urls")),
-    path('', signUp),  
+    path("", signUp),
     # Override allauth's logout before it reaches allauth.urls.
     # Allauth 65.x requires account/logout.html (a confirmation page) which we
     # don't supply; our modal already handles confirmation on the client side.
-    path('accounts/logout/', logout_user, name='account_logout'),
-    path('accounts/', include('allauth.urls')),
-    path('users/', include('apps.users.urls')), 
-    path('rentals/', include('apps.rentals.urls')), 
-    path('bookings/', include('apps.bookings.urls')), 
-    path('admin_panel/', include('apps.admin_panel.urls')), 
+    path("accounts/logout/", logout_user, name="account_logout"),
+    path("accounts/", include("allauth.urls")),
+    path("users/", include("apps.users.urls")),
+    path("rentals/", include("apps.rentals.urls")),
+    path("bookings/", include("apps.bookings.urls")),
+    path("admin_panel/", include("apps.admin_panel.urls")),
 ]
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

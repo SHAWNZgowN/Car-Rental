@@ -19,7 +19,9 @@ from apps.users.views import (
 class UsersStructureSmokeTests(SimpleTestCase):
     def test_views_package_exports_public_entrypoints(self):
         self.assertIs(views.about, about)
-        self.assertIs(views.customer_notifications_partial, customer_notifications_partial)
+        self.assertIs(
+            views.customer_notifications_partial, customer_notifications_partial
+        )
         self.assertIs(
             views.delete_read_customer_notifications,
             delete_read_customer_notifications,

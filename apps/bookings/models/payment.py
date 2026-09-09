@@ -4,26 +4,26 @@ from django.utils import timezone
 
 class Payment(models.Model):
     class PaymentStatus(models.TextChoices):
-        PENDING = 'pending', 'Pending'
-        PROCESSING = 'processing', 'Processing'
-        SUCCEEDED = 'succeeded', 'Succeeded'
-        FAILED = 'failed', 'Failed'
-        CANCELLED = 'cancelled', 'Cancelled'
-        AWAITING_NEXT_ACTION = 'awaiting_next_action', 'Awaiting Action'
-        AWAITING_PAYMENT_METHOD = 'awaiting_payment_method', 'Awaiting Method'
+        PENDING = "pending", "Pending"
+        PROCESSING = "processing", "Processing"
+        SUCCEEDED = "succeeded", "Succeeded"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+        AWAITING_NEXT_ACTION = "awaiting_next_action", "Awaiting Action"
+        AWAITING_PAYMENT_METHOD = "awaiting_payment_method", "Awaiting Method"
 
-    booking = models.OneToOneField('Booking', on_delete=models.CASCADE, related_name='payment')
+    booking = models.OneToOneField(
+        "Booking", on_delete=models.CASCADE, related_name="payment"
+    )
     amount = models.DecimalField(max_digits=10, decimal_places=2)
-    status = models.CharField(max_length=50, choices=PaymentStatus.choices, default=PaymentStatus.PENDING)
+    status = models.CharField(
+        max_length=50, choices=PaymentStatus.choices, default=PaymentStatus.PENDING
+    )
     payment_intent_id = models.CharField(max_length=100, unique=True)
     payment_method_id = models.CharField(max_length=100, blank=True, null=True)
 
     receipt_number = models.UUIDField(
-        default=None,     
-        null=True,         
-        blank=True,        
-        editable=False,     
-        unique=True        
+        default=None, null=True, blank=True, editable=False, unique=True
     )
 
     raw_response = models.JSONField(blank=True, null=True)

@@ -17,7 +17,9 @@ def build_occupied_dates_payload(request, car) -> dict[str, Any]:
     today = timezone.localdate()
     buffer_days = getattr(settings, "ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS", 2)
 
-    total_inventory = car.instances.exclude(status=CarInstance.Status.MAINTENANCE).count()
+    total_inventory = car.instances.exclude(
+        status=CarInstance.Status.MAINTENANCE
+    ).count()
     if total_inventory == 0:
         return {
             "success": True,
@@ -46,20 +48,24 @@ def build_occupied_dates_payload(request, car) -> dict[str, Any]:
 
     for booking in active_bookings:
         start_date = max(booking.pickup_date, today)
-        is_own_booking = request.user.is_authenticated and booking.user_id == request.user.id
+        is_own_booking = (
+            request.user.is_authenticated and booking.user_id == request.user.id
+        )
         end_date_with_buffer = (
             booking.return_date
             if is_own_booking
             else booking.return_date + timedelta(days=buffer_days)
         )
 
-        blocked_ranges.append({
-            "from": booking.pickup_date.strftime("%Y-%m-%d"),
-            "to": end_date_with_buffer.strftime("%Y-%m-%d"),
-            "booking_id": booking.id,
-            "status": booking.status,
-            "type": "own_booking" if is_own_booking else "booking_with_buffer",
-        })
+        blocked_ranges.append(
+            {
+                "from": booking.pickup_date.strftime("%Y-%m-%d"),
+                "to": end_date_with_buffer.strftime("%Y-%m-%d"),
+                "booking_id": booking.id,
+                "status": booking.status,
+                "type": "own_booking" if is_own_booking else "booking_with_buffer",
+            }
+        )
 
         current_date = start_date
         while current_date <= end_date_with_buffer:
@@ -68,7 +74,9 @@ def build_occupied_dates_payload(request, car) -> dict[str, Any]:
             current_date += timedelta(days=1)
 
     blocked_dates = [
-        date_str for date_str, usage_count in daily_usage.items() if usage_count >= total_inventory
+        date_str
+        for date_str, usage_count in daily_usage.items()
+        if usage_count >= total_inventory
     ]
 
     global_pickup_dates = (

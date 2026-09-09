@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
-from typing import Any
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -25,10 +24,15 @@ from apps.bookings.services.intake_context import (
     get_active_rental,
     store_booking_details,
 )
-from apps.bookings.services.intake_evaluator import StepOneEvaluation, evaluate_step_one_submission
+from apps.bookings.services.intake_evaluator import (
+    StepOneEvaluation,
+    evaluate_step_one_submission,
+)
 from apps.bookings.services.intake_submission import (
     BookingIntakeError,
     BookingSubmission,
+)
+from apps.bookings.services.intake_submission import (
     build_submission as assemble_submission,
 )
 from apps.rentals.models import Car, CarInstance
@@ -134,7 +138,9 @@ class BookingIntakeService:
         except BookingIntakeError:
             raise
         except Exception as exc:
-            logger.error("Error creating booking from submission: %s", exc, exc_info=True)
+            logger.error(
+                "Error creating booking from submission: %s", exc, exc_info=True
+            )
             raise BookingIntakeError(
                 f"An unexpected error occurred while saving your booking: {exc}. Please try again."
             ) from exc
@@ -144,7 +150,9 @@ class BookingIntakeService:
         cls, booking: Booking, car: Car, submission: BookingSubmission
     ) -> None:
         eligibility = AdvanceBookingService.check_advance_eligibility(
-            car=car, pickup_date=submission.pickup_date, return_date=submission.return_date
+            car=car,
+            pickup_date=submission.pickup_date,
+            return_date=submission.return_date,
         )
         if not eligibility["is_eligible"] or not eligibility["eligible_instances"]:
             raise BookingIntakeError(

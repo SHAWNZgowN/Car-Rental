@@ -1,108 +1,106 @@
 {% load humanize %}
-<div class="card glass w-full max-w-sm shadow-xl hover:shadow-2xl transition-all duration-300" x-data="{ hover: false }">
+
+<div class="card glass w-full max-w-sm shadow-xl hover:shadow-2xl transition-all duration-300"
+     x-data="{ hover: false }">
   <!-- Car Image with Consistent Height -->
   <figure class="relative h-48 w-full overflow-hidden">
     {% if car.image %}
-    <img
-      src="{{ car.image.url }}"
-      alt="{{ car.name }}"
-      class="w-full h-full object-cover transition-transform duration-300"
-      :class="{ 'scale-110': hover }"
-      @mouseenter="hover = true"
-      @mouseleave="hover = false"
-    />
+      <img src="{{ car.image.url }}"
+           alt="{{ car.name }}"
+           class="w-full h-full object-cover transition-transform duration-300"
+           :class="{ 'scale-110': hover }"
+           @mouseenter="hover = true"
+           @mouseleave="hover = false" />
     {% else %}
-    <div class="w-full h-full bg-gray-100 flex items-center justify-center">
-      <div class="text-center">
-        <i class="fas fa-image text-4xl text-gray-300 mb-2"></i>
-        <p class="text-xs text-gray-400">No image available</p>
+      <div class="w-full h-full bg-gray-100 flex items-center justify-center">
+        <div class="text-center">
+          <i class="fas fa-image text-4xl text-gray-300 mb-2"></i>
+          <p class="text-xs text-gray-400">No image available</p>
+        </div>
       </div>
-    </div>
     {% endif %}
     <div class="absolute top-0 right-0 bg-blue-700 text-white px-3 py-1 rounded-bl-lg font-medium">
-      <i class="fas fa-tag mr-1"></i>  
+      <i class="fas fa-tag mr-1"></i>
     </div>
-    
+
     <!-- Availability Status Badge -->
     {% if car.available_count > 0 %}
-    <div class="absolute bottom-2 left-2 bg-green-500 text-white px-3 py-1.5 rounded-lg font-semibold text-sm shadow-lg flex items-center gap-1.5">
-      <i class="fas fa-check-circle"></i>
-      <span>Available Now</span>
-    </div>
+      <div class="absolute bottom-2 left-2 bg-green-500 text-white px-3 py-1.5 rounded-lg font-semibold text-sm shadow-lg flex items-center gap-1.5">
+        <i class="fas fa-check-circle"></i>
+        <span>Available Now</span>
+      </div>
     {% elif car.in_use_count > 0 %}
-    <div class="absolute bottom-2 left-2 bg-amber-500 text-white px-3 py-1.5 rounded-lg font-semibold text-sm shadow-lg flex items-center gap-1.5">
-      <i class="fas fa-clock"></i>
-      <span>In Use</span>
-    </div>
+      <div class="absolute bottom-2 left-2 bg-amber-500 text-white px-3 py-1.5 rounded-lg font-semibold text-sm shadow-lg flex items-center gap-1.5">
+        <i class="fas fa-clock"></i>
+        <span>In Use</span>
+      </div>
     {% endif %}
   </figure>
-  
+
   <!-- Car Details -->
   <div class="card-body p-4">
     <!-- Car Name with Ellipsis for Long Names -->
-    <h2 class="card-title font-bold text-stone-950 text-2x1  mb-3 justify-center text-center truncate">
-      {{ car.name }}
-    </h2>
-    
-<!-- Car Specifications Grid -->
-<div class="mb-4 mt-4">
-  <div class="grid grid-cols-3 gap-3 px-2">
-    <!-- Brand -->
-    <div class="flex flex-col items-center text-center">
-      <i class="fas fa-car-side text-blue-700 text-lg mb-1"></i>
-      <p class="text-xs">
-        <span class="text-gray-500 block">Brand</span>
-        <span class="font-semibold block">{{ car.get_brand_display }}</span>
-      </p>
+    <h2 class="card-title font-bold text-stone-950 text-2x1  mb-3 justify-center text-center truncate">{{ car.name }}</h2>
+
+    <!-- Car Specifications Grid -->
+    <div class="mb-4 mt-4">
+      <div class="grid grid-cols-3 gap-3 px-2">
+        <!-- Brand -->
+        <div class="flex flex-col items-center text-center">
+          <i class="fas fa-car-side text-blue-700 text-lg mb-1"></i>
+          <p class="text-xs">
+            <span class="text-gray-500 block">Brand</span>
+            <span class="font-semibold block">{{ car.get_brand_display }}</span>
+          </p>
+        </div>
+
+        <!-- Fuel -->
+        <div class="flex flex-col items-center text-center">
+          <i class="fas fa-gas-pump text-blue-700 text-lg mb-1"></i>
+          <p class="text-xs">
+            <span class="text-gray-500 block">Fuel</span>
+            <span class="font-semibold block">{{ car.get_fuel_type_display }}</span>
+          </p>
+        </div>
+
+        <!-- Transmission -->
+        <div class="flex flex-col items-center text-center">
+          <i class="fas fa-cog text-blue-700 text-lg mb-1"></i>
+          <p class="text-xs">
+            <span class="text-gray-500 block">Transmission</span>
+            <span class="font-semibold block">{{ car.get_transmission_display }}</span>
+          </p>
+        </div>
+
+        <!-- Mileage -->
+        <div class="flex flex-col items-center text-center">
+          <i class="fas fa-check-circle text-blue-700 text-lg mb-1"></i>
+          <p class="text-xs">
+            <span class="text-gray-500 block">Available</span>
+            <span class="font-semibold block">{{ car.available_instance_count }}</span>
+          </p>
+        </div>
+
+        <!-- Seats -->
+        <div class="flex flex-col items-center text-center">
+          <i class="fas fa-users text-blue-700 text-lg mb-1"></i>
+          <p class="text-xs">
+            <span class="text-gray-500 block">Seats</span>
+            <span class="font-semibold block">{{ car.seats }}</span>
+          </p>
+        </div>
+
+        <!-- Category -->
+        <div class="flex flex-col items-center text-center">
+          <i class="fas fa-th-large text-blue-700 text-lg mb-1"></i>
+          <p class="text-xs">
+            <span class="text-gray-500 block">Category</span>
+            <span class="font-semibold block">{{ car.get_category_display }}</span>
+          </p>
+        </div>
+      </div>
     </div>
-    
-    <!-- Fuel -->
-    <div class="flex flex-col items-center text-center">
-      <i class="fas fa-gas-pump text-blue-700 text-lg mb-1"></i>
-      <p class="text-xs">
-        <span class="text-gray-500 block">Fuel</span>
-        <span class="font-semibold block">{{ car.get_fuel_type_display }}</span>
-      </p>
-    </div>
-    
-    <!-- Transmission -->
-    <div class="flex flex-col items-center text-center">
-      <i class="fas fa-cog text-blue-700 text-lg mb-1"></i>
-      <p class="text-xs">
-        <span class="text-gray-500 block">Transmission</span>
-        <span class="font-semibold block">{{ car.get_transmission_display }}</span>
-      </p>
-    </div>
-    
-    <!-- Mileage -->
-    <div class="flex flex-col items-center text-center">
-      <i class="fas fa-check-circle text-blue-700 text-lg mb-1"></i>
-      <p class="text-xs">
-        <span class="text-gray-500 block">Available</span>
-        <span class="font-semibold block">{{ car.available_instance_count }}</span>
-      </p>
-    </div>
-    
-    <!-- Seats -->
-    <div class="flex flex-col items-center text-center">
-      <i class="fas fa-users text-blue-700 text-lg mb-1"></i>
-      <p class="text-xs">
-        <span class="text-gray-500 block">Seats</span>
-        <span class="font-semibold block">{{ car.seats }}</span>
-      </p>
-    </div>
-    
-    <!-- Category -->
-    <div class="flex flex-col items-center text-center">
-      <i class="fas fa-th-large text-blue-700 text-lg mb-1"></i>
-      <p class="text-xs">
-        <span class="text-gray-500 block">Category</span>
-        <span class="font-semibold block">{{ car.get_category_display }}</span>
-      </p>
-    </div>
-  </div>
-</div>
-    
+
     <!-- Pricing -->
     <div class="divider my-2"></div>
     <div class="text-center">
@@ -110,26 +108,22 @@
         ₱{{ car.price|intcomma }}
         <span class="text-lg font-normal text-gray-600 ml-1">/day</span>
       </p>
-      
+
       <!-- Book Now Button -->
       <!-- Allow booking when profile.can_book is true (no blocking booking). -->
       {% if request.user.is_authenticated and request.user.profile.can_book %}
-      <a 
-        href="{% url 'book_car' car.id %}" 
-        class="btn btn-primary w-full mt-3 text-base normal-case flex items-center justify-center gap-2"
-      >
-        <i class="fas fa-calendar-check"></i> Book Now
-      </a>
+        <a href="{% url 'book_car' car.id %}"
+           class="btn btn-primary w-full mt-3 text-base normal-case flex items-center justify-center gap-2">
+          <i class="fas fa-calendar-check"></i> Book Now
+        </a>
       {% else %}
-      <button
-        type="button"
-        class="btn btn-primary w-full mt-3 text-base normal-case flex items-center justify-center gap-2 opacity-50 pointer-events-none cursor-not-allowed"
-        aria-disabled="true"
-        disabled
-        title="Booking disabled — you have a paid reservation that is still reserved (booked). You may book another car once that reservation is picked up or completed."
-      >
-        <i class="fas fa-calendar-check"></i> Book Now
-      </button>
+        <button type="button"
+                class="btn btn-primary w-full mt-3 text-base normal-case flex items-center justify-center gap-2 opacity-50 pointer-events-none cursor-not-allowed"
+                aria-disabled="true"
+                disabled
+                title="Booking disabled — you have a paid reservation that is still reserved (booked). You may book another car once that reservation is picked up or completed.">
+          <i class="fas fa-calendar-check"></i> Book Now
+        </button>
       {% endif %}
     </div>
   </div>

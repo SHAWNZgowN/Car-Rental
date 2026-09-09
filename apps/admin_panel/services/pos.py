@@ -1,7 +1,10 @@
 from datetime import datetime
 from decimal import Decimal
 
-from apps.bookings.helpers import assign_car_instance_to_booking, generate_receipt_for_booking
+from apps.bookings.helpers import (
+    assign_car_instance_to_booking,
+    generate_receipt_for_booking,
+)
 from apps.bookings.models import Booking, PickupLocation
 from apps.rentals.models import Car, Driver
 

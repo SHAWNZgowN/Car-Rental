@@ -39,7 +39,9 @@ store_booking_details_session = BookingIntakeService.store_booking_details
 build_step_two_state = CustomerIntakeService.build_step_two_state
 build_step_two_context = CustomerIntakeService.build_step_two_context
 store_personal_info_session = CustomerIntakeService.store_personal_info
-store_verified_personal_info_session = CustomerIntakeService.store_verified_personal_info
+store_verified_personal_info_session = (
+    CustomerIntakeService.store_verified_personal_info
+)
 
 build_summary_context = BookingIntakeService.build_summary_context
 build_submission = BookingIntakeService.build_submission

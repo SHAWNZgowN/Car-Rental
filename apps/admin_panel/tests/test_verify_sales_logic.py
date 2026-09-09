@@ -1,8 +1,9 @@
-from io import StringIO
 from decimal import Decimal
+from io import StringIO
+
+from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.contrib.auth.models import User
 from django.test import TestCase
 
 from apps.bookings.models import Booking, PickupLocation
@@ -63,4 +64,6 @@ class VerifySalesLogicCommandTests(TestCase):
 
         # Ensure cleanup
         self.assertFalse(User.objects.filter(username="sales_test_user").exists())
-        self.assertEqual(Booking.objects.filter(user__username="sales_test_user").count(), 0)
+        self.assertEqual(
+            Booking.objects.filter(user__username="sales_test_user").count(), 0
+        )

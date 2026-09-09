@@ -1,4 +1,5 @@
 from decimal import Decimal
+
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
@@ -30,10 +31,10 @@ class CarQuerySet(models.QuerySet):
         More efficient than calling properties in loops.
         """
         return self.annotate(
-            total_instances=models.Count('instances', distinct=True),
+            total_instances=models.Count("instances", distinct=True),
             available_instances=models.Count(
-                'instances',
-                filter=models.Q(instances__status='available'),
+                "instances",
+                filter=models.Q(instances__status="available"),
                 distinct=True,
             ),
         )
@@ -43,7 +44,7 @@ class CarQuerySet(models.QuerySet):
         Filter to only cars that have at least one available instance.
         Optimized for public listing pages.
         """
-        return self.filter(instances__status='available').distinct()
+        return self.filter(instances__status="available").distinct()
 
     def with_bookable_instances(self):
         """
@@ -54,19 +55,19 @@ class CarQuerySet(models.QuerySet):
         """
         return (
             self.filter(
-                models.Q(instances__status='available')
-                | models.Q(instances__status='in_use')
+                models.Q(instances__status="available")
+                | models.Q(instances__status="in_use")
             )
             .distinct()
             .annotate(
                 available_count=models.Count(
-                    'instances',
-                    filter=models.Q(instances__status='available'),
+                    "instances",
+                    filter=models.Q(instances__status="available"),
                     distinct=True,
                 ),
                 in_use_count=models.Count(
-                    'instances',
-                    filter=models.Q(instances__status='in_use'),
+                    "instances",
+                    filter=models.Q(instances__status="in_use"),
                     distinct=True,
                 ),
             )
@@ -130,7 +131,7 @@ class Car(models.Model):
         max_digits=10,
         decimal_places=2,
         default=1500.00,
-        validators=[MinValueValidator(Decimal('0'))],
+        validators=[MinValueValidator(Decimal("0"))],
         help_text="Daily rate for driver service (in ₱)",
         verbose_name="Driver Rate (per day)",
     )
@@ -144,7 +145,7 @@ class Car(models.Model):
         max_digits=10,
         decimal_places=2,
         default=2000.00,
-        validators=[MinValueValidator(Decimal('0'))],
+        validators=[MinValueValidator(Decimal("0"))],
         help_text="Weekend rate for driver service (in ₱)",
         verbose_name="Driver Weekend Rate",
     )

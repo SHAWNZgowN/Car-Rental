@@ -25,7 +25,7 @@ class Migration(migrations.Migration):
                 help_text='Specific vehicle assigned to this booking'
             ),
         ),
-        
+
         # Add index on car_instance_id for fast lookups
         migrations.AddIndex(
             model_name='booking',

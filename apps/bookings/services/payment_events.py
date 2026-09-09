@@ -11,7 +11,6 @@ from apps.admin_panel.models import Notification
 from apps.bookings.models import Booking, BookingExtension, Payment
 from apps.bookings.services.extensions import finalize_extension
 
-
 logger = logging.getLogger(__name__)
 
 

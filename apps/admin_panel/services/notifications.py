@@ -6,7 +6,9 @@ from apps.admin_panel.queries.notifications import staff_notifications_queryset
 
 
 def mark_staff_notification_read(user, notification_id):
-    notification = get_object_or_404(staff_notifications_queryset(user), id=notification_id)
+    notification = get_object_or_404(
+        staff_notifications_queryset(user), id=notification_id
+    )
     notification.mark_as_read()
     return notification.link if notification.link else "/admin_panel/adminBookings/"
 

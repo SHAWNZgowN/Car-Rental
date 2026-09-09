@@ -1,25 +1,20 @@
 {% extends "base.html" %}
+
 {% load humanize %}
 
 {% block title %}Reports{% endblock %}
 
 {% block navbar %}
-    {% include "partials/_admin-nav.html" %}
+  {% include "partials/_admin-nav.html" %}
 {% endblock %}
 
 {% block content %}
 
-<main class="container mx-auto pt-24 px-6" 
-      x-data="{ 
-          activeTab: 'calendar',
-          currentPanel: 'calendar',
-          isLoading: false,
-          animateIn: false,
-          shouldScroll: false
-      }"
-      x-init="setTimeout(() => animateIn = true, 50)"
-      @htmx:before-request.window="isLoading = true"
-      @htmx:after-swap.window="isLoading = false; currentPanel = activeTab; if (shouldScroll) { setTimeout(() => { document.getElementById('reportsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); shouldScroll = false; }, 150); }">
+  <main class="container mx-auto pt-24 px-6"
+        x-data="{ activeTab: 'calendar', currentPanel: 'calendar', isLoading: false, animateIn: false, shouldScroll: false }"
+        x-init="setTimeout(() => animateIn = true, 50)"
+        @htmx:before-request.window="isLoading = true"
+        @htmx:after-swap.window="isLoading = false; currentPanel = activeTab; if (shouldScroll) { setTimeout(() => { document.getElementById('reportsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); shouldScroll = false; }, 150); }">
 
     <!-- Clean Header -->
     <div class="mb-12"
@@ -27,12 +22,12 @@
          x-transition:enter="transition ease-out duration-500"
          x-transition:enter-start="opacity-0 translate-y-4"
          x-transition:enter-end="opacity-100 translate-y-0">
-        <div class="flex items-center gap-4">
-            <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center">
-                <i class="fas fa-chart-line text-white"></i>
-            </div>
-            <h1 class="text-3xl font-bold text-gray-900">Admin Reports</h1>
+      <div class="flex items-center gap-4">
+        <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center">
+          <i class="fas fa-chart-line text-white"></i>
         </div>
+        <h1 class="text-3xl font-bold text-gray-900">Admin Reports</h1>
+      </div>
     </div>
 
     <!-- Enhanced Stats Cards - 3x2 Grid Layout -->
@@ -41,118 +36,110 @@
          x-transition:enter="transition ease-out duration-500 delay-100"
          x-transition:enter-start="opacity-0 translate-y-4"
          x-transition:enter-end="opacity-100 translate-y-0">
-        
-        <!-- Total Sales This Year -->
-        <div class="bg-white rounded-2xl border-2 border-blue-200 shadow-sm hover:shadow-lg transition-all duration-300 p-6">
-            <div class="flex items-center justify-between mb-4">
-                <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-                    <i class="fas fa-chart-line text-primary text-lg"></i>
-                </div>
-                <div class="text-xs text-primary bg-blue-100 px-2 py-1 rounded-full font-medium">
-                    This Year
-                </div>
-            </div>
-            <div class="stat-title text-gray-600 text-sm font-medium mb-2">Total Sales</div>
-            <div class="stat-value text-2xl font-bold text-primary">₱{{ total_sales_year|floatformat:2|intcomma }}</div>
+
+      <!-- Total Sales This Year -->
+      <div class="bg-white rounded-2xl border-2 border-blue-200 shadow-sm hover:shadow-lg transition-all duration-300 p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+            <i class="fas fa-chart-line text-primary text-lg"></i>
+          </div>
+          <div class="text-xs text-primary bg-blue-100 px-2 py-1 rounded-full font-medium">This Year</div>
         </div>
+        <div class="stat-title text-gray-600 text-sm font-medium mb-2">Total Sales</div>
+        <div class="stat-value text-2xl font-bold text-primary">₱{{ total_sales_year|floatformat:2|intcomma }}</div>
+      </div>
 
-        <!-- Total Sales This Month -->
-        <div class="bg-white rounded-2xl border-2 border-sky-200 shadow-sm hover:shadow-lg transition-all duration-300 p-6">
-            <div class="flex items-center justify-between mb-4">
-                <div class="w-12 h-12 bg-sky-100 rounded-xl flex items-center justify-center">
-                    <i class="fas fa-calendar-week text-sky-500 text-lg"></i>
-                </div>
-                <div class="text-xs text-sky-600 bg-sky-100 px-2 py-1 rounded-full font-medium">
-                    This Month
-                </div>
-            </div>
-            <div class="stat-title text-gray-600 text-sm font-medium mb-2">Monthly Sales</div>
-            <div class="stat-value text-2xl font-bold text-sky-500">₱{{ total_sales_month|floatformat:2|intcomma }}</div>
+      <!-- Total Sales This Month -->
+      <div class="bg-white rounded-2xl border-2 border-sky-200 shadow-sm hover:shadow-lg transition-all duration-300 p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div class="w-12 h-12 bg-sky-100 rounded-xl flex items-center justify-center">
+            <i class="fas fa-calendar-week text-sky-500 text-lg"></i>
+          </div>
+          <div class="text-xs text-sky-600 bg-sky-100 px-2 py-1 rounded-full font-medium">This Month</div>
         </div>
+        <div class="stat-title text-gray-600 text-sm font-medium mb-2">Monthly Sales</div>
+        <div class="stat-value text-2xl font-bold text-sky-500">₱{{ total_sales_month|floatformat:2|intcomma }}</div>
+      </div>
 
-        <!-- Pending Bookings - Clickable -->
-        <a href="{% url 'adminBookings' %}?tab=bookings" 
-           class="group bg-white rounded-2xl border-2 border-amber-200 shadow-sm hover:shadow-xl hover:border-amber-400 hover:-translate-y-1 transition-all duration-300 p-6 cursor-pointer relative overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-br from-amber-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <div class="relative">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                        <i class="fas fa-inbox text-amber-600 text-lg"></i>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <div class="text-xs text-amber-600 bg-amber-100 px-2 py-1 rounded-full font-medium">
-                            Inbox
-                        </div>
-                        <i class="fas fa-arrow-right text-amber-400 group-hover:translate-x-1 transition-transform duration-300"></i>
-                    </div>
-                </div>
-                <div class="stat-title text-gray-600 text-sm font-medium mb-2">Pending Bookings</div>
-                <div class="stat-value text-2xl font-bold text-amber-600">{{ total_bookings }}</div>
+      <!-- Pending Bookings - Clickable -->
+      <a href="{% url 'adminBookings' %}?tab=bookings"
+         class="group bg-white rounded-2xl border-2 border-amber-200 shadow-sm hover:shadow-xl hover:border-amber-400 hover:-translate-y-1 transition-all duration-300 p-6 cursor-pointer relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-br from-amber-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        </div>
+        <div class="relative">
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+              <i class="fas fa-inbox text-amber-600 text-lg"></i>
             </div>
-        </a>
+            <div class="flex items-center gap-2">
+              <div class="text-xs text-amber-600 bg-amber-100 px-2 py-1 rounded-full font-medium">Inbox</div>
+              <i class="fas fa-arrow-right text-amber-400 group-hover:translate-x-1 transition-transform duration-300"></i>
+            </div>
+          </div>
+          <div class="stat-title text-gray-600 text-sm font-medium mb-2">Pending Bookings</div>
+          <div class="stat-value text-2xl font-bold text-amber-600">{{ total_bookings }}</div>
+        </div>
+      </a>
 
-        <!-- Pickups - Clickable -->
-        <a href="{% url 'adminBookings' %}?tab=pickups" 
-           class="group bg-white rounded-2xl border-2 border-emerald-200 shadow-sm hover:shadow-xl hover:border-emerald-400 hover:-translate-y-1 transition-all duration-300 p-6 cursor-pointer relative overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-br from-emerald-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <div class="relative">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                        <i class="fas fa-car-side text-emerald-600 text-lg"></i>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <div class="text-xs text-emerald-600 bg-emerald-100 px-2 py-1 rounded-full font-medium">
-                            Scheduled
-                        </div>
-                        <i class="fas fa-arrow-right text-emerald-400 group-hover:translate-x-1 transition-transform duration-300"></i>
-                    </div>
-                </div>
-                <div class="stat-title text-gray-600 text-sm font-medium mb-2">Scheduled Pickups</div>
-                <div class="stat-value text-2xl font-bold text-emerald-600">{{ pickups_count }}</div>
+      <!-- Pickups - Clickable -->
+      <a href="{% url 'adminBookings' %}?tab=pickups"
+         class="group bg-white rounded-2xl border-2 border-emerald-200 shadow-sm hover:shadow-xl hover:border-emerald-400 hover:-translate-y-1 transition-all duration-300 p-6 cursor-pointer relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-br from-emerald-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        </div>
+        <div class="relative">
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+              <i class="fas fa-car-side text-emerald-600 text-lg"></i>
             </div>
-        </a>
+            <div class="flex items-center gap-2">
+              <div class="text-xs text-emerald-600 bg-emerald-100 px-2 py-1 rounded-full font-medium">Scheduled</div>
+              <i class="fas fa-arrow-right text-emerald-400 group-hover:translate-x-1 transition-transform duration-300"></i>
+            </div>
+          </div>
+          <div class="stat-title text-gray-600 text-sm font-medium mb-2">Scheduled Pickups</div>
+          <div class="stat-value text-2xl font-bold text-emerald-600">{{ pickups_count }}</div>
+        </div>
+      </a>
 
-        <!-- Returns - Clickable -->
-        <a href="{% url 'adminBookings' %}?tab=returns" 
-           class="group bg-white rounded-2xl border-2 border-orange-200 shadow-sm hover:shadow-xl hover:border-orange-400 hover:-translate-y-1 transition-all duration-300 p-6 cursor-pointer relative overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-br from-orange-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <div class="relative">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                        <i class="fas fa-undo-alt text-orange-600 text-lg"></i>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <div class="text-xs text-orange-600 bg-orange-100 px-2 py-1 rounded-full font-medium">
-                            Expected
-                        </div>
-                        <i class="fas fa-arrow-right text-orange-400 group-hover:translate-x-1 transition-transform duration-300"></i>
-                    </div>
-                </div>
-                <div class="stat-title text-gray-600 text-sm font-medium mb-2">Expected Returns</div>
-                <div class="stat-value text-2xl font-bold text-orange-600">{{ returns_count }}</div>
+      <!-- Returns - Clickable -->
+      <a href="{% url 'adminBookings' %}?tab=returns"
+         class="group bg-white rounded-2xl border-2 border-orange-200 shadow-sm hover:shadow-xl hover:border-orange-400 hover:-translate-y-1 transition-all duration-300 p-6 cursor-pointer relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-br from-orange-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        </div>
+        <div class="relative">
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+              <i class="fas fa-undo-alt text-orange-600 text-lg"></i>
             </div>
-        </a>
+            <div class="flex items-center gap-2">
+              <div class="text-xs text-orange-600 bg-orange-100 px-2 py-1 rounded-full font-medium">Expected</div>
+              <i class="fas fa-arrow-right text-orange-400 group-hover:translate-x-1 transition-transform duration-300"></i>
+            </div>
+          </div>
+          <div class="stat-title text-gray-600 text-sm font-medium mb-2">Expected Returns</div>
+          <div class="stat-value text-2xl font-bold text-orange-600">{{ returns_count }}</div>
+        </div>
+      </a>
 
-        <!-- Penalty - Clickable -->
-        <a href="{% url 'adminBookings' %}?tab=penalty" 
-           class="group bg-white rounded-2xl border-2 border-red-200 shadow-sm hover:shadow-xl hover:border-red-400 hover:-translate-y-1 transition-all duration-300 p-6 cursor-pointer relative overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-br from-red-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <div class="relative">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                        <i class="fas fa-exclamation-triangle text-red-600 text-lg"></i>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <div class="text-xs text-red-600 bg-red-100 px-2 py-1 rounded-full font-medium">
-                            Action Required
-                        </div>
-                        <i class="fas fa-arrow-right text-red-400 group-hover:translate-x-1 transition-transform duration-300"></i>
-                    </div>
-                </div>
-                <div class="stat-title text-gray-600 text-sm font-medium mb-2">Penalty Cases</div>
-                <div class="stat-value text-2xl font-bold text-red-600">{{ penalty_count }}</div>
+      <!-- Penalty - Clickable -->
+      <a href="{% url 'adminBookings' %}?tab=penalty"
+         class="group bg-white rounded-2xl border-2 border-red-200 shadow-sm hover:shadow-xl hover:border-red-400 hover:-translate-y-1 transition-all duration-300 p-6 cursor-pointer relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-br from-red-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        </div>
+        <div class="relative">
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+              <i class="fas fa-exclamation-triangle text-red-600 text-lg"></i>
             </div>
-        </a>
+            <div class="flex items-center gap-2">
+              <div class="text-xs text-red-600 bg-red-100 px-2 py-1 rounded-full font-medium">Action Required</div>
+              <i class="fas fa-arrow-right text-red-400 group-hover:translate-x-1 transition-transform duration-300"></i>
+            </div>
+          </div>
+          <div class="stat-title text-gray-600 text-sm font-medium mb-2">Penalty Cases</div>
+          <div class="stat-value text-2xl font-bold text-red-600">{{ penalty_count }}</div>
+        </div>
+      </a>
     </div>
 
     <!-- Clean Tab Navigation -->
@@ -161,63 +148,63 @@
          x-transition:enter="transition ease-out duration-500 delay-200"
          x-transition:enter-start="opacity-0 translate-y-4"
          x-transition:enter-end="opacity-100 translate-y-0">
-        
-        <button @click="if (currentPanel !== 'calendar' && !isLoading) { activeTab = 'calendar'; shouldScroll = true; $el.dispatchEvent(new Event('triggerHtmx')); }"
-                :class="activeTab === 'calendar' ? 'btn-primary text-white' : 'btn-outline border-gray-800 text-gray-800 hover:bg-gray-100'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300"
-                :disabled="isLoading"
-                hx-get="{% url 'calendar_panel' %}"
-                hx-target="#reportsPanel"
-                hx-swap="innerHTML"
-                hx-trigger="triggerHtmx"
-                hx-disabled-elt="this"
-                id="btnCalendar">
-            <i class="fas fa-calendar-alt text-sm mr-2"></i>
-            Calendar
-        </button>
-        
-        <button @click="if (currentPanel !== 'revenue' && !isLoading) { activeTab = 'revenue'; shouldScroll = true; $el.dispatchEvent(new Event('triggerHtmx')); }"
-                :class="activeTab === 'revenue' ? 'btn-primary text-white' : 'btn-outline border-gray-800 text-gray-800 hover:bg-gray-100'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300"
-                :disabled="isLoading"
-                hx-get="{% url 'revenue_panel' %}"
-                hx-target="#reportsPanel"
-                hx-swap="innerHTML"
-                hx-trigger="triggerHtmx"
-                hx-disabled-elt="this"
-                id="btnRevenue">
-            <i class="fas fa-chart-area text-sm mr-2"></i>
-            Revenue Analytics
-        </button>
-        
-        <button @click="if (currentPanel !== 'reports' && !isLoading) { activeTab = 'reports'; shouldScroll = true; $el.dispatchEvent(new Event('triggerHtmx')); }"
-                :class="activeTab === 'reports' ? 'btn-primary text-white' : 'btn-outline border-gray-800 text-gray-800 hover:bg-gray-100'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300"
-                :disabled="isLoading"
-                hx-get="{% url 'reports_panel' %}"
-                hx-target="#reportsPanel"
-                hx-swap="innerHTML"
-                hx-trigger="triggerHtmx"
-                hx-disabled-elt="this"
-                id="btnReports">
-            <i class="fas fa-table text-sm mr-2"></i>
-            Reports Table
-        </button>
+
+      <button @click="if (currentPanel !== 'calendar' && !isLoading) { activeTab = 'calendar'; shouldScroll = true; $el.dispatchEvent(new Event('triggerHtmx')); }"
+              :class="activeTab === 'calendar' ? 'btn-primary text-white' : 'btn-outline border-gray-800 text-gray-800 hover:bg-gray-100'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300"
+              :disabled="isLoading"
+              hx-get="{% url 'calendar_panel' %}"
+              hx-target="#reportsPanel"
+              hx-swap="innerHTML"
+              hx-trigger="triggerHtmx"
+              hx-disabled-elt="this"
+              id="btnCalendar">
+        <i class="fas fa-calendar-alt text-sm mr-2"></i>
+        Calendar
+      </button>
+
+      <button @click="if (currentPanel !== 'revenue' && !isLoading) { activeTab = 'revenue'; shouldScroll = true; $el.dispatchEvent(new Event('triggerHtmx')); }"
+              :class="activeTab === 'revenue' ? 'btn-primary text-white' : 'btn-outline border-gray-800 text-gray-800 hover:bg-gray-100'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300"
+              :disabled="isLoading"
+              hx-get="{% url 'revenue_panel' %}"
+              hx-target="#reportsPanel"
+              hx-swap="innerHTML"
+              hx-trigger="triggerHtmx"
+              hx-disabled-elt="this"
+              id="btnRevenue">
+        <i class="fas fa-chart-area text-sm mr-2"></i>
+        Revenue Analytics
+      </button>
+
+      <button @click="if (currentPanel !== 'reports' && !isLoading) { activeTab = 'reports'; shouldScroll = true; $el.dispatchEvent(new Event('triggerHtmx')); }"
+              :class="activeTab === 'reports' ? 'btn-primary text-white' : 'btn-outline border-gray-800 text-gray-800 hover:bg-gray-100'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300"
+              :disabled="isLoading"
+              hx-get="{% url 'reports_panel' %}"
+              hx-target="#reportsPanel"
+              hx-swap="innerHTML"
+              hx-trigger="triggerHtmx"
+              hx-disabled-elt="this"
+              id="btnReports">
+        <i class="fas fa-table text-sm mr-2"></i>
+        Reports Table
+      </button>
     </div>
 
     <!-- Content Panel -->
-    <div id="reportsPanel" 
+    <div id="reportsPanel"
          class="bg-white rounded-2xl border border-gray-200 shadow-sm"
          x-show="animateIn"
          x-transition:enter="transition ease-out duration-500 delay-300"
          x-transition:enter-start="opacity-0 translate-y-4"
          x-transition:enter-end="opacity-100 translate-y-0">
-        {% include "admin_panel/partials/_calendar_panel.html" %}
+      {% include "admin_panel/partials/_calendar_panel.html" %}
     </div>
 
-</main>
+  </main>
 
-<script>
+  <script>
 /** Re-inits the chart if #revenueChart exists in the current DOM */
 async function initRevenueChart() {
   const container = document.querySelector('#revenueChart');
@@ -245,19 +232,19 @@ async function initRevenueChart() {
 
   // Build a fresh chart with improved styling
   const options = {
-    chart: { 
-      type: "area", 
-      height: 350, 
+    chart: {
+      type: "area",
+      height: 350,
       toolbar: { show: false },
       fontFamily: 'Inter, system-ui, sans-serif'
     },
     dataLabels: { enabled: false },
-    stroke: { 
+    stroke: {
       curve: "smooth",
       width: 3
     },
     series: yearlyData.series,
-    xaxis: { 
+    xaxis: {
       categories: yearlyData.categories,
       labels: {
         style: {
@@ -278,18 +265,18 @@ async function initRevenueChart() {
       }
     },
     colors: ["#3B82F6"],
-    fill: { 
+    fill: {
       type: 'gradient',
-      gradient: { 
-        enabled: true, 
-        opacityFrom: 0.6, 
+      gradient: {
+        enabled: true,
+        opacityFrom: 0.6,
         opacityTo: 0.1,
         stops: [0, 90, 100]
-      } 
+      }
     },
-    tooltip: { 
-      y: { 
-        formatter: val => "₱" + Number(val).toLocaleString() 
+    tooltip: {
+      y: {
+        formatter: val => "₱" + Number(val).toLocaleString()
       }
     },
     grid: {
@@ -366,9 +353,9 @@ async function initRevenueChart() {
     }
   });
 })();
-</script>
+  </script>
 
-<style>
+  <style>
 /* Enhanced tab button active state */
 .btn-primary {
     box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
@@ -438,11 +425,12 @@ async function initRevenueChart() {
 .btn svg {
   color: inherit !important;
 }
-</style>
+  </style>
 
-<!-- FullCalendar JS - Loaded globally to prevent style loss on re-initialization -->
-<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+  <!-- FullCalendar JS - Loaded globally to prevent style loss on re-initialization -->
+  <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
 
 {% endblock %}
 
-{% block footer %}{% endblock %}
+{% block footer %}
+{% endblock %}

@@ -49,10 +49,14 @@ class BookingDetailsForm(forms.Form):
 
         today = timezone.localdate()
         if pickup_date <= today:
-            raise forms.ValidationError("Bookings must be made at least 1 day in advance.")
+            raise forms.ValidationError(
+                "Bookings must be made at least 1 day in advance."
+            )
 
         if return_date < pickup_date:
-            raise forms.ValidationError("Return date must be on or after the pickup date.")
+            raise forms.ValidationError(
+                "Return date must be on or after the pickup date."
+            )
 
         return cleaned_data
 

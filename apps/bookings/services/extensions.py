@@ -4,13 +4,12 @@ import logging
 from datetime import timedelta
 from decimal import Decimal
 
+from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
 from apps.admin_panel.models import Notification
 from apps.bookings.models import Booking, BookingExtension
-from django.contrib.auth.models import User
-
 
 logger = logging.getLogger(__name__)
 
@@ -39,24 +38,36 @@ def check_extension_feasibility(booking, new_return_date):
         exclude_booking_pk=booking.pk,
     )
 
-    reserved_extensions = BookingExtension.objects.filter(
-        booking__car=booking.car,
-        status=BookingExtension.Status.RESERVED,
-        previous_return_date__lt=new_return_date,
-        new_return_date__gt=booking.return_date,
-        reserved_until__gt=timezone.now(),
-    ).exclude(booking=booking).count()
+    reserved_extensions = (
+        BookingExtension.objects.filter(
+            booking__car=booking.car,
+            status=BookingExtension.Status.RESERVED,
+            previous_return_date__lt=new_return_date,
+            new_return_date__gt=booking.return_date,
+            reserved_until__gt=timezone.now(),
+        )
+        .exclude(booking=booking)
+        .count()
+    )
 
     if available_count - reserved_extensions <= 0:
         return False, "No availability for the selected extension period."
 
-    overlapping_bookings = Booking.objects.filter(
-        car=booking.car,
-        car_instance=booking.car_instance,
-        pickup_date__lt=new_return_date,
-        return_date__gt=booking.return_date,
-        status__in=[Booking.Status.PENDING, Booking.Status.APPROVED, Booking.Status.PAID],
-    ).exclude(pk=booking.pk).exists()
+    overlapping_bookings = (
+        Booking.objects.filter(
+            car=booking.car,
+            car_instance=booking.car_instance,
+            pickup_date__lt=new_return_date,
+            return_date__gt=booking.return_date,
+            status__in=[
+                Booking.Status.PENDING,
+                Booking.Status.APPROVED,
+                Booking.Status.PAID,
+            ],
+        )
+        .exclude(pk=booking.pk)
+        .exists()
+    )
 
     if overlapping_bookings:
         return (
@@ -70,16 +81,20 @@ def check_extension_feasibility(booking, new_return_date):
     buffer_days = turnaround_hours // 24
     buffered_return = new_return_date + timedelta(days=buffer_days)
 
-    shadow_lock_conflict = Booking.objects.filter(
-        blocks_car_instance=booking.car_instance,
-        pickup_date__lte=buffered_return,
-        return_date__gt=booking.return_date,
-        status__in=[
-            Booking.Status.PENDING_CONFIRMATION,
-            Booking.Status.PENDING,
-            Booking.Status.APPROVED,
-        ],
-    ).exclude(pk=booking.pk).exists()
+    shadow_lock_conflict = (
+        Booking.objects.filter(
+            blocks_car_instance=booking.car_instance,
+            pickup_date__lte=buffered_return,
+            return_date__gt=booking.return_date,
+            status__in=[
+                Booking.Status.PENDING_CONFIRMATION,
+                Booking.Status.PENDING,
+                Booking.Status.APPROVED,
+            ],
+        )
+        .exclude(pk=booking.pk)
+        .exists()
+    )
 
     if shadow_lock_conflict:
         return (

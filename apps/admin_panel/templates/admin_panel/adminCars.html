@@ -3,35 +3,31 @@
 {% block title %}Manage Cars{% endblock %}
 
 {% block navbar %}
-    {% include "partials/_admin-nav.html" %}
+  {% include "partials/_admin-nav.html" %}
 {% endblock %}
 
 {% block content %}
-{% load static %}
+  {% load static %}
 
-<!-- Main Content -->
-<main class="container mx-auto pt-24 px-6" 
-      x-data="{ 
-          activeTab: 'available',
-          filtersVisible: false,
-          animateIn: false
-      }"
-      x-init="setTimeout(() => animateIn = true, 100)">
+  <!-- Main Content -->
+  <main class="container mx-auto pt-24 px-6"
+        x-data="{ activeTab: 'available', filtersVisible: false, animateIn: false }"
+        x-init="setTimeout(() => animateIn = true, 100)">
 
     {% csrf_token %}
-    
+
     <!-- Clean Header with Animation -->
-    <div class="mb-12" 
+    <div class="mb-12"
          x-show="animateIn"
          x-transition:enter="transition ease-out duration-700"
          x-transition:enter-start="opacity-0 translate-y-8"
          x-transition:enter-end="opacity-100 translate-y-0">
-        <div class="flex items-center gap-4 mb-2">
-            <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center">
-                <i class="fas fa-car-side text-white"></i>
-            </div>
-            <h1 class="text-3xl font-bold text-gray-900">Manage Cars</h1>
+      <div class="flex items-center gap-4 mb-2">
+        <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center">
+          <i class="fas fa-car-side text-white"></i>
         </div>
+        <h1 class="text-3xl font-bold text-gray-900">Manage Cars</h1>
+      </div>
     </div>
 
     <!-- Clean Tab Navigation -->
@@ -40,186 +36,173 @@
          x-transition:enter="transition ease-out duration-700 delay-150"
          x-transition:enter-start="opacity-0 translate-y-4"
          x-transition:enter-end="opacity-100 translate-y-0">
-        
-        <button @click="activeTab = 'available'"
-                :class="activeTab === 'available' ? 'btn-primary' : 'btn-ghost'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
-                hx-get="{% url 'car_list_partial' 'available' %}"
-                hx-target="#car-list-container"
-                hx-include="#car-filters-form"
-                hx-indicator="#loading-spinner">
-            <i class="fas fa-check-circle text-sm mr-2"></i>
-            AVAILABLE
-        </button>
-        
-        <button @click="activeTab = 'booked'"
-                :class="activeTab === 'booked' ? 'btn-primary' : 'btn-ghost'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
-                hx-get="{% url 'car_list_partial' 'booked' %}"
-                hx-target="#car-list-container"
-                hx-include="#car-filters-form"
-                hx-indicator="#loading-spinner">
-            <i class="fas fa-calendar-alt text-sm mr-2"></i>
-            BOOKED
-        </button>
-        
-        <button @click="activeTab = 'in_use'"
-                :class="activeTab === 'in_use' ? 'btn-primary' : 'btn-ghost'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
-                hx-get="{% url 'car_list_partial' 'in_use' %}"
-                hx-target="#car-list-container"
-                hx-include="#car-filters-form"
-                hx-indicator="#loading-spinner">
-            <i class="fas fa-car text-sm mr-2"></i>
-            IN USE
-        </button>
-        
-        <button @click="activeTab = 'maintenance'"
-                :class="activeTab === 'maintenance' ? 'btn-primary' : 'btn-ghost'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
-                hx-get="{% url 'car_list_partial' 'maintenance' %}"
-                hx-target="#car-list-container"
-                hx-include="#car-filters-form"
-                hx-indicator="#loading-spinner">
-            <i class="fas fa-tools text-sm mr-2"></i>
-            MAINTENANCE
-        </button>
+
+      <button @click="activeTab = 'available'"
+              :class="activeTab === 'available' ? 'btn-primary' : 'btn-ghost'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+              hx-get="{% url 'car_list_partial' 'available' %}"
+              hx-target="#car-list-container"
+              hx-include="#car-filters-form"
+              hx-indicator="#loading-spinner">
+        <i class="fas fa-check-circle text-sm mr-2"></i>
+        AVAILABLE
+      </button>
+
+      <button @click="activeTab = 'booked'"
+              :class="activeTab === 'booked' ? 'btn-primary' : 'btn-ghost'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+              hx-get="{% url 'car_list_partial' 'booked' %}"
+              hx-target="#car-list-container"
+              hx-include="#car-filters-form"
+              hx-indicator="#loading-spinner">
+        <i class="fas fa-calendar-alt text-sm mr-2"></i>
+        BOOKED
+      </button>
+
+      <button @click="activeTab = 'in_use'"
+              :class="activeTab === 'in_use' ? 'btn-primary' : 'btn-ghost'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+              hx-get="{% url 'car_list_partial' 'in_use' %}"
+              hx-target="#car-list-container"
+              hx-include="#car-filters-form"
+              hx-indicator="#loading-spinner">
+        <i class="fas fa-car text-sm mr-2"></i>
+        IN USE
+      </button>
+
+      <button @click="activeTab = 'maintenance'"
+              :class="activeTab === 'maintenance' ? 'btn-primary' : 'btn-ghost'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+              hx-get="{% url 'car_list_partial' 'maintenance' %}"
+              hx-target="#car-list-container"
+              hx-include="#car-filters-form"
+              hx-indicator="#loading-spinner">
+        <i class="fas fa-tools text-sm mr-2"></i>
+        MAINTENANCE
+      </button>
     </div>
 
 
     <!-- Minimalist Filter Section -->
-<div class="mb-8"
-     x-show="animateIn"
-     x-transition:enter="transition ease-out duration-700 delay-300"
-     x-transition:enter-start="opacity-0 translate-y-4"
-     x-transition:enter-end="opacity-100 translate-y-0">
+    <div class="mb-8"
+         x-show="animateIn"
+         x-transition:enter="transition ease-out duration-700 delay-300"
+         x-transition:enter-start="opacity-0 translate-y-4"
+         x-transition:enter-end="opacity-100 translate-y-0">
 
-    <!-- Filter Header -->
-    <div class="flex items-center justify-between mb-4">
+      <!-- Filter Header -->
+      <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2 text-gray-600">
-            <i class="fas fa-filter"></i>
-            <span class="text-sm font-semibold">Filters</span>
+          <i class="fas fa-filter"></i>
+          <span class="text-sm font-semibold">Filters</span>
         </div>
         <button @click="filtersVisible = !filtersVisible"
                 class="btn btn-sm btn-ghost rounded-full">
-            <i class="fas fa-chevron-down transition-transform duration-200"
-               :class="filtersVisible ? 'rotate-180' : ''"></i>
+          <i class="fas fa-chevron-down transition-transform duration-200"
+             :class="filtersVisible ? 'rotate-180' : ''"></i>
         </button>
-    </div>
+      </div>
 
-    <!-- Filter Form -->
-    <div id="car-filters-form"
-         x-show="filtersVisible"
-         x-transition:enter="transition ease-out duration-300"
-         x-transition:enter-start="opacity-0 -translate-y-2"
-         x-transition:enter-end="opacity-100 translate-y-0"
-         x-transition:leave="transition ease-in duration-200"
-         x-transition:leave-start="opacity-100 translate-y-0"
-         x-transition:leave-end="opacity-0 -translate-y-2"
-         class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+      <!-- Filter Form -->
+      <div id="car-filters-form"
+           x-show="filtersVisible"
+           x-transition:enter="transition ease-out duration-300"
+           x-transition:enter-start="opacity-0 -translate-y-2"
+           x-transition:enter-end="opacity-100 translate-y-0"
+           x-transition:leave="transition ease-in duration-200"
+           x-transition:leave-start="opacity-100 translate-y-0"
+           x-transition:leave-end="opacity-0 -translate-y-2"
+           class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
 
-    <!-- Keep activeTab in the form so hx-include always submits current tab/status -->
-    <input type="hidden" name="status" x-model="activeTab" />
+        <!-- Keep activeTab in the form so hx-include always submits current tab/status -->
+        <input type="hidden" name="status" x-model="activeTab" />
 
-    <div class="space-y-6">
-            <!-- Search Bar -->
+        <div class="space-y-6">
+          <!-- Search Bar -->
+          <div class="relative">
+            <label for="search-input"
+                   class="block text-sm font-medium text-gray-600 mb-2">Search Vehicle</label>
             <div class="relative">
-                <label for="search-input" class="block text-sm font-medium text-gray-600 mb-2">
-                    Search Vehicle
-                </label>
-                <div class="relative">
-                    <input type="text"
-                           id="search-input"
-                           name="search"
-                           class="input input-bordered w-full pl-10 rounded-xl border-gray-200 focus:border-blue-500 focus:ring focus:ring-blue-100 transition"
-                           placeholder="Vehicle Name"
-                           :hx-get="'/admin_panel/cars/list/' + activeTab + '/'"
-                           hx-target="#car-list-container"
-                           hx-indicator="#loading-spinner"
-                           hx-include="#car-filters-form"
-                           hx-trigger="keyup changed delay:500ms, keyup[keyCode==13]">
-                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                </div>
+              <input type="text"
+                     id="search-input"
+                     name="search"
+                     class="input input-bordered w-full pl-10 rounded-xl border-gray-200 focus:border-blue-500 focus:ring focus:ring-blue-100 transition"
+                     placeholder="Vehicle Name"
+                     :hx-get="'/admin_panel/cars/list/' + activeTab + '/'"
+                     hx-target="#car-list-container"
+                     hx-indicator="#loading-spinner"
+                     hx-include="#car-filters-form"
+                     hx-trigger="keyup changed delay:500ms, keyup[keyCode==13]">
+              <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+            </div>
+          </div>
+
+          <!-- Filter Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Brand -->
+            <div>
+              <label for="brand-filter"
+                     class="block text-sm font-medium text-gray-600 mb-2">Brand</label>
+              <select id="brand-filter"
+                      name="brand"
+                      class="select select-bordered w-full rounded-xl border-gray-200 focus:border-blue-500">
+                <option value="">All Brands</option>
+                {% for value, display in brands %}<option value="{{ value }}">{{ display }}</option>{% endfor %}
+              </select>
             </div>
 
-            <!-- Filter Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <!-- Brand -->
-                <div>
-                    <label for="brand-filter" class="block text-sm font-medium text-gray-600 mb-2">
-                        Brand
-                    </label>
-                    <select id="brand-filter"
-                            name="brand"
-                            class="select select-bordered w-full rounded-xl border-gray-200 focus:border-blue-500">
-                        <option value="">All Brands</option>
-                        {% for value, display in brands %}
-                        <option value="{{ value }}">{{ display }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <!-- Category -->
-                <div>
-                    <label for="category-filter" class="block text-sm font-medium text-gray-600 mb-2">
-                        Category
-                    </label>
-                    <select id="category-filter"
-                            name="category"
-                            class="select select-bordered w-full rounded-xl border-gray-200 focus:border-blue-500">
-                        <option value="">All Categories</option>
-                        {% for value, display in categories %}
-                        <option value="{{ value }}">{{ display }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <!-- Fuel Type -->
-                <div>
-                    <label for="fuel-filter" class="block text-sm font-medium text-gray-600 mb-2">
-                        Fuel Type
-                    </label>
-                    <select id="fuel-filter"
-                            name="fuel_type"
-                            class="select select-bordered w-full rounded-xl border-gray-200 focus:border-blue-500">
-                        <option value="">All</option>
-                        {% for value, display in fuel_types %}
-                        <option value="{{ value }}">{{ display }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <!-- Transmission -->
-                <div>
-                    <label for="trans-filter" class="block text-sm font-medium text-gray-600 mb-2">
-                        Transmission
-                    </label>
-                    <select id="trans-filter"
-                            name="transmission"
-                            class="select select-bordered w-full rounded-xl border-gray-200 focus:border-blue-500">
-                        <option value="">All</option>
-                        {% for value, display in transmissions %}
-                        <option value="{{ value }}">{{ display }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
+            <!-- Category -->
+            <div>
+              <label for="category-filter"
+                     class="block text-sm font-medium text-gray-600 mb-2">Category</label>
+              <select id="category-filter"
+                      name="category"
+                      class="select select-bordered w-full rounded-xl border-gray-200 focus:border-blue-500">
+                <option value="">All Categories</option>
+                {% for value, display in categories %}<option value="{{ value }}">{{ display }}</option>{% endfor %}
+              </select>
             </div>
 
-            <!-- Apply Button -->
-            <div class="flex justify-end">
-                <button id="apply-filters-btn"
-                        class="btn btn-primary rounded-xl px-6 font-medium transition hover:shadow-md"
-                        :hx-get="'/admin_panel/cars/list/' + activeTab + '/'"
-                        hx-include="#car-filters-form"
-                        hx-target="#car-list-container"
-                        hx-indicator="#loading-spinner">
-                    <i class="fas fa-filter mr-2"></i>
-                    Apply
-                </button>
+            <!-- Fuel Type -->
+            <div>
+              <label for="fuel-filter"
+                     class="block text-sm font-medium text-gray-600 mb-2">Fuel Type</label>
+              <select id="fuel-filter"
+                      name="fuel_type"
+                      class="select select-bordered w-full rounded-xl border-gray-200 focus:border-blue-500">
+                <option value="">All</option>
+                {% for value, display in fuel_types %}<option value="{{ value }}">{{ display }}</option>{% endfor %}
+              </select>
             </div>
+
+            <!-- Transmission -->
+            <div>
+              <label for="trans-filter"
+                     class="block text-sm font-medium text-gray-600 mb-2">Transmission</label>
+              <select id="trans-filter"
+                      name="transmission"
+                      class="select select-bordered w-full rounded-xl border-gray-200 focus:border-blue-500">
+                <option value="">All</option>
+                {% for value, display in transmissions %}<option value="{{ value }}">{{ display }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <!-- Apply Button -->
+          <div class="flex justify-end">
+            <button id="apply-filters-btn"
+                    class="btn btn-primary rounded-xl px-6 font-medium transition hover:shadow-md"
+                    :hx-get="'/admin_panel/cars/list/' + activeTab + '/'"
+                    hx-include="#car-filters-form"
+                    hx-target="#car-list-container"
+                    hx-indicator="#loading-spinner">
+              <i class="fas fa-filter mr-2"></i>
+              Apply
+            </button>
+          </div>
         </div>
+      </div>
     </div>
-</div>
 
     <!-- Content Container -->
     <div class="relative min-h-[400px]"
@@ -228,26 +211,25 @@
          x-transition:enter-start="opacity-0 translate-y-4"
          x-transition:enter-end="opacity-100 translate-y-0">
 
-        <!-- Clean Loading Spinner -->
-        <div id="loading-spinner" 
-             class="htmx-indicator absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm transition-all duration-300 ease-in-out opacity-0 pointer-events-none">
-            <div class="relative">
-                <div class="w-12 h-12 border-4 border-gray-200 rounded-full animate-spin border-t-primary"></div>
-            </div>
-            <p class="text-sm text-gray-600 mt-4 font-medium">Loading vehicles...</p>
+      <!-- Clean Loading Spinner -->
+      <div id="loading-spinner"
+           class="htmx-indicator absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm transition-all duration-300 ease-in-out opacity-0 pointer-events-none">
+        <div class="relative">
+          <div class="w-12 h-12 border-4 border-gray-200 rounded-full animate-spin border-t-primary"></div>
         </div>
+        <p class="text-sm text-gray-600 mt-4 font-medium">Loading vehicles...</p>
+      </div>
 
-        <!-- Car List Container -->
-        <div id="car-list-container" 
-             hx-get="{% url 'car_list_partial' 'available' %}" 
-             hx-trigger="load"
-             hx-include="#car-filters-form">
-        </div>
+      <!-- Car List Container -->
+      <div id="car-list-container"
+           hx-get="{% url 'car_list_partial' 'available' %}"
+           hx-trigger="load"
+           hx-include="#car-filters-form"></div>
     </div>
 
-</main>
+  </main>
 
-<script>
+  <script>
     document.body.addEventListener('instanceStatusChanged', function() {
         setTimeout(function() {
             const activeTabBtn = document.querySelector('button.btn-primary[hx-get]');
@@ -256,9 +238,9 @@
             }
         }, 50);
     });
-</script>
+  </script>
 
-<style>
+  <style>
 /* Custom smooth animations */
 @keyframes fadeInUp {
     from {
@@ -292,8 +274,9 @@
 .btn-primary {
     box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
 }
-</style>
+  </style>
 
 {% endblock %}
 
-{% block footer %}{% endblock %}
+{% block footer %}
+{% endblock %}

@@ -4,7 +4,11 @@ from decimal import Decimal
 from django.contrib.auth.models import User
 from django.test import TestCase
 
-from apps.bookings.models import Booking, BookingManager, BookingQuerySet, PickupLocation
+from apps.bookings.models import (
+    Booking,
+    BookingQuerySet,
+    PickupLocation,
+)
 from apps.rentals.models import Car, CarInstance
 
 
@@ -160,7 +164,7 @@ class BookingQuerySetTests(TestCase):
         for target_subdir in ["models", "admin"]:
             dir_path = bookings_dir / target_subdir
             for py_file in dir_path.glob("*.py"):
-                with open(py_file, "r", encoding="utf-8") as f:
+                with open(py_file, encoding="utf-8") as f:
                     lines = f.readlines()
                     if len(lines) > 300:
                         oversized_files.append((py_file.name, len(lines)))
@@ -177,5 +181,6 @@ class BookingQuerySetTests(TestCase):
 
         bookings_dir = Path(__file__).resolve().parent.parent
         queries_dir = bookings_dir / "queries"
-        self.assertFalse(queries_dir.exists(), "bookings/queries/ directory should be deleted")
-
+        self.assertFalse(
+            queries_dir.exists(), "bookings/queries/ directory should be deleted"
+        )

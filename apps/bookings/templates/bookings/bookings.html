@@ -11,85 +11,85 @@
         from { opacity: 0; }
         to { opacity: 1; }
     }
-    
+
     @keyframes slideUp {
-        from { 
-            opacity: 0; 
+        from {
+            opacity: 0;
             transform: translateY(20px);
         }
-        to { 
-            opacity: 1; 
+        to {
+            opacity: 1;
             transform: translateY(0);
         }
     }
-    
+
     @keyframes slideInRight {
-        from { 
-            opacity: 0; 
+        from {
+            opacity: 0;
             transform: translateX(30px);
         }
-        to { 
-            opacity: 1; 
+        to {
+            opacity: 1;
             transform: translateX(0);
         }
     }
-    
+
     /* HTMX swap animations */
     .htmx-added {
         animation: slideUp 0.4s ease-out forwards;
     }
-    
+
     .htmx-settling {
         opacity: 1;
     }
-    
+
     .htmx-swapping {
         opacity: 0;
         transition: opacity 0.2s ease-out;
     }
-    
+
     /* Booking form container animation */
     #booking-form {
         transition: all 0.3s ease-out;
     }
-    
+
     #booking-form > div {
         animation: slideUp 0.5s ease-out forwards;
     }
-    
+
     /* Premium card styling */
     .booking-card {
         background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
         border: 1px solid rgba(59, 130, 246, 0.1);
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05),
                     0 10px 15px -3px rgba(59, 130, 246, 0.1);
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
-    
+
     .booking-card:hover {
         box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.15),
                     0 20px 40px -10px rgba(0, 0, 0, 0.1);
         transform: translateY(-2px);
     }
-    
+
     /* Input focus enhancement */
     .input-enhanced {
         transition: all 0.2s ease;
         border-color: #e5e7eb;
     }
-    
+
     .input-enhanced:focus {
         border-color: #3b82f6;
         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
         outline: none;
     }
-    
+
     /* Button glow effect */
     .btn-glow {
         position: relative;
         overflow: hidden;
     }
-    
+
     .btn-glow::before {
         content: '';
         position: absolute;
@@ -100,26 +100,26 @@
         background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
         transition: left 0.5s ease;
     }
-    
+
     .btn-glow:hover::before {
         left: 100%;
     }
-    
+
     /* Step indicator pulse */
     .step-active {
         animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     }
-    
+
     @keyframes pulse {
         0%, 100% { opacity: 1; }
         50% { opacity: 0.7; }
     }
-    
+
     /* Animate fade-in class */
     .animate-fade-in {
         animation: slideUp 0.5s ease-out forwards;
     }
-    
+
     /* Smooth scrolling */
     html {
         scroll-behavior: smooth;
@@ -127,7 +127,7 @@
 </style>
 
 <main class="container mx-auto pt-24 px-4 pb-16 max-w-6xl">
-    
+
     <!-- Selected Car Details -->
     <div id="selected-car-details" class="card lg:card-side bg-white shadow-xl mb-10 overflow-hidden border border-blue-100/50 hover:shadow-2xl transition-all duration-500" style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);">
         <!-- Car Image with Overlay -->
@@ -156,7 +156,7 @@
                 {% endif %}
             </div>
         </figure>
-        
+
         <div class="card-body lg:w-3/5 p-6 lg:p-8">
             <!-- Car Name and Rate -->
             <div class="flex flex-col md:flex-row md:justify-between md:items-start gap-4 mb-2">
@@ -171,10 +171,10 @@
                     <span class="text-blue-100 ml-1 text-sm">/day</span>
                 </div>
             </div>
-            
+
             <!-- Divider -->
             <div class="h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent my-4"></div>
-            
+
             <!-- Car Features Grid -->
             <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
                 <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
@@ -186,7 +186,7 @@
                         <p class="font-semibold text-gray-800 text-sm">{{ car.get_fuel_type_display }}</p>
                     </div>
                 </div>
-                
+
                 <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
                     <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-gear text-blue-600"></i>
@@ -196,7 +196,7 @@
                         <p class="font-semibold text-gray-800 text-sm">{{ car.get_transmission_display }}</p>
                     </div>
                 </div>
-                
+
                 <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
                     <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-user-group text-blue-600"></i>
@@ -206,7 +206,7 @@
                         <p class="font-semibold text-gray-800 text-sm">{{ car.seats }} Passengers</p>
                     </div>
                 </div>
-                
+
                 <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
                     <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-tag text-blue-600"></i>
@@ -216,7 +216,7 @@
                         <p class="font-semibold text-gray-800 text-sm">{{ car.get_category_display }}</p>
                     </div>
                 </div>
-                
+
                 <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
                     <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-car text-green-600"></i>
@@ -226,7 +226,7 @@
                         <p class="font-semibold text-gray-800 text-sm">{{ car.available_instance_count }} Units</p>
                     </div>
                 </div>
-                
+
                 <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
                     <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-car-side text-blue-600"></i>
@@ -239,7 +239,7 @@
             </div>
         </div>
     </div>
-    
+
     {% comment %} <!-- Booking Process Steps -->
     <div class="mb-8">
         <ul class="steps steps-horizontal w-full">
@@ -249,8 +249,8 @@
             <li class="step">Confirmation</li>
         </ul>
     </div> {% endcomment %}
-    
-    <!-- Booking Form -->  
+
+    <!-- Booking Form -->
     <form
         id="booking-form"
         data-testid="booking-form"
@@ -278,7 +278,7 @@
                         <p class="text-base-content/70 text-sm">Full coverage insurance included with all bookings</p>
                     </div>
                 </div>
-                
+
                 <div class="card bg-base-100 border border-base-200 shadow-md hover:shadow-lg transition-shadow">
                     <div class="card-body items-center text-center">
                         <div class="text-3xl text-primary mb-3">
@@ -288,7 +288,7 @@
                         <p class="text-base-content/70 text-sm">Our customer service team is available around the clock</p>
                     </div>
                 </div>
-                
+
                 <div class="card bg-base-100 border border-base-200 shadow-md hover:shadow-lg transition-shadow">
                     <div class="card-body items-center text-center">
                         <div class="text-3xl text-primary mb-3">

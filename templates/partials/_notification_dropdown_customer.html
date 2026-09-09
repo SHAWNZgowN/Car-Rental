@@ -4,7 +4,8 @@
 {% load humanize %}
 
 <!-- Hidden data attribute for badge update -->
-<div data-notification-count="{{ notification_count|default:0 }}" class="hidden"></div>
+<div data-notification-count="{{ notification_count|default:0 }}"
+     class="hidden"></div>
 
 <div class="absolute right-0 mt-3 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl shadow-gray-300/50 border border-gray-100 overflow-hidden z-50 transform origin-top-right"
      x-show="notificationOpen"
@@ -15,95 +16,99 @@
      x-transition:leave-start="opacity-100 scale-100 translate-y-0"
      x-transition:leave-end="opacity-0 scale-90 -translate-y-3"
      @click.away="notificationOpen = false">
-    
-    <!-- Header -->
-    <div class="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 px-5 sm:px-6 py-4 sm:py-5 relative overflow-hidden">
-        <!-- Decorative circles -->
-        <div class="absolute -top-4 -right-4 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
-        <div class="absolute -bottom-4 -left-4 w-20 h-20 bg-white/10 rounded-full blur-xl"></div>
-        
-        <div class="relative flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center shadow-inner">
-                    <i class="fas fa-bell text-white text-sm sm:text-base"></i>
-                </div>
-                <h3 class="text-base sm:text-lg font-bold text-white">Notifications</h3>
-            </div>
+
+  <!-- Header -->
+  <div class="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 px-5 sm:px-6 py-4 sm:py-5 relative overflow-hidden">
+    <!-- Decorative circles -->
+    <div class="absolute -top-4 -right-4 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
+    <div class="absolute -bottom-4 -left-4 w-20 h-20 bg-white/10 rounded-full blur-xl"></div>
+
+    <div class="relative flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center shadow-inner">
+          <i class="fas fa-bell text-white text-sm sm:text-base"></i>
         </div>
-        
-        <!-- Count Badge -->
-        {% if notification_count > 0 %}
-        <div class="relative mt-3 flex items-center gap-2">
-            <div class="bg-white/20 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-2 shadow-inner">
-                <div class="w-2 h-2 bg-white rounded-full animate-pulse shadow-sm shadow-white/50"></div>
-                <span class="text-xs sm:text-sm text-white font-semibold">{{ notification_count }} unread</span>
-            </div>
+        <h3 class="text-base sm:text-lg font-bold text-white">Notifications</h3>
+      </div>
+    </div>
+
+    <!-- Count Badge -->
+    {% if notification_count > 0 %}
+      <div class="relative mt-3 flex items-center gap-2">
+        <div class="bg-white/20 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-2 shadow-inner">
+          <div class="w-2 h-2 bg-white rounded-full animate-pulse shadow-sm shadow-white/50"></div>
+          <span class="text-xs sm:text-sm text-white font-semibold">{{ notification_count }} unread</span>
         </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Notification List Container -->
+  <div class="max-h-80 sm:max-h-96 overflow-y-auto custom-scrollbar">
+    {% if notifications %}
+      <!-- Recent Notifications Section (includes read items) -->
+      <div class="divide-y divide-gray-50">
+        {% for notification in notifications %}
+          {% include "partials/_notification_item_customer.html" with notification=notification %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <!-- Empty State -->
+      <div class="flex flex-col items-center justify-center py-10 sm:py-12 px-6">
+        <!-- Icon Circle -->
+        <div class="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-blue-100/50">
+          <i class="fas fa-check-circle text-2xl sm:text-3xl text-blue-500"></i>
+        </div>
+
+        <!-- Heading -->
+        <h3 class="text-base sm:text-lg font-bold text-gray-800 mb-2">All Caught Up!</h3>
+
+        <!-- Description -->
+        <p class="text-xs sm:text-sm text-gray-500 text-center max-w-xs leading-relaxed">
+          You don't have any new notifications right now. We'll let you know when something needs your attention.
+        </p>
+
+        <!-- Decorative Element -->
+        <div class="mt-5 flex gap-2">
+          <div class="w-2 h-2 bg-blue-300 rounded-full animate-bounce"
+               style="animation-delay: 0s"></div>
+          <div class="w-2 h-2 bg-blue-400 rounded-full animate-bounce"
+               style="animation-delay: 0.15s"></div>
+          <div class="w-2 h-2 bg-blue-500 rounded-full animate-bounce"
+               style="animation-delay: 0.3s"></div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Footer -->
+  <div class="bg-gradient-to-r from-gray-50 to-gray-100 px-4 sm:px-6 py-3 sm:py-4 border-t border-gray-100">
+    <div class="flex items-center justify-between gap-2">
+      <a href="{% url 'booking_list' %}"
+         class="text-xs sm:text-sm text-blue-600 hover:text-blue-700 font-semibold transition-all duration-200 flex items-center gap-1.5 hover:gap-2.5">
+        <button hx-post="{% url 'mark_all_customer_notifications_read' %}"
+                hx-trigger="click"
+                hx-swap="none"
+                class="flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all duration-200">
+          <i class="fas fa-check-double text-xs sm:text-sm"></i>
+          <span class="hidden xs:inline">Mark all</span> read
+        </button>
+      </a>
+
+      <div class="text-xs text-red-500 flex items-center gap-1">
+        {% if read_count and read_count > 0 %}
+          <button hx-post="{% url 'delete_read_customer_notifications' %}"
+                  hx-trigger="click"
+                  hx-swap="none"
+                  hx-confirm="Remove all read notifications? This cannot be undone."
+                  class="flex items-center gap-1.5 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-all duration-200 text-red-600 hover:text-red-700 font-medium">
+            <i class="fas fa-trash-alt text-xs"></i>
+            <span class="hidden xs:inline">Remove</span> read
+          </button>
         {% endif %}
+      </div>
     </div>
-    
-    <!-- Notification List Container -->
-    <div class="max-h-80 sm:max-h-96 overflow-y-auto custom-scrollbar">
-        {% if notifications %}
-            <!-- Recent Notifications Section (includes read items) -->
-            <div class="divide-y divide-gray-50">
-                {% for notification in notifications %}
-                    {% include "partials/_notification_item_customer.html" with notification=notification %}
-                {% endfor %}
-            </div>
-        {% else %}
-            <!-- Empty State -->
-            <div class="flex flex-col items-center justify-center py-10 sm:py-12 px-6">
-                <!-- Icon Circle -->
-                <div class="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-blue-100/50">
-                    <i class="fas fa-check-circle text-2xl sm:text-3xl text-blue-500"></i>
-                </div>
-                
-                <!-- Heading -->
-                <h3 class="text-base sm:text-lg font-bold text-gray-800 mb-2">All Caught Up!</h3>
-                
-                <!-- Description -->
-                <p class="text-xs sm:text-sm text-gray-500 text-center max-w-xs leading-relaxed">
-                    You don't have any new notifications right now. We'll let you know when something needs your attention.
-                </p>
-                
-                <!-- Decorative Element -->
-                <div class="mt-5 flex gap-2">
-                    <div class="w-2 h-2 bg-blue-300 rounded-full animate-bounce" style="animation-delay: 0s"></div>
-                    <div class="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style="animation-delay: 0.15s"></div>
-                    <div class="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style="animation-delay: 0.3s"></div>
-                </div>
-            </div>
-        {% endif %}
-    </div>
-    
-    <!-- Footer -->
-    <div class="bg-gradient-to-r from-gray-50 to-gray-100 px-4 sm:px-6 py-3 sm:py-4 border-t border-gray-100">
-        <div class="flex items-center justify-between gap-2">
-            <a href="{% url 'booking_list' %}" class="text-xs sm:text-sm text-blue-600 hover:text-blue-700 font-semibold transition-all duration-200 flex items-center gap-1.5 hover:gap-2.5">
-                <button hx-post="{% url 'mark_all_customer_notifications_read' %}"
-                        hx-trigger="click"
-                        hx-swap="none"
-                        class="flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all duration-200">
-                    <i class="fas fa-check-double text-xs sm:text-sm"></i>
-                    <span class="hidden xs:inline">Mark all</span> read
-                </button>
-            </a>
-            
-            <div class="text-xs text-red-500 flex items-center gap-1">
-                {% if read_count and read_count > 0 %}
-                <button hx-post="{% url 'delete_read_customer_notifications' %}"
-                        hx-trigger="click"
-                        hx-swap="none"
-                        hx-confirm="Remove all read notifications? This cannot be undone."
-                        class="flex items-center gap-1.5 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-all duration-200 text-red-600 hover:text-red-700 font-medium">
-                    <i class="fas fa-trash-alt text-xs"></i>
-                    <span class="hidden xs:inline">Remove</span> read
-                </button>
-                {% endif %}
-            </div>
-        </div>
-    </div>
+  </div>
 </div>
 
 <!-- Custom Scrollbar Styles -->

@@ -51,7 +51,9 @@ def get_filtered_bookings_queryset(filters):
         week_start = now - timedelta(days=now.weekday())
         bookings = bookings.filter(created_at__gte=week_start)
     elif date_range == "month":
-        bookings = bookings.filter(created_at__year=now.year, created_at__month=now.month)
+        bookings = bookings.filter(
+            created_at__year=now.year, created_at__month=now.month
+        )
     elif date_range == "year":
         bookings = bookings.filter(created_at__year=now.year)
 

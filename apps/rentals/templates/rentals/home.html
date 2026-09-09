@@ -1,196 +1,194 @@
-{% extends "base.html" %} 
-{% block title %}Home{% endblock %} 
-{% block content%}
-{% load static %}
+{% extends "base.html" %}
 
-<!-- Hero Section (Carousel) -->
-<div class="pt-16">
-  <div class="carousel w-full h-[50vh] md:h-[60vh] lg:h-[70vh]">
-    <!-- Slide 1 -->
-    <div id="slide1" class="carousel-item relative w-full">
-      <img
-        src="https://images.pexels.com/photos/3764984/pexels-photo-3764984.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2"
-        class="w-full h-full object-cover"
-        alt="Luxury Car"
-      />
-      <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-        <div class="text-center text-white">
-          <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-4">
-            Premium Car Rental
-          </h1>
-          <p class="text-xl md:text-2xl">Experience Luxury on Your Terms</p>
+{% block title %}Home{% endblock %}
+{% block content %}
+  {% load static %}
+
+  <!-- Hero Section (Carousel) -->
+  <div class="pt-16">
+    <div class="carousel w-full h-[50vh] md:h-[60vh] lg:h-[70vh]">
+      <!-- Slide 1 -->
+      <div id="slide1" class="carousel-item relative w-full">
+        <img src="https://images.pexels.com/photos/3764984/pexels-photo-3764984.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2"
+             class="w-full h-full object-cover"
+             alt="Luxury Car" />
+        <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
+          <div class="text-center text-white">
+            <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-4">Premium Car Rental</h1>
+            <p class="text-xl md:text-2xl">Experience Luxury on Your Terms</p>
+          </div>
+        </div>
+        <div class="absolute left-5 right-5 top-1/2 flex -translate-y-1/2 transform justify-between">
+          <a href="#slide2" class="btn btn-circle bg-opacity-50">❮</a>
+          <a href="#slide2" class="btn btn-circle bg-opacity-50">❯</a>
         </div>
       </div>
-      <div class="absolute left-5 right-5 top-1/2 flex -translate-y-1/2 transform justify-between">
-        <a href="#slide2" class="btn btn-circle bg-opacity-50">❮</a>
-        <a href="#slide2" class="btn btn-circle bg-opacity-50">❯</a>
-      </div>
-    </div>
 
-    <!-- Slide 2 -->
-    <div id="slide2" class="carousel-item relative w-full">
-      <img
-        src="https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?fm=jpg&q=60&w=3000&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGNhciUyMHdhbGxwYXBlcnxlbnwwfHwwfHx8MA%3D%3D"
-        class="w-full h-full object-cover"
-        alt="Luxury Car"
-      />
-      <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-        <div class="text-center text-white">
-          <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-4">
-            Premium Car Rental
-          </h1>
-          <p class="text-xl md:text-2xl">Experience Luxury on Your Terms</p>
+      <!-- Slide 2 -->
+      <div id="slide2" class="carousel-item relative w-full">
+        <img src="https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?fm=jpg&q=60&w=3000&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGNhciUyMHdhbGxwYXBlcnxlbnwwfHwwfHx8MA%3D%3D"
+             class="w-full h-full object-cover"
+             alt="Luxury Car" />
+        <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
+          <div class="text-center text-white">
+            <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-4">Premium Car Rental</h1>
+            <p class="text-xl md:text-2xl">Experience Luxury on Your Terms</p>
+          </div>
         </div>
-      </div>
-      <div class="absolute left-5 right-5 top-1/2 flex -translate-y-1/2 transform justify-between">
-        <a href="#slide1" class="btn btn-circle bg-opacity-50">❮</a>
-        <a href="#slide1" class="btn btn-circle bg-opacity-50">❯</a>
+        <div class="absolute left-5 right-5 top-1/2 flex -translate-y-1/2 transform justify-between">
+          <a href="#slide1" class="btn btn-circle bg-opacity-50">❮</a>
+          <a href="#slide1" class="btn btn-circle bg-opacity-50">❯</a>
+        </div>
       </div>
     </div>
   </div>
-</div>
 
-<!-- Search & Filter Section -->
-<div class="relative z-10 mx-2 sm:mx-4 md:mx-auto max-w-screen-lg -mt-12 sm:-mt-16">
-  <div class="bg-white shadow-xl rounded-xl p-4 sm:p-6 md:p-8 backdrop-blur-lg border border-gray-100">
-    <div class="mb-4 sm:mb-6">
-      <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-2 flex items-center">
-        <i class="fas fa-search text-primary mr-2 text-lg sm:text-xl"></i> 
-        <span>Find Your Perfect Ride</span>
-      </h2>
-      <p class="text-sm sm:text-base text-gray-600">Customize your search to discover the ideal vehicle for your needs</p>
-    </div>
+  <!-- Search & Filter Section -->
+  <div class="relative z-10 mx-2 sm:mx-4 md:mx-auto max-w-screen-lg -mt-12 sm:-mt-16">
+    <div class="bg-white shadow-xl rounded-xl p-4 sm:p-6 md:p-8 backdrop-blur-lg border border-gray-100">
+      <div class="mb-4 sm:mb-6">
+        <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-2 flex items-center">
+          <i class="fas fa-search text-primary mr-2 text-lg sm:text-xl"></i>
+          <span>Find Your Perfect Ride</span>
+        </h2>
+        <p class="text-sm sm:text-base text-gray-600">Customize your search to discover the ideal vehicle for your needs</p>
+      </div>
 
-    <!-- Search Bar -->
-    <div class="mb-4 sm:mb-6">
-      <div class="relative group">
-        <input 
-          type="text" 
-          id="search-input"
-          name="search"
-          placeholder="Search Vehicles" 
-          class="input input-bordered w-full h-12 sm:h-14 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-12 pr-10 sm:pr-12 text-sm sm:text-base md:text-lg transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20 focus:bg-white shadow-sm hover:shadow-md focus:shadow-lg"
-          hx-get="{% url 'search_cars' %}"
-          hx-trigger="keyup changed delay:300ms"
-          hx-target="#car-listings"
-          hx-indicator="#loading-indicator"
-          hx-include="#filter-form"
-          autocomplete="off"
-        />
-        <!-- Search Icon -->
-        <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-4 pointer-events-none">
-          <i class="fas fa-search text-gray-400 text-base sm:text-lg md:text-xl transition-colors duration-200 group-focus-within:text-primary"></i>
+      <!-- Search Bar -->
+      <div class="mb-4 sm:mb-6">
+        <div class="relative group">
+          <input type="text"
+                 id="search-input"
+                 name="search"
+                 placeholder="Search Vehicles"
+                 class="input input-bordered w-full h-12 sm:h-14 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-12 pr-10 sm:pr-12 text-sm sm:text-base md:text-lg transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20 focus:bg-white shadow-sm hover:shadow-md focus:shadow-lg"
+                 hx-get="{% url 'search_cars' %}"
+                 hx-trigger="keyup changed delay:300ms"
+                 hx-target="#car-listings"
+                 hx-indicator="#loading-indicator"
+                 hx-include="#filter-form"
+                 autocomplete="off" />
+          <!-- Search Icon -->
+          <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-4 pointer-events-none">
+            <i class="fas fa-search text-gray-400 text-base sm:text-lg md:text-xl transition-colors duration-200 group-focus-within:text-primary"></i>
+          </div>
+          <!-- Clear Button -->
+          <button type="button"
+                  id="clear-search"
+                  class="absolute inset-y-0 right-0 pr-3 sm:pr-4 text-gray-400 hover:text-primary transition-all duration-200 hidden opacity-0"
+                  onclick="document.getElementById('search-input').value = ''; document.getElementById('search-input').dispatchEvent(new Event('keyup')); this.classList.add('hidden'); this.classList.remove('flex');"
+                  aria-label="Clear search">
+            <i class="fas fa-times-circle text-base sm:text-lg md:text-xl hover:scale-110 transition-transform duration-200"></i>
+          </button>
         </div>
-        <!-- Clear Button -->
-        <button 
-          type="button"
-          id="clear-search"
-          class="absolute inset-y-0 right-0 pr-3 sm:pr-4 text-gray-400 hover:text-primary transition-all duration-200 hidden opacity-0"
-          onclick="document.getElementById('search-input').value = ''; document.getElementById('search-input').dispatchEvent(new Event('keyup')); this.classList.add('hidden'); this.classList.remove('flex');"
-          aria-label="Clear search"
-        >
-          <i class="fas fa-times-circle text-base sm:text-lg md:text-xl hover:scale-110 transition-transform duration-200"></i>
-        </button>
+        <!-- Helper Text -->
+        <div class="mt-2 flex items-center justify-between flex-wrap gap-2">
+          <p class="text-xs sm:text-sm text-gray-500 flex items-center">
+            <i class="fas fa-info-circle mr-1 text-xs sm:text-sm"></i>
+            <span class="hidden sm:inline">Start typing to see instant results</span>
+            <span class="sm:hidden">Type to search instantly</span>
+          </p>
+          <!-- Search status indicator -->
+          <span id="search-status" class="text-xs text-gray-400 hidden">
+            <i class="fas fa-spinner fa-spin mr-1"></i>
+            Searching...
+          </span>
+        </div>
       </div>
-      <!-- Helper Text -->
-      <div class="mt-2 flex items-center justify-between flex-wrap gap-2">
-        <p class="text-xs sm:text-sm text-gray-500 flex items-center">
-          <i class="fas fa-info-circle mr-1 text-xs sm:text-sm"></i>
-          <span class="hidden sm:inline">Start typing to see instant results</span>
-          <span class="sm:hidden">Type to search instantly</span>
-        </p>
-        <!-- Search status indicator -->
-        <span id="search-status" class="text-xs text-gray-400 hidden">
-          <i class="fas fa-spinner fa-spin mr-1"></i>
-          Searching...
-        </span>
-      </div>
-    </div>
 
-  <form id="filter-form"> 
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 sm:gap-6"
-         x-data="{ showMobileFilters: false }">
-      
-      <!-- Mobile Filter Toggle -->
-      <div class="md:hidden w-full flex justify-between items-center">
-        <button @click="showMobileFilters = !showMobileFilters" 
-                type="button"
-                class="btn btn-outline btn-primary gap-2 w-full h-12 text-sm sm:text-base">
-          <i class="fas fa-sliders-h text-sm sm:text-base"></i>
-          <span x-text="showMobileFilters ? 'Hide Filters' : 'Show Filters'"></span>
-          <i :class="showMobileFilters ? 'fas fa-chevron-up' : 'fas fa-chevron-down'" class="ml-auto text-sm"></i>
-        </button>
-      </div>
-      
-      <!-- Filters Container -->
-      <div class="md:contents" x-show="showMobileFilters || window.innerWidth >= 768" 
-           x-transition:enter="transition ease-out duration-300"
-           x-transition:enter-start="opacity-0 transform -translate-y-4"
-           x-transition:enter-end="opacity-100 transform translate-y-0">
-        
-         <!-- Brand Filter (Populated) -->
+      <form id="filter-form">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 sm:gap-6"
+             x-data="{ showMobileFilters: false }">
+
+          <!-- Mobile Filter Toggle -->
+          <div class="md:hidden w-full flex justify-between items-center">
+            <button @click="showMobileFilters = !showMobileFilters"
+                    type="button"
+                    class="btn btn-outline btn-primary gap-2 w-full h-12 text-sm sm:text-base">
+              <i class="fas fa-sliders-h text-sm sm:text-base"></i>
+              <span x-text="showMobileFilters ? 'Hide Filters' : 'Show Filters'"></span>
+              <i :class="showMobileFilters ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"
+                 class="ml-auto text-sm"></i>
+            </button>
+          </div>
+
+          <!-- Filters Container -->
+          <div class="md:contents"
+               x-show="showMobileFilters || window.innerWidth >= 768"
+               x-transition:enter="transition ease-out duration-300"
+               x-transition:enter-start="opacity-0 transform -translate-y-4"
+               x-transition:enter-end="opacity-100 transform translate-y-0">
+
+            <!-- Brand Filter (Populated) -->
             <div class="flex flex-col">
-                <label class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
-                  <i class="fas fa-tag text-primary mr-2 text-xs sm:text-sm"></i>
-                  <span>Brand</span>
-                </label>
-                <div class="relative">
-                  <select name="brand" class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20">
-                    <option value="" selected>All</option>
-                    {% for value, display_name in brand_choices %} <option value="{{ value }}">{{ display_name }}</option> {% endfor %}
-                  </select>
-                  <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
-                    <i class="fas fa-car"></i>
-                  </div>
+              <label class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
+                <i class="fas fa-tag text-primary mr-2 text-xs sm:text-sm"></i>
+                <span>Brand</span>
+              </label>
+              <div class="relative">
+                <select name="brand"
+                        class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20">
+                  <option value="" selected>All</option>
+                  {% for value, display_name in brand_choices %}<option value="{{ value }}">{{ display_name }}</option>{% endfor %}
+                </select>
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
+                  <i class="fas fa-car"></i>
                 </div>
+              </div>
             </div>
             <!-- Category Filter (Populated) -->
-             <div class="flex flex-col">
-                <label class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
-                  <i class="fas fa-car-side text-primary mr-2 text-xs sm:text-sm"></i> 
-                  <span>Category</span>
-                </label>
-                <div class="relative">
-                  <select name="category" class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20">
-                    <option value="" selected>All</option>
-                    {% for value, display_name in category_choices %} <option value="{{ value }}">{{ display_name }}</option> {% endfor %}
-                  </select>
-                  <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
-                    <i class="fas fa-layer-group"></i>
-                  </div>
+            <div class="flex flex-col">
+              <label class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
+                <i class="fas fa-car-side text-primary mr-2 text-xs sm:text-sm"></i>
+                <span>Category</span>
+              </label>
+              <div class="relative">
+                <select name="category"
+                        class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20">
+                  <option value="" selected>All</option>
+                  {% for value, display_name in category_choices %}<option value="{{ value }}">{{ display_name }}</option>{% endfor %}
+                </select>
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
+                  <i class="fas fa-layer-group"></i>
                 </div>
+              </div>
             </div>
             <!-- Transmission Filter (Populated) -->
             <div class="flex flex-col">
-                <label class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
-                  <i class="fas fa-cogs text-primary mr-2 text-xs sm:text-sm"></i> 
-                  <span>Transmission</span>
-                </label>
-                <div class="relative">
-                  <select name="transmission" class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20">
-                    <option value="" selected>All</option>
-                    {% for value, display_name in transmission_choices %} <option value="{{ value }}">{{ display_name }}</option> {% endfor %}
-                  </select>
-                  <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
-                    <i class="fas fa-sliders-h"></i>
-                  </div>
+              <label class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
+                <i class="fas fa-cogs text-primary mr-2 text-xs sm:text-sm"></i>
+                <span>Transmission</span>
+              </label>
+              <div class="relative">
+                <select name="transmission"
+                        class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20">
+                  <option value="" selected>All</option>
+                  {% for value, display_name in transmission_choices %}
+
+                    <option value="{{ value }}">{{ display_name }}</option>
+                  {% endfor %}
+                </select>
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
+                  <i class="fas fa-sliders-h"></i>
                 </div>
+              </div>
             </div>
             <!-- Fuel Type Filter (Populated) -->
-             <div class="flex flex-col">
-                <label class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
-                  <i class="fas fa-gas-pump text-primary mr-2 text-xs sm:text-sm"></i> 
-                  <span>Fuel Type</span>
-                </label>
-                <div class="relative">
-                  <select name="fuel_type" class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20">
-                    <option value="" selected>All</option>
-                    {% for value, display_name in fuel_type_choices %} <option value="{{ value }}">{{ display_name }}</option> {% endfor %}
-                  </select>
-                  <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
-                    <i class="fas fa-tint"></i>
-                  </div>
+            <div class="flex flex-col">
+              <label class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
+                <i class="fas fa-gas-pump text-primary mr-2 text-xs sm:text-sm"></i>
+                <span>Fuel Type</span>
+              </label>
+              <div class="relative">
+                <select name="fuel_type"
+                        class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20">
+                  <option value="" selected>All</option>
+                  {% for value, display_name in fuel_type_choices %}<option value="{{ value }}">{{ display_name }}</option>{% endfor %}
+                </select>
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
+                  <i class="fas fa-tint"></i>
                 </div>
+              </div>
             </div>
 
             <!-- Filter Button (Configured) -->
@@ -201,30 +199,27 @@
                       hx-target="#car-listings"
                       hx-indicator="#loading-indicator"
                       hx-include="#filter-form">
-                <i class="fas fa-filter text-sm sm:text-base"></i> 
+                <i class="fas fa-filter text-sm sm:text-base"></i>
                 <span class="hidden xs:inline sm:inline">FILTER</span>
                 <span class="xs:hidden">Apply</span>
               </button>
             </div>
+          </div>
         </div>
-      </div>
-    </form>
+      </form>
+    </div>
   </div>
-</div>
 
-<!-- Featured Categories -->
-{% comment %} <div class="py-16 px-4">
+  <!-- Featured Categories -->
+  {% comment %} <div class="py-16 px-4">
   <div class="text-center mb-12">
     <h2 class="text-3xl font-bold text-gray-800">Featured Categories</h2>
     <p class="text-gray-600 mt-2">Browse our most popular vehicle types</p>
   </div>
-  
+
   <div class="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-screen-xl mx-auto">
     <!-- Category 1 -->
-    <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-all duration-300"
-         x-data="{ hover: false }"
-         @mouseenter="hover = true" 
-         @mouseleave="hover = false">
+    <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-all duration-300" x-data="{ hover: false }" @mouseenter="hover = true" @mouseleave="hover = false">
       <figure class="pt-6">
         <i class="fas fa-car-side text-5xl text-primary"></i>
       </figure>
@@ -232,19 +227,15 @@
         <h3 class="card-title text-lg">Luxury</h3>
         <p class="text-sm text-gray-600">Premium vehicles with exceptional comfort</p>
         <div class="card-actions">
-          <a href="" class="text-primary font-medium flex items-center gap-1"
-             :class="{ 'translate-x-1': hover }">
+          <a href="" class="text-primary font-medium flex items-center gap-1" :class="{ 'translate-x-1': hover }">
             Explore <i class="fas fa-arrow-right transition-transform duration-300" :class="{ 'translate-x-1': hover }"></i>
           </a>
         </div>
       </div>
     </div>
-    
+
     <!-- Category 2 -->
-    <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-all duration-300"
-         x-data="{ hover: false }"
-         @mouseenter="hover = true" 
-         @mouseleave="hover = false">
+    <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-all duration-300" x-data="{ hover: false }" @mouseenter="hover = true" @mouseleave="hover = false">
       <figure class="pt-6">
         <i class="fas fa-truck-monster text-5xl text-primary"></i>
       </figure>
@@ -252,19 +243,15 @@
         <h3 class="card-title text-lg">SUVs</h3>
         <p class="text-sm text-gray-600">Spacious vehicles for adventure and family</p>
         <div class="card-actions">
-          <a href="" class="text-primary font-medium flex items-center gap-1"
-             :class="{ 'translate-x-1': hover }">
+          <a href="" class="text-primary font-medium flex items-center gap-1" :class="{ 'translate-x-1': hover }">
             Explore <i class="fas fa-arrow-right transition-transform duration-300" :class="{ 'translate-x-1': hover }"></i>
           </a>
         </div>
       </div>
     </div>
-    
+
     <!-- Category 3 -->
-    <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-all duration-300"
-         x-data="{ hover: false }"
-         @mouseenter="hover = true" 
-         @mouseleave="hover = false">
+    <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-all duration-300" x-data="{ hover: false }" @mouseenter="hover = true" @mouseleave="hover = false">
       <figure class="pt-6">
         <i class="fas fa-bolt text-5xl text-primary"></i>
       </figure>
@@ -272,19 +259,15 @@
         <h3 class="card-title text-lg">Sports</h3>
         <p class="text-sm text-gray-600">High-performance vehicles for thrill seekers</p>
         <div class="card-actions">
-          <a href="" class="text-primary font-medium flex items-center gap-1"
-             :class="{ 'translate-x-1': hover }">
+          <a href="" class="text-primary font-medium flex items-center gap-1" :class="{ 'translate-x-1': hover }">
             Explore <i class="fas fa-arrow-right transition-transform duration-300" :class="{ 'translate-x-1': hover }"></i>
           </a>
         </div>
       </div>
     </div>
-    
+
     <!-- Category 4 -->
-    <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-all duration-300"
-         x-data="{ hover: false }"
-         @mouseenter="hover = true" 
-         @mouseleave="hover = false">
+    <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-all duration-300" x-data="{ hover: false }" @mouseenter="hover = true" @mouseleave="hover = false">
       <figure class="pt-6">
         <i class="fas fa-leaf text-5xl text-primary"></i>
       </figure>
@@ -292,62 +275,61 @@
         <h3 class="card-title text-lg">Eco-Friendly</h3>
         <p class="text-sm text-gray-600">Electric and hybrid vehicles for sustainable travel</p>
         <div class="card-actions">
-          <a href="" class="text-primary font-medium flex items-center gap-1"
-             :class="{ 'translate-x-1': hover }">
+          <a href="" class="text-primary font-medium flex items-center gap-1" :class="{ 'translate-x-1': hover }">
             Explore <i class="fas fa-arrow-right transition-transform duration-300" :class="{ 'translate-x-1': hover }"></i>
           </a>
         </div>
       </div>
     </div>
   </div>
-</div> {% endcomment %}
+  </div> {% endcomment %}
 
-<!-- Car Listings with Loading Indicator -->
-<div class="px-4 py-8 bg-gray-50">
-  <div class="max-w-screen-xl mx-auto">
-    <div class="flex justify-between items-center mb-8">
-      <h2 class="text-3xl font-bold text-gray-800">Available Vehicles</h2>
-      <div class="flex gap-2">
-        {% comment %} <button class="btn btn-sm btn-ghost" id="grid-view">
+  <!-- Car Listings with Loading Indicator -->
+  <div class="px-4 py-8 bg-gray-50">
+    <div class="max-w-screen-xl mx-auto">
+      <div class="flex justify-between items-center mb-8">
+        <h2 class="text-3xl font-bold text-gray-800">Available Vehicles</h2>
+        <div class="flex gap-2">
+          {% comment %} <button class="btn btn-sm btn-ghost" id="grid-view">
           <i class="fas fa-th-large"></i>
         </button>
         <button class="btn btn-sm btn-ghost" id="list-view">
           <i class="fas fa-list"></i>
-        </button> {% endcomment %}
+          </button> {% endcomment %}
+        </div>
       </div>
-    </div>
-  
+
       <!-- Car listings container (Target for HTMX) -->
-    <!-- Initially populated by the 'home' view using the results partial structure -->
-    <div id="car-listings">
+      <!-- Initially populated by the 'home' view using the results partial structure -->
+      <div id="car-listings">
         {# Include the results partial to display the initial page load content #}
         {% include "rentals/partials/_car_listing_results.html" with page_obj=page_obj filter_params=request.GET %}
+      </div>
+
+      <!-- Loading Indicator for HTMX -->
+      <div id="loading-indicator" class="htmx-indicator text-center py-4">
+        <span class="loading loading-dots loading-lg text-primary"></span>
+      </div>
+
     </div>
-
-     <!-- Loading Indicator for HTMX -->
-     <div id="loading-indicator" class="htmx-indicator text-center py-4">
-       <span class="loading loading-dots loading-lg text-primary"></span>
-     </div>
-
   </div>
-</div>
 
-<!-- Custom Styles for Enhanced Mobile Experience -->
-<style>
+  <!-- Custom Styles for Enhanced Mobile Experience -->
+  <style>
   /* Smooth transitions for search input */
   #search-input {
     -webkit-appearance: none;
     -moz-appearance: none;
     appearance: none;
   }
-  
+
   /* Ensure proper touch targets on mobile (min 44x44px) */
   @media (max-width: 640px) {
     #search-input {
       min-height: 44px;
       font-size: 16px; /* Prevents iOS zoom on focus */
     }
-    
+
     #clear-search {
       min-width: 44px;
       min-height: 44px;
@@ -355,76 +337,76 @@
       align-items: center;
       justify-content: center;
     }
-    
+
     .btn {
       min-height: 44px;
     }
-    
+
     select {
       font-size: 16px; /* Prevents iOS zoom on focus */
     }
   }
-  
+
   /* Smooth opacity transition for clear button */
   #clear-search {
     transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
   }
-  
+
   #clear-search.flex {
     display: flex !important;
     align-items: center;
     justify-content: center;
   }
-  
+
   #clear-search:active {
     transform: scale(0.95);
   }
-  
+
   /* Enhanced focus states for accessibility */
   #search-input:focus {
     outline: none;
   }
-  
+
   /* Prevent layout shift during loading */
   #loading-indicator {
     min-height: 60px;
   }
-  
+
   /* Smooth scroll behavior */
   html {
     scroll-behavior: smooth;
   }
-  
+
   /* Custom scrollbar for webkit browsers */
   @media (min-width: 768px) {
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
     }
-    
+
     ::-webkit-scrollbar-track {
       background: #f1f5f9;
       border-radius: 4px;
     }
-    
+
     ::-webkit-scrollbar-thumb {
       background: #cbd5e1;
       border-radius: 4px;
     }
-    
+
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
   }
-</style>
+  </style>
 
-<script>
+  <script>
   // Enhanced search bar functionality with improved UX
   document.addEventListener('DOMContentLoaded', function() {
     const searchInput = document.getElementById('search-input');
     const clearButton = document.getElementById('clear-search');
     const searchStatus = document.getElementById('search-status');
-    
+
     if (searchInput && clearButton) {
       // Show/hide clear button based on input
       searchInput.addEventListener('input', function() {
@@ -436,30 +418,30 @@
           clearButton.classList.remove('flex', 'opacity-100');
         }
       });
-      
+
       // Show search status during HTMX requests
       searchInput.addEventListener('htmx:beforeRequest', function() {
         if (searchStatus && searchInput.value.length > 0) {
           searchStatus.classList.remove('hidden');
         }
       });
-      
+
       searchInput.addEventListener('htmx:afterRequest', function() {
         if (searchStatus) {
           searchStatus.classList.add('hidden');
         }
       });
-      
+
       // Add smooth focus animation
       searchInput.addEventListener('focus', function() {
         this.parentElement.classList.add('ring-2', 'ring-primary/20');
       });
-      
+
       searchInput.addEventListener('blur', function() {
         this.parentElement.classList.remove('ring-2', 'ring-primary/20');
       });
     }
   });
-</script>
+  </script>
 
 {% endblock %}

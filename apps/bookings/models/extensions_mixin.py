@@ -3,6 +3,7 @@ Mixin providing extension-related business logic for the Booking model.
 """
 
 from datetime import timedelta
+
 from django.conf import settings
 
 
@@ -26,14 +27,18 @@ class BookingExtensionMixin:
         booking_model = self.__class__
 
         # Check if this booking is currently active (PAID and IN_USE)
-        if self.status != self.Status.PAID or not self.car_instance or self.car_instance.status != 'in_use':
+        if (
+            self.status != self.Status.PAID
+            or not self.car_instance
+            or self.car_instance.status != "in_use"
+        ):
             return False
 
         # Check if user has any future bookings after this booking's return date
         future_bookings = booking_model.objects.filter(
             user=self.user,
             pickup_date__gt=self.return_date,
-            status__in=[self.Status.PENDING, self.Status.APPROVED, self.Status.PAID]
+            status__in=[self.Status.PENDING, self.Status.APPROVED, self.Status.PAID],
         ).exists()
 
         if future_bookings:
@@ -41,15 +46,19 @@ class BookingExtensionMixin:
 
         # Check for advance bookings "shadow locking" this specific car instance
         # Look for any booking that has locked this instance for pickup within 30 days
-        advance_booking_blocking = booking_model.objects.filter(
-            blocks_car_instance=self.car_instance,
-            pickup_date__lte=self.return_date + timedelta(days=30),
-            status__in=[
-                self.Status.PENDING_CONFIRMATION,
-                self.Status.PENDING,
-                self.Status.APPROVED
-            ]
-        ).exclude(pk=self.pk).exists()
+        advance_booking_blocking = (
+            booking_model.objects.filter(
+                blocks_car_instance=self.car_instance,
+                pickup_date__lte=self.return_date + timedelta(days=30),
+                status__in=[
+                    self.Status.PENDING_CONFIRMATION,
+                    self.Status.PENDING,
+                    self.Status.APPROVED,
+                ],
+            )
+            .exclude(pk=self.pk)
+            .exists()
+        )
 
         if advance_booking_blocking:
             return False
@@ -75,64 +84,74 @@ class BookingExtensionMixin:
 
         # Default response for non-extendable bookings
         default_response = {
-            'can_extend': False,
-            'is_blocked': False,
-            'is_limited': False,
-            'max_date': None,
-            'max_date_formatted': None,
-            'reason': None,
-            'next_booking_start': None,
+            "can_extend": False,
+            "is_blocked": False,
+            "is_limited": False,
+            "max_date": None,
+            "max_date_formatted": None,
+            "reason": None,
+            "next_booking_start": None,
         }
 
         # Basic eligibility: must be PAID with active car instance
         if self.status != self.Status.PAID:
-            default_response['reason'] = 'Booking must be in PAID status to extend.'
+            default_response["reason"] = "Booking must be in PAID status to extend."
             return default_response
 
         if not self.car_instance:
-            default_response['reason'] = 'No vehicle assigned to this booking.'
+            default_response["reason"] = "No vehicle assigned to this booking."
             return default_response
 
-        if self.car_instance.status != 'in_use':
-            default_response['reason'] = 'Vehicle is not currently in use.'
+        if self.car_instance.status != "in_use":
+            default_response["reason"] = "Vehicle is not currently in use."
             return default_response
 
         # Check for user's future bookings
         future_user_bookings = booking_model.objects.filter(
             user=self.user,
             pickup_date__gt=self.return_date,
-            status__in=[self.Status.PENDING, self.Status.APPROVED, self.Status.PAID]
+            status__in=[self.Status.PENDING, self.Status.APPROVED, self.Status.PAID],
         ).exists()
 
         if future_user_bookings:
-            default_response['reason'] = 'You have another booking scheduled after this one.'
+            default_response["reason"] = (
+                "You have another booking scheduled after this one."
+            )
             return default_response
 
         # Get buffer settings
-        turnaround_hours = getattr(settings, 'ADVANCE_BOOKING_TURNAROUND_HOURS', 24)
+        turnaround_hours = getattr(settings, "ADVANCE_BOOKING_TURNAROUND_HOURS", 24)
         buffer_days = turnaround_hours // 24
 
         # Find blocking bookings (advance bookings shadow locking this instance)
-        blocking_bookings = booking_model.objects.filter(
-            blocks_car_instance=self.car_instance,
-            pickup_date__gt=self.return_date,
-            status__in=[
-                self.Status.PENDING_CONFIRMATION,
-                self.Status.PENDING,
-                self.Status.APPROVED
-            ]
-        ).exclude(pk=self.pk).order_by('pickup_date')
+        blocking_bookings = (
+            booking_model.objects.filter(
+                blocks_car_instance=self.car_instance,
+                pickup_date__gt=self.return_date,
+                status__in=[
+                    self.Status.PENDING_CONFIRMATION,
+                    self.Status.PENDING,
+                    self.Status.APPROVED,
+                ],
+            )
+            .exclude(pk=self.pk)
+            .order_by("pickup_date")
+        )
 
         # Find regular future bookings on this instance
-        regular_future_bookings = booking_model.objects.filter(
-            car_instance=self.car_instance,
-            pickup_date__gt=self.return_date,
-            status__in=[
-                self.Status.PENDING,
-                self.Status.APPROVED,
-                self.Status.PAID
-            ]
-        ).exclude(pk=self.pk).order_by('pickup_date')
+        regular_future_bookings = (
+            booking_model.objects.filter(
+                car_instance=self.car_instance,
+                pickup_date__gt=self.return_date,
+                status__in=[
+                    self.Status.PENDING,
+                    self.Status.APPROVED,
+                    self.Status.PAID,
+                ],
+            )
+            .exclude(pk=self.pk)
+            .order_by("pickup_date")
+        )
 
         # Find the earliest constraint
         earliest_blocking = None
@@ -155,35 +174,35 @@ class BookingExtensionMixin:
             # Check if max_date is before or on current return date (blocked immediately)
             if max_date <= self.return_date:
                 return {
-                    'can_extend': False,
-                    'is_blocked': True,
-                    'is_limited': False,
-                    'max_date': None,
-                    'max_date_formatted': None,
-                    'reason': 'This vehicle is reserved for another customer immediately after your return.',
-                    'next_booking_start': earliest_blocking,
+                    "can_extend": False,
+                    "is_blocked": True,
+                    "is_limited": False,
+                    "max_date": None,
+                    "max_date_formatted": None,
+                    "reason": "This vehicle is reserved for another customer immediately after your return.",
+                    "next_booking_start": earliest_blocking,
                 }
 
             return {
-                'can_extend': True,
-                'is_blocked': False,
-                'is_limited': True,
-                'max_date': max_date,
-                'max_date_formatted': max_date.strftime('%b %d, %Y'),
-                'reason': f'Vehicle reserved starting {earliest_blocking.strftime("%b %d")}.',
-                'next_booking_start': earliest_blocking,
+                "can_extend": True,
+                "is_blocked": False,
+                "is_limited": True,
+                "max_date": max_date,
+                "max_date_formatted": max_date.strftime("%b %d, %Y"),
+                "reason": f"Vehicle reserved starting {earliest_blocking.strftime('%b %d')}.",
+                "next_booking_start": earliest_blocking,
             }
 
         # No blocking bookings - can extend freely (up to reasonable limit)
-        default_max_days = getattr(settings, 'MAX_EXTENSION_DAYS', 30)
+        default_max_days = getattr(settings, "MAX_EXTENSION_DAYS", 30)
         max_date = self.return_date + timedelta(days=default_max_days)
 
         return {
-            'can_extend': True,
-            'is_blocked': False,
-            'is_limited': False,
-            'max_date': max_date,
-            'max_date_formatted': max_date.strftime('%b %d, %Y'),
-            'reason': None,
-            'next_booking_start': None,
+            "can_extend": True,
+            "is_blocked": False,
+            "is_limited": False,
+            "max_date": max_date,
+            "max_date_formatted": max_date.strftime("%b %d, %Y"),
+            "reason": None,
+            "next_booking_start": None,
         }

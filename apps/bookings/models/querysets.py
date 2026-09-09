@@ -3,6 +3,7 @@ QuerySets and Managers for the bookings app.
 """
 
 from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 
@@ -116,4 +117,5 @@ class BookingManager(models.Manager.from_queryset(BookingQuerySet)):
     """
     Manager for Booking model using BookingQuerySet.
     """
+
     pass

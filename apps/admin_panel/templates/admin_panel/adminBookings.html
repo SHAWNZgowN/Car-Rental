@@ -3,54 +3,15 @@
 {% block title %}Manage Bookings{% endblock %}
 
 {% block navbar %}
-    {% include "partials/_admin-nav.html" %}
+  {% include "partials/_admin-nav.html" %}
 {% endblock %}
 
 {% block footer %}{% endblock %}
 
 {% block content %}
 
-<main class="container mx-auto pt-24 px-6" 
-      x-data="{ 
-          activeTab: new URLSearchParams(window.location.search).get('tab') || 'bookings', 
-          animateIn: false,
-          validTabs: ['bookings', 'pickups', 'returns', 'advance', 'completed', 'penalty'],
-          fromCalendar: new URLSearchParams(window.location.search).get('from_calendar') === 'true',
-          init() {
-              // Validate the tab parameter
-              if (!this.validTabs.includes(this.activeTab)) {
-                  this.activeTab = 'bookings';
-              }
-              // Animate in
-              setTimeout(() => this.animateIn = true, 100);
-              // Trigger the initial tab load after DOM is ready
-              this.$nextTick(() => {
-                  const tabBtn = document.querySelector(`button[data-tab='${this.activeTab}']`);
-                  if (tabBtn) {
-                      // If coming from calendar, append from_calendar param to HTMX request
-                      if (this.fromCalendar) {
-                          const currentUrl = tabBtn.getAttribute('hx-get');
-                          tabBtn.setAttribute('hx-get', currentUrl + '?from_calendar=true');
-                      }
-                      tabBtn.click();
-                      // Reset the HTMX URL after click (for subsequent clicks)
-                      if (this.fromCalendar) {
-                          setTimeout(() => {
-                              const originalUrl = tabBtn.getAttribute('hx-get').replace('?from_calendar=true', '');
-                              tabBtn.setAttribute('hx-get', originalUrl);
-                          }, 100);
-                      }
-                  }
-              });
-              // Watch for tab changes and update URL
-              this.$watch('activeTab', (newTab) => {
-                  const url = new URL(window.location);
-                  url.searchParams.set('tab', newTab);
-                  // Preserve highlight param if it exists
-                  history.pushState({}, '', url);
-              });
-          }
-      }">
+  <main class="container mx-auto pt-24 px-6"
+        x-data="{ activeTab: new URLSearchParams(window.location.search).get('tab') || 'bookings', animateIn: false, validTabs: ['bookings', 'pickups', 'returns', 'advance', 'completed', 'penalty'], fromCalendar: new URLSearchParams(window.location.search).get('from_calendar') === 'true', init() { // Validate the tab parameter if (!this.validTabs.includes(this.activeTab)) { this.activeTab = 'bookings'; } // Animate in setTimeout(() => this.animateIn = true, 100); // Trigger the initial tab load after DOM is ready this.$nextTick(() => { const tabBtn = document.querySelector(`button[data-tab='${this.activeTab}']`); if (tabBtn) { // If coming from calendar, append from_calendar param to HTMX request if (this.fromCalendar) { const currentUrl = tabBtn.getAttribute('hx-get'); tabBtn.setAttribute('hx-get', currentUrl + '?from_calendar=true'); } tabBtn.click(); // Reset the HTMX URL after click (for subsequent clicks) if (this.fromCalendar) { setTimeout(() => { const originalUrl = tabBtn.getAttribute('hx-get').replace('?from_calendar=true', ''); tabBtn.setAttribute('hx-get', originalUrl); }, 100); } } }); // Watch for tab changes and update URL this.$watch('activeTab', (newTab) => { const url = new URL(window.location); url.searchParams.set('tab', newTab); // Preserve highlight param if it exists history.pushState({}, '', url); }); } }">
 
     {% csrf_token %}
 
@@ -60,14 +21,14 @@
          x-transition:enter="transition ease-out duration-700"
          x-transition:enter-start="opacity-0 translate-y-8"
          x-transition:enter-end="opacity-100 translate-y-0">
-        <div class="flex items-center justify-between">
-            <div class="flex items-center gap-4">
-                <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center">
-                    <i class="fas fa-calendar-check text-white"></i>
-                </div>
-                <h1 class="text-3xl font-bold text-gray-900">Booking Management</h1>
-            </div>
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center">
+            <i class="fas fa-calendar-check text-white"></i>
+          </div>
+          <h1 class="text-3xl font-bold text-gray-900">Booking Management</h1>
         </div>
+      </div>
     </div>
 
     <!-- Clean Tab Navigation -->
@@ -76,82 +37,77 @@
          x-transition:enter="transition ease-out duration-700 delay-150"
          x-transition:enter-start="opacity-0 translate-y-4"
          x-transition:enter-end="opacity-100 translate-y-0">
-        
-        <button @click="activeTab = 'bookings'"
-                :class="activeTab === 'bookings' ? 'btn-primary' : 'btn-ghost'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
-                data-tab="bookings"
-                hx-get="{% url 'booking_list_partial' 'bookings' %}"
-                hx-target="#booking-content-container"
-                hx-indicator="#loading-spinner">
-            <i class="fas fa-book text-sm mr-2"></i>
-            INBOX
-        </button>
-        
-        <button @click="activeTab = 'pickups'"
-                :class="activeTab === 'pickups' ? 'btn-primary' : 'btn-ghost'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
-                data-tab="pickups"
-                hx-get="{% url 'booking_list_partial' 'pickups' %}"
-                hx-target="#booking-content-container"
-                hx-indicator="#loading-spinner">
-            <i class="fas fa-car-side text-sm mr-2"></i>
-            SCHEDULED PICKUPS
-        </button>
-        
-        <button @click="activeTab = 'returns'"
-                :class="activeTab === 'returns' ? 'btn-primary' : 'btn-ghost'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
-                data-tab="returns"
-                hx-get="{% url 'booking_list_partial' 'returns' %}"
-                hx-target="#booking-content-container"
-                hx-indicator="#loading-spinner">
-            <i class="fas fa-undo-alt text-sm mr-2"></i>
-            EXPECTED RETURNS
-        </button>
-        
-        <button @click="activeTab = 'advance'"
-                :class="activeTab === 'advance' ? 'btn-primary' : 'btn-ghost'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
-                data-tab="advance"
-                hx-get="{% url 'booking_list_partial' 'advance' %}"
-                hx-target="#booking-content-container"
-                hx-indicator="#loading-spinner">
-            <i class="fas fa-clock text-sm mr-2"></i>
-            ADVANCE BOOKINGS
-        </button>
 
-        <button @click="activeTab = 'completed'"
-                :class="activeTab === 'completed' ? 'btn-primary' : 'btn-ghost'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
-                data-tab="completed"
-                hx-get="{% url 'booking_list_partial' 'completed' %}"
-                hx-target="#booking-content-container"
-                hx-indicator="#loading-spinner">
-            <i class="fas fa-check-circle text-sm mr-2"></i>
-            COMPLETED
-        </button>
-        
-        <button @click="activeTab = 'penalty'"
-                :class="activeTab === 'penalty' ? 'btn-primary' : 'btn-ghost'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
-                data-tab="penalty"
-                hx-get="{% url 'booking_list_partial' 'penalty' %}"
-                hx-target="#booking-content-container"
-                hx-indicator="#loading-spinner">
-            <i class="fas fa-exclamation-triangle text-sm mr-2"></i>
-            PENALTY
-        </button>
-        
-        {% comment %} <button @click="activeTab = 'accounts'"
-                :class="activeTab === 'accounts' ? 'btn-primary' : 'btn-ghost'"
-                class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
-                hx-get="{% url 'booking_list_partial' 'accounts' %}"
-                hx-target="#booking-content-container"
-                hx-indicator="#loading-spinner">
+      <button @click="activeTab = 'bookings'"
+              :class="activeTab === 'bookings' ? 'btn-primary' : 'btn-ghost'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+              data-tab="bookings"
+              hx-get="{% url 'booking_list_partial' 'bookings' %}"
+              hx-target="#booking-content-container"
+              hx-indicator="#loading-spinner">
+        <i class="fas fa-book text-sm mr-2"></i>
+        INBOX
+      </button>
+
+      <button @click="activeTab = 'pickups'"
+              :class="activeTab === 'pickups' ? 'btn-primary' : 'btn-ghost'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+              data-tab="pickups"
+              hx-get="{% url 'booking_list_partial' 'pickups' %}"
+              hx-target="#booking-content-container"
+              hx-indicator="#loading-spinner">
+        <i class="fas fa-car-side text-sm mr-2"></i>
+        SCHEDULED PICKUPS
+      </button>
+
+      <button @click="activeTab = 'returns'"
+              :class="activeTab === 'returns' ? 'btn-primary' : 'btn-ghost'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+              data-tab="returns"
+              hx-get="{% url 'booking_list_partial' 'returns' %}"
+              hx-target="#booking-content-container"
+              hx-indicator="#loading-spinner">
+        <i class="fas fa-undo-alt text-sm mr-2"></i>
+        EXPECTED RETURNS
+      </button>
+
+      <button @click="activeTab = 'advance'"
+              :class="activeTab === 'advance' ? 'btn-primary' : 'btn-ghost'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+              data-tab="advance"
+              hx-get="{% url 'booking_list_partial' 'advance' %}"
+              hx-target="#booking-content-container"
+              hx-indicator="#loading-spinner">
+        <i class="fas fa-clock text-sm mr-2"></i>
+        ADVANCE BOOKINGS
+      </button>
+
+      <button @click="activeTab = 'completed'"
+              :class="activeTab === 'completed' ? 'btn-primary' : 'btn-ghost'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+              data-tab="completed"
+              hx-get="{% url 'booking_list_partial' 'completed' %}"
+              hx-target="#booking-content-container"
+              hx-indicator="#loading-spinner">
+        <i class="fas fa-check-circle text-sm mr-2"></i>
+        COMPLETED
+      </button>
+
+      <button @click="activeTab = 'penalty'"
+              :class="activeTab === 'penalty' ? 'btn-primary' : 'btn-ghost'"
+              class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md"
+              data-tab="penalty"
+              hx-get="{% url 'booking_list_partial' 'penalty' %}"
+              hx-target="#booking-content-container"
+              hx-indicator="#loading-spinner">
+        <i class="fas fa-exclamation-triangle text-sm mr-2"></i>
+        PENALTY
+      </button>
+
+      {% comment %} <button @click="activeTab = 'accounts'" :class="activeTab === 'accounts' ? 'btn-primary' : 'btn-ghost'" class="btn btn-md rounded-full px-6 font-medium transition-all duration-300 hover:shadow-md" hx-get="{% url 'booking_list_partial' 'accounts' %}" hx-target="#booking-content-container" hx-indicator="#loading-spinner">
             <i class="fas fa-users text-sm mr-2"></i>
             ACCOUNTS
-        </button> {% endcomment %}
+      </button> {% endcomment %}
     </div>
 
     <!-- Content Container -->
@@ -161,45 +117,45 @@
          x-transition:enter-start="opacity-0 translate-y-4"
          x-transition:enter-end="opacity-100 translate-y-0">
 
-        <!-- Clean Loading Spinner -->
-        <div id="loading-spinner" 
-             class="htmx-indicator absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm transition-all duration-300 ease-in-out opacity-0 pointer-events-none">
-            <div class="relative">
-                <div class="w-12 h-12 border-4 border-gray-200 rounded-full animate-spin border-t-primary"></div>
-            </div>
-            <p class="text-sm text-gray-600 mt-4 font-medium">Loading bookings...</p>
+      <!-- Clean Loading Spinner -->
+      <div id="loading-spinner"
+           class="htmx-indicator absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm transition-all duration-300 ease-in-out opacity-0 pointer-events-none">
+        <div class="relative">
+          <div class="w-12 h-12 border-4 border-gray-200 rounded-full animate-spin border-t-primary"></div>
         </div>
+        <p class="text-sm text-gray-600 mt-4 font-medium">Loading bookings...</p>
+      </div>
 
-        <div id="booking-content-container">
-            <!-- Tab content loads here via HTMX -->
-        </div>
+      <div id="booking-content-container">
+        <!-- Tab content loads here via HTMX -->
+      </div>
     </div>
 
     <!-- Clean Modal -->
     <!-- Modal Container (usually at the end of the file) -->
     <dialog id="booking_modal" class="modal modal-bottom sm:modal-middle">
-        <div class="modal-box max-w-9 w-full p-0">
-            <div id="modal-content">
-                <!-- Modal content will be loaded here via HTMX -->
-            </div>
+      <div class="modal-box max-w-9 w-full p-0">
+        <div id="modal-content">
+          <!-- Modal content will be loaded here via HTMX -->
         </div>
-        <form method="dialog" class="modal-backdrop">
-            <button>close</button>
-        </form>
+      </div>
+      <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+      </form>
     </dialog>
 
     <dialog id="decline_modal" class="modal modal-bottom sm:modal-middle">
-        <div class="modal-box max-w-3xl w-full p-0">
-            <div id="decline-modal-content">
-                <!-- Decline reason content loaded here via HTMX -->
-            </div>
+      <div class="modal-box max-w-3xl w-full p-0">
+        <div id="decline-modal-content">
+          <!-- Decline reason content loaded here via HTMX -->
         </div>
-        <form method="dialog" class="modal-backdrop">
-            <button>close</button>
-        </form>
+      </div>
+      <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+      </form>
     </dialog>
 
-<script>
+    <script>
 // Highlight booking from URL parameter
 document.addEventListener('DOMContentLoaded', function() {
     handleBookingHighlight();
@@ -215,23 +171,23 @@ document.body.addEventListener('htmx:afterSwap', function(event) {
 function handleBookingHighlight() {
     const urlParams = new URLSearchParams(window.location.search);
     const highlightId = urlParams.get('highlight');
-    
+
     if (highlightId) {
         // Find the booking card with matching ID
         const bookingCard = document.querySelector(`[data-booking-id="${highlightId}"]`);
-        
+
         if (bookingCard) {
             // Add highlight class
             bookingCard.classList.add('highlight-pulse');
-            
+
             // Scroll into view smoothly
             setTimeout(() => {
-                bookingCard.scrollIntoView({ 
-                    behavior: 'smooth', 
+                bookingCard.scrollIntoView({
+                    behavior: 'smooth',
                     block: 'center'
                 });
             }, 100);
-            
+
             // Remove highlight after 3 seconds
             setTimeout(() => {
                 bookingCard.classList.remove('highlight-pulse');
@@ -239,12 +195,12 @@ function handleBookingHighlight() {
         }
     }
 }
-</script>
+    </script>
 
 
-</main>
+  </main>
 
-<script>
+  <script>
     document.body.addEventListener('bookingListChanged', function() {
         setTimeout(function() {
             const activeTabBtn = document.querySelector('button.btn-primary[hx-get]');
@@ -253,9 +209,9 @@ function handleBookingHighlight() {
             }
         }, 50);
     });
-</script>
+  </script>
 
-<script>
+  <script>
 // Booking filters toggle (delegated). Placed in main template so it's attached once.
 (function(){
     function toggleBookingFilters(e){
@@ -273,9 +229,9 @@ function handleBookingHighlight() {
     // Delegated click listener attached once to body so HTMX swaps don't duplicate it.
     document.body.addEventListener('click', toggleBookingFilters);
 })();
-</script>
+  </script>
 
-<style>
+  <style>
 /* Enhanced loading animation */
 .htmx-indicator.htmx-request {
     opacity: 1 !important;
@@ -304,12 +260,12 @@ function handleBookingHighlight() {
 }
 
 @keyframes highlight-border {
-    0%, 100% { 
+    0%, 100% {
         border: 3px solid transparent;
         box-shadow: 0 0 0 rgba(59, 130, 246, 0);
         transform: scale(1);
     }
-    50% { 
+    50% {
         border: 3px solid rgb(59, 130, 246);
         box-shadow: 0 0 30px rgba(59, 130, 246, 0.5);
         transform: scale(1.02);
@@ -320,9 +276,9 @@ function handleBookingHighlight() {
 .booking-card.highlight-pulse {
     background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(147, 197, 253, 0.05) 100%);
 }
-</style>
+  </style>
 
-<script>
+  <script>
 // Prevent modal flashing by clearing modal content (or showing loader)
 // before HTMX swaps in new modal content.
 document.body.addEventListener('htmx:beforeRequest', function(evt) {
@@ -339,6 +295,6 @@ document.body.addEventListener('htmx:beforeRequest', function(evt) {
         // fail silently
     }
 });
-</script>
+  </script>
 
 {% endblock %}

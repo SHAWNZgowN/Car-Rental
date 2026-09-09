@@ -1,44 +1,46 @@
 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-    <h3 class="font-bold text-gray-700 mb-4">Transactions Today</h3>
-    
-    <div class="overflow-x-auto">
-        <table class="table w-full">
-            <thead>
-                <tr class="text-gray-500 border-b border-gray-100">
-                    <th>Time</th>
-                    <th>Guest</th>
-                    <th>Vehicle</th>
-                    <th>Total</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                <!-- Mock Row 1 -->
-                <tr class="hover:bg-gray-50 transition-colors">
-                    <td class="font-mono text-xs text-gray-500">10:45 AM</td>
-                    <td>
-                        <div class="font-bold text-gray-800">Maria Clara</div>
-                        <div class="text-xs text-gray-400">0917-123-4567</div>
-                    </td>
-                    <td>
-                        <div class="font-medium text-gray-700">Toyota Vios</div>
-                        <span class="badge badge-sm badge-ghost">ABC-123</span>
-                    </td>
-                    <td class="font-bold text-blue-600">₱4,500</td>
-                    <td><span class="badge badge-success badge-sm text-white">Paid</span></td>
-                    <td>
-                        <button class="btn btn-ghost btn-xs text-gray-500 hover:text-blue-600">
-                            <i class="fas fa-print"></i>
-                        </button>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        
-        <!-- Empty State -->
-        <div class="text-center py-8 hidden">
-            <p class="text-gray-400 text-sm">No walk-in bookings yet today.</p>
-        </div>
+  <h3 class="font-bold text-gray-700 mb-4">Transactions Today</h3>
+
+  <div class="overflow-x-auto">
+    <table class="table w-full">
+      <thead>
+        <tr class="text-gray-500 border-b border-gray-100">
+          <th>Time</th>
+          <th>Guest</th>
+          <th>Vehicle</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Mock Row 1 -->
+        <tr class="hover:bg-gray-50 transition-colors">
+          <td class="font-mono text-xs text-gray-500">10:45 AM</td>
+          <td>
+            <div class="font-bold text-gray-800">Maria Clara</div>
+            <div class="text-xs text-gray-400">0917-123-4567</div>
+          </td>
+          <td>
+            <div class="font-medium text-gray-700">Toyota Vios</div>
+            <span class="badge badge-sm badge-ghost">ABC-123</span>
+          </td>
+          <td class="font-bold text-blue-600">₱4,500</td>
+          <td>
+            <span class="badge badge-success badge-sm text-white">Paid</span>
+          </td>
+          <td>
+            <button class="btn btn-ghost btn-xs text-gray-500 hover:text-blue-600">
+              <i class="fas fa-print"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Empty State -->
+    <div class="text-center py-8 hidden">
+      <p class="text-gray-400 text-sm">No walk-in bookings yet today.</p>
     </div>
+  </div>
 </div>

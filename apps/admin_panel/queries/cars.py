@@ -13,9 +13,13 @@ def get_filtered_car_list_queryset(
     fuel_type="",
     transmission="",
 ):
-    queryset = Car.objects.filter(instances__status=instance_status).distinct().order_by(
-        "brand",
-        "name",
+    queryset = (
+        Car.objects.filter(instances__status=instance_status)
+        .distinct()
+        .order_by(
+            "brand",
+            "name",
+        )
     )
 
     if search_query:

@@ -3,6 +3,7 @@ Admin Panel Permissions
 
 Shared permission helpers and decorators for admin panel views.
 """
+
 from functools import wraps
 
 from django.contrib.auth.decorators import login_required, user_passes_test

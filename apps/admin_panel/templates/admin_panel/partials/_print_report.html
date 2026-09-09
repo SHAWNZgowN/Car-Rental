@@ -1,7 +1,8 @@
 {% load humanize %}
+
 <!DOCTYPE html>
 <html lang="en">
-<head>
+  <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Booking Report - {{ generated_at|date:"M d, Y" }}</title>
@@ -390,204 +391,202 @@
             background: #e5e7eb;
         }
     </style>
-</head>
-<body>
+  </head>
+  <body>
     <!-- Print Controls (hidden when printing) -->
     <div class="print-controls no-print">
-        <button class="print-btn print-btn-primary" onclick="window.print()">
-            🖨️ Print Report
-        </button>
-        <button class="print-btn print-btn-secondary" onclick="window.close()">
-            ✕ Close
-        </button>
+      <button class="print-btn print-btn-primary" onclick="window.print()">🖨️ Print Report</button>
+      <button class="print-btn print-btn-secondary" onclick="window.close()">✕ Close</button>
     </div>
 
     <!-- Report Header -->
     <div class="report-header">
-        <div class="header-left">
-            <div class="logo-placeholder">
-                LOGO
-            </div>
-            <div class="company-info">
-                <div class="company-name">YOUR COMPANY NAME</div>
-                <div class="company-tagline">Car Rental Services</div>
-            </div>
+      <div class="header-left">
+        <div class="logo-placeholder">LOGO</div>
+        <div class="company-info">
+          <div class="company-name">YOUR COMPANY NAME</div>
+          <div class="company-tagline">Car Rental Services</div>
         </div>
-        <div class="header-right">
-            <div class="report-title">Booking Report</div>
-            <div class="report-meta">
-                <span>Generated: {{ generated_at|date:"M d, Y g:i A" }}</span>
-                <span>Report Period: {{ filter_description }}</span>
-            </div>
+      </div>
+      <div class="header-right">
+        <div class="report-title">Booking Report</div>
+        <div class="report-meta">
+          <span>Generated: {{ generated_at|date:"M d, Y g:i A" }}</span>
+          <span>Report Period: {{ filter_description }}</span>
         </div>
+      </div>
     </div>
 
     <!-- Filter Summary -->
     <div class="filter-summary">
-        <div class="filter-summary-title">Applied Filters</div>
-        <div class="filter-tags">
-            <div class="filter-tag">
-                <strong>Status:</strong> {{ filters.status|default:"All"|title }}
-            </div>
-            {% if filters.date_range and filters.date_range != 'all' %}
-            <div class="filter-tag">
-                <strong>Period:</strong> 
-                {% if filters.date_range == 'today' %}Today
-                {% elif filters.date_range == 'week' %}This Week
-                {% elif filters.date_range == 'month' %}This Month
-                {% elif filters.date_range == 'year' %}This Year
-                {% else %}{{ filters.date_range|title }}
-                {% endif %}
-            </div>
-            {% endif %}
-            {% if filters.start_date or filters.end_date %}
-            <div class="filter-tag">
-                <strong>Date Range:</strong> 
-                {% if filters.start_date and filters.end_date %}
-                    {{ filters.start_date }} to {{ filters.end_date }}
-                {% elif filters.start_date %}
-                    From {{ filters.start_date }}
-                {% else %}
-                    Until {{ filters.end_date }}
-                {% endif %}
-            </div>
-            {% endif %}
-            {% if filters.service_type and filters.service_type != 'all' %}
-            <div class="filter-tag">
-                <strong>Service:</strong> 
-                {% if filters.service_type == 'self_drive' %}Self-Drive
-                {% elif filters.service_type == 'with_driver' %}With Driver
-                {% else %}{{ filters.service_type|title }}
-                {% endif %}
-            </div>
-            {% endif %}
-            {% if filters.car_category and filters.car_category != 'all' %}
-            <div class="filter-tag">
-                <strong>Category:</strong> {{ filters.car_category|title }}
-            </div>
-            {% endif %}
-            {% if filters.has_penalty and filters.has_penalty != 'all' %}
-            <div class="filter-tag">
-                <strong>Penalties:</strong> 
-                {% if filters.has_penalty == 'yes' %}Has Penalties
-                {% else %}No Penalties
-                {% endif %}
-            </div>
-            {% endif %}
-            {% if filters.search %}
-            <div class="filter-tag">
-                <strong>Search:</strong> "{{ filters.search }}"
-            </div>
-            {% endif %}
+      <div class="filter-summary-title">Applied Filters</div>
+      <div class="filter-tags">
+        <div class="filter-tag">
+          <strong>Status:</strong> {{ filters.status|default:"All"|title }}
         </div>
+        {% if filters.date_range and filters.date_range != 'all' %}
+          <div class="filter-tag">
+            <strong>Period:</strong>
+            {% if filters.date_range == 'today' %}
+              Today
+            {% elif filters.date_range == 'week' %}
+              This Week
+            {% elif filters.date_range == 'month' %}
+              This Month
+            {% elif filters.date_range == 'year' %}
+              This Year
+            {% else %}
+              {{ filters.date_range|title }}
+            {% endif %}
+          </div>
+        {% endif %}
+        {% if filters.start_date or filters.end_date %}
+          <div class="filter-tag">
+            <strong>Date Range:</strong>
+            {% if filters.start_date and filters.end_date %}
+              {{ filters.start_date }} to {{ filters.end_date }}
+            {% elif filters.start_date %}
+              From {{ filters.start_date }}
+            {% else %}
+              Until {{ filters.end_date }}
+            {% endif %}
+          </div>
+        {% endif %}
+        {% if filters.service_type and filters.service_type != 'all' %}
+          <div class="filter-tag">
+            <strong>Service:</strong>
+            {% if filters.service_type == 'self_drive' %}
+              Self-Drive
+            {% elif filters.service_type == 'with_driver' %}
+              With Driver
+            {% else %}
+              {{ filters.service_type|title }}
+            {% endif %}
+          </div>
+        {% endif %}
+        {% if filters.car_category and filters.car_category != 'all' %}
+          <div class="filter-tag">
+            <strong>Category:</strong> {{ filters.car_category|title }}
+          </div>
+        {% endif %}
+        {% if filters.has_penalty and filters.has_penalty != 'all' %}
+          <div class="filter-tag">
+            <strong>Penalties:</strong>
+            {% if filters.has_penalty == 'yes' %}
+              Has Penalties
+            {% else %}
+              No Penalties
+            {% endif %}
+          </div>
+        {% endif %}
+        {% if filters.search %}
+          <div class="filter-tag">
+            <strong>Search:</strong> "{{ filters.search }}"
+          </div>
+        {% endif %}
+      </div>
     </div>
 
     <!-- Results Summary -->
     <div class="results-summary">
-        <div>
-            <span class="results-count">{{ total_records }}</span> booking{{ total_records|pluralize }} found
-        </div>
-        <div>
-            Total Revenue: <strong class="currency currency-primary">₱{{ total_grand_total|floatformat:2|intcomma }}</strong>
-            {% if total_penalties > 0 %}
-            | Penalties: <strong class="currency currency-penalty">₱{{ total_penalties|floatformat:2|intcomma }}</strong>
-            {% endif %}
-        </div>
+      <div>
+        <span class="results-count">{{ total_records }}</span> booking{{ total_records|pluralize }} found
+      </div>
+      <div>
+        Total Revenue: <strong class="currency currency-primary">₱{{ total_grand_total|floatformat:2|intcomma }}</strong>
+        {% if total_penalties > 0 %}
+          | Penalties: <strong class="currency currency-penalty">₱{{ total_penalties|floatformat:2|intcomma }}</strong>
+        {% endif %}
+      </div>
     </div>
 
     {% if bookings %}
-    <!-- Data Table -->
-    <table class="data-table">
+      <!-- Data Table -->
+      <table class="data-table">
         <thead>
-            <tr>
-                <th style="width: 25%;">Customer</th>
-                <th style="width: 22%;">Car</th>
-                <th style="width: 15%;" class="text-right">Grand Total</th>
-                <th style="width: 13%;" class="text-right">Penalty</th>
-                <th style="width: 10%;" class="text-center">Status</th>
-                <th style="width: 15%;">Action Date</th>
-            </tr>
+          <tr>
+            <th style="width: 25%;">Customer</th>
+            <th style="width: 22%;">Car</th>
+            <th style="width: 15%;" class="text-right">Grand Total</th>
+            <th style="width: 13%;" class="text-right">Penalty</th>
+            <th style="width: 10%;" class="text-center">Status</th>
+            <th style="width: 15%;">Action Date</th>
+          </tr>
         </thead>
         <tbody>
-            {% for booking in bookings %}
+          {% for booking in bookings %}
             <tr>
-                <td>
-                    {% if booking.user %}
-                        {{ booking.user.get_full_name|default:booking.user.username }}
-                    {% else %}
-                        {{ booking.guest_name }} (Walk-in)
-                    {% endif %}
-                </td>
-                <td>{{ booking.car.name }}</td>
-                <td class="text-right">
-                    <span class="currency currency-primary">₱{{ booking.grand_total|floatformat:2|intcomma }}</span>
-                </td>
-                <td class="text-right">
-                    {% if booking.penalty_total and booking.penalty_total > 0 %}
-                        <span class="currency currency-penalty">₱{{ booking.penalty_total|floatformat:2|intcomma }}</span>
-                    {% else %}
-                        <span class="text-muted">—</span>
-                    {% endif %}
-                </td>
-                <td class="text-center">
-                    {% if booking.status == "paid" %}
-                        <span class="status-badge status-paid">Paid</span>
-                    {% elif booking.status == "completed" %}
-                        <span class="status-badge status-completed">Completed</span>
-                    {% elif booking.status == "penalty" %}
-                        <span class="status-badge status-penalty">Penalty</span>
-                    {% else %}
-                        <span class="status-badge">{{ booking.status|title }}</span>
-                    {% endif %}
-                </td>
-                <td>{{ booking.get_action_date|date:"M d, Y" }}</td>
+              <td>
+                {% if booking.user %}
+                  {{ booking.user.get_full_name|default:booking.user.username }}
+                {% else %}
+                  {{ booking.guest_name }} (Walk-in)
+                {% endif %}
+              </td>
+              <td>{{ booking.car.name }}</td>
+              <td class="text-right">
+                <span class="currency currency-primary">₱{{ booking.grand_total|floatformat:2|intcomma }}</span>
+              </td>
+              <td class="text-right">
+                {% if booking.penalty_total and booking.penalty_total > 0 %}
+                  <span class="currency currency-penalty">₱{{ booking.penalty_total|floatformat:2|intcomma }}</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                {% if booking.status == "paid" %}
+                  <span class="status-badge status-paid">Paid</span>
+                {% elif booking.status == "completed" %}
+                  <span class="status-badge status-completed">Completed</span>
+                {% elif booking.status == "penalty" %}
+                  <span class="status-badge status-penalty">Penalty</span>
+                {% else %}
+                  <span class="status-badge">{{ booking.status|title }}</span>
+                {% endif %}
+              </td>
+              <td>{{ booking.get_action_date|date:"M d, Y" }}</td>
             </tr>
-            {% endfor %}
+          {% endfor %}
         </tbody>
-    </table>
+      </table>
 
-    <!-- Summary Section -->
-    <div class="report-summary">
+      <!-- Summary Section -->
+      <div class="report-summary">
         <div class="summary-title">Report Summary</div>
         <div class="summary-grid">
-            <div class="summary-item">
-                <div class="summary-label">Total Bookings</div>
-                <div class="summary-value">{{ total_records }}</div>
-            </div>
-            <div class="summary-item">
-                <div class="summary-label">Total Revenue</div>
-                <div class="summary-value">₱{{ total_grand_total|floatformat:2|intcomma }}</div>
-            </div>
-            <div class="summary-item">
-                <div class="summary-label">Total Penalties</div>
-                <div class="summary-value" style="color: #dc2626;">₱{{ total_penalties|floatformat:2|intcomma }}</div>
-            </div>
-            <div class="summary-item">
-                <div class="summary-label">Combined Total</div>
-                <div class="summary-value">₱{{ combined_total|floatformat:2|intcomma }}</div>
-            </div>
+          <div class="summary-item">
+            <div class="summary-label">Total Bookings</div>
+            <div class="summary-value">{{ total_records }}</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Total Revenue</div>
+            <div class="summary-value">₱{{ total_grand_total|floatformat:2|intcomma }}</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Total Penalties</div>
+            <div class="summary-value" style="color: #dc2626;">₱{{ total_penalties|floatformat:2|intcomma }}</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Combined Total</div>
+            <div class="summary-value">₱{{ combined_total|floatformat:2|intcomma }}</div>
+          </div>
         </div>
-    </div>
+      </div>
     {% else %}
-    <!-- Empty State -->
-    <div class="empty-state">
+      <!-- Empty State -->
+      <div class="empty-state">
         <div class="empty-state-icon">📭</div>
         <div class="empty-state-title">No Records Found</div>
         <div class="empty-state-text">No bookings match the applied filters.</div>
-    </div>
+      </div>
     {% endif %}
 
     <!-- Report Footer -->
     <div class="report-footer">
-        <div class="footer-left">
-            Generated by Car Rental Management System
-        </div>
-        <div class="footer-center">
-            — Confidential —
-        </div>
-        <div class="footer-right">
-            Printed: {{ generated_at|date:"M d, Y g:i A" }}
-        </div>
+      <div class="footer-left">Generated by Car Rental Management System</div>
+      <div class="footer-center">— Confidential —</div>
+      <div class="footer-right">Printed: {{ generated_at|date:"M d, Y g:i A" }}</div>
     </div>
 
     <!-- Auto-trigger print dialog -->
@@ -600,5 +599,5 @@
             }, 500);
         };
     </script>
-</body>
+  </body>
 </html>

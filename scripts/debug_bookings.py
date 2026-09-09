@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 """Debug script to check bookings in the database"""
+
 import os
 import sys
 from pathlib import Path
@@ -8,9 +9,10 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.development')
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
 
 import django
+
 django.setup()
 
 from apps.bookings.models import Booking
@@ -21,8 +23,8 @@ print("CHECKING ALL BOOKINGS WITH STATUS: pending, approved, paid")
 print("=" * 60)
 
 bookings = Booking.objects.filter(
-    status__in=['pending', 'approved', 'paid']
-).select_related('car')
+    status__in=["pending", "approved", "paid"]
+).select_related("car")
 
 print(f"\nTotal bookings found: {bookings.count()}\n")
 
@@ -43,8 +45,7 @@ cars = Car.objects.all()
 for car in cars:
     print(f"Car ID: {car.id}, Name: {car.name}")
     car_bookings = Booking.objects.filter(
-        car=car, 
-        status__in=['pending', 'approved', 'paid']
+        car=car, status__in=["pending", "approved", "paid"]
     ).count()
     print(f"  Active bookings: {car_bookings}")
     print("-" * 40)

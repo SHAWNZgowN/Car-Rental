@@ -2,12 +2,12 @@ from django.contrib.auth import login, logout
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from config.utils.messages import add_message
 from apps.users.services.authentication import (
     authenticate_user_by_email,
     create_user_account,
     validate_registration,
 )
+from config.utils.messages import add_message
 
 
 def about(request):

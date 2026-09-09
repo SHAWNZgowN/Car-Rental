@@ -1,158 +1,174 @@
 {% extends "base.html" %}
+
 {% load static %}
 
 {% block title %}About Us | Premium Car Rental{% endblock %}
 
 {% block content %}
-<!-- 🌟 Hero Section -->
-<div class="relative h-[80vh] w-full overflow-hidden">
+  <!-- 🌟 Hero Section -->
+  <div class="relative h-[80vh] w-full overflow-hidden">
     <!-- Background Image with Parallax Effect -->
     <div class="absolute inset-0 bg-cover bg-center bg-no-repeat transform scale-110 transition-transform duration-[10s] hover:scale-100"
-         style="background-image: url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2000&q=80');">
+         style="background-image: url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2000&q=80')">
     </div>
-    
+
     <!-- Overlay (Blue Tint) removed -->
 
     <!-- Content -->
     <div class="relative h-full flex flex-col items-center justify-center text-center px-4 sm:px-6 lg:px-8">
-        <h1 class="text-4xl sm:text-5xl md:text-7xl font-extrabold text-white mb-6 opacity-0 translate-y-10 animate-fade-in-up" style="animation-delay: 0.2s;">
-            Driven by <span class="text-blue-200">Excellence</span>
-        </h1>
-        <p class="text-lg sm:text-xl md:text-2xl text-blue-50 max-w-3xl mx-auto mb-10 opacity-0 translate-y-10 animate-fade-in-up" style="animation-delay: 0.4s;">
-            Redefining the luxury car rental experience since 2010. We don't just rent cars; we curate journeys.
-        </p>
-        <div class="opacity-0 translate-y-10 animate-fade-in-up" style="animation-delay: 0.6s;">
-            <a href="#our-story" class="btn btn-primary btn-lg gap-2 rounded-full px-8 shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transition-all duration-300 border-none bg-blue-600 hover:bg-blue-700 text-white">
-                Discover Our Story <i class="fas fa-arrow-down animate-bounce"></i>
-            </a>
-        </div>
+      <h1 class="text-4xl sm:text-5xl md:text-7xl font-extrabold text-white mb-6 opacity-0 translate-y-10 animate-fade-in-up"
+          style="animation-delay: 0.2s">
+        Driven by <span class="text-blue-200">Excellence</span>
+      </h1>
+      <p class="text-lg sm:text-xl md:text-2xl text-blue-50 max-w-3xl mx-auto mb-10 opacity-0 translate-y-10 animate-fade-in-up"
+         style="animation-delay: 0.4s">
+        Redefining the luxury car rental experience since 2010. We don't just rent cars; we curate journeys.
+      </p>
+      <div class="opacity-0 translate-y-10 animate-fade-in-up"
+           style="animation-delay: 0.6s">
+        <a href="#our-story"
+           class="btn btn-primary btn-lg gap-2 rounded-full px-8 shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transition-all duration-300 border-none bg-blue-600 hover:bg-blue-700 text-white">
+          Discover Our Story <i class="fas fa-arrow-down animate-bounce"></i>
+        </a>
+      </div>
     </div>
 
     <!-- Scroll Indicator -->
     <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 text-white opacity-70 animate-pulse">
-        <span class="text-sm uppercase tracking-widest mb-2 block text-center">Scroll</span>
-        <div class="w-[1px] h-12 bg-gradient-to-b from-white to-transparent mx-auto"></div>
+      <span class="text-sm uppercase tracking-widest mb-2 block text-center">Scroll</span>
+      <div class="w-[1px] h-12 bg-gradient-to-b from-white to-transparent mx-auto"></div>
     </div>
-</div><!-- 📜 Vision, Mission, and Goals -->
-<section id="our-story" class="py-24 bg-white relative overflow-hidden">
+  </div>
+  <!-- 📜 Vision, Mission, and Goals -->
+  <section id="our-story" class="py-24 bg-white relative overflow-hidden">
     <!-- Decorative Background Elements -->
     <div class="absolute top-0 left-0 w-64 h-64 bg-blue-100 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
-    <div class="absolute bottom-0 right-0 w-96 h-96 bg-blue-50 rounded-full blur-3xl translate-x-1/2 translate-y-1/2"></div>
+    <div class="absolute bottom-0 right-0 w-96 h-96 bg-blue-50 rounded-full blur-3xl translate-x-1/2 translate-y-1/2">
+    </div>
 
     <div class="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div class="text-center mb-20 scroll-reveal">
-            <h2 class="text-4xl font-bold mb-4 text-gray-800">Vision, Mission & Goals</h2>
-            <div class="w-24 h-1 bg-blue-600 mx-auto rounded-full"></div>
-            <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">Driven by purpose, guided by values, committed to your journey.</p>
+      <div class="text-center mb-20 scroll-reveal">
+        <h2 class="text-4xl font-bold mb-4 text-gray-800">Vision, Mission & Goals</h2>
+        <div class="w-24 h-1 bg-blue-600 mx-auto rounded-full"></div>
+        <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">
+          Driven by purpose, guided by values, committed to your journey.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Vision -->
+        <div class="card bg-blue-50 shadow-lg hover:shadow-xl transition-all duration-300 border border-blue-100 scroll-reveal">
+          <div class="card-body items-center text-center p-8">
+            <div class="w-16 h-16 rounded-full bg-blue-600 text-white flex items-center justify-center mb-6">
+              <i class="fas fa-eye text-2xl"></i>
+            </div>
+            <h3 class="card-title text-2xl mb-4 text-gray-800 font-bold">Our Vision</h3>
+            <p class="text-gray-600 leading-relaxed">
+              To redefine mobility and convenience by providing premium, seamless transportation solutions that empower journeys and connect people.
+            </p>
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <!-- Vision -->
-            <div class="card bg-blue-50 shadow-lg hover:shadow-xl transition-all duration-300 border border-blue-100 scroll-reveal">
-                <div class="card-body items-center text-center p-8">
-                    <div class="w-16 h-16 rounded-full bg-blue-600 text-white flex items-center justify-center mb-6">
-                        <i class="fas fa-eye text-2xl"></i>
-                    </div>
-                    <h3 class="card-title text-2xl mb-4 text-gray-800 font-bold">Our Vision</h3>
-                    <p class="text-gray-600 leading-relaxed">
-                        To redefine mobility and convenience by providing premium, seamless transportation solutions that empower journeys and connect people.
-                    </p>
-                </div>
+        <!-- Mission -->
+        <div class="card bg-blue-50 shadow-lg hover:shadow-xl transition-all duration-300 border border-blue-100 scroll-reveal delay-100">
+          <div class="card-body items-center text-center p-8">
+            <div class="w-16 h-16 rounded-full bg-blue-500 text-white flex items-center justify-center mb-6">
+              <i class="fas fa-bullseye text-2xl"></i>
             </div>
-
-            <!-- Mission -->
-            <div class="card bg-blue-50 shadow-lg hover:shadow-xl transition-all duration-300 border border-blue-100 scroll-reveal delay-100">
-                <div class="card-body items-center text-center p-8">
-                    <div class="w-16 h-16 rounded-full bg-blue-500 text-white flex items-center justify-center mb-6">
-                        <i class="fas fa-bullseye text-2xl"></i>
-                    </div>
-                    <h3 class="card-title text-2xl mb-4 text-gray-800 font-bold">Our Mission</h3>
-                    <p class="text-gray-600 leading-relaxed">
-                        To deliver exceptional value, absolute safety, and memorable travel experiences through a diverse, meticulously maintained fleet and a customer-first approach.
-                    </p>
-                </div>
-            </div>
-
-            <!-- Goals -->
-            <div class="card bg-blue-50 shadow-lg hover:shadow-xl transition-all duration-300 border border-blue-100 scroll-reveal delay-200">
-                <div class="card-body items-center text-center p-8">
-                    <div class="w-16 h-16 rounded-full bg-blue-800 text-white flex items-center justify-center mb-6">
-                        <i class="fas fa-trophy text-2xl"></i>
-                    </div>
-                    <h3 class="card-title text-2xl mb-4 text-gray-800 font-bold">Our Goals</h3>
-                    <p class="text-gray-600 leading-relaxed">
-                        To continuously expand our service locations, maintain 100% vehicle uptime, and integrate eco-friendly, sustainable mobility options into our fleet.
-                    </p>
-                </div>
-            </div>
+            <h3 class="card-title text-2xl mb-4 text-gray-800 font-bold">Our Mission</h3>
+            <p class="text-gray-600 leading-relaxed">
+              To deliver exceptional value, absolute safety, and memorable travel experiences through a diverse, meticulously maintained fleet and a customer-first approach.
+            </p>
+          </div>
         </div>
+
+        <!-- Goals -->
+        <div class="card bg-blue-50 shadow-lg hover:shadow-xl transition-all duration-300 border border-blue-100 scroll-reveal delay-200">
+          <div class="card-body items-center text-center p-8">
+            <div class="w-16 h-16 rounded-full bg-blue-800 text-white flex items-center justify-center mb-6">
+              <i class="fas fa-trophy text-2xl"></i>
+            </div>
+            <h3 class="card-title text-2xl mb-4 text-gray-800 font-bold">Our Goals</h3>
+            <p class="text-gray-600 leading-relaxed">
+              To continuously expand our service locations, maintain 100% vehicle uptime, and integrate eco-friendly, sustainable mobility options into our fleet.
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
-</section>
+  </section>
 
 
 
-<!-- 💎 Our Values -->
-<section class="py-24 bg-white">
+  <!-- 💎 Our Values -->
+  <section class="py-24 bg-white">
     <div class="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-16 scroll-reveal">
-            <h2 class="text-4xl font-bold mb-4 text-gray-800">Why Choose Us</h2>
-            <p class="text-gray-600">We don't just offer cars; we offer a promise.</p>
+      <div class="text-center mb-16 scroll-reveal">
+        <h2 class="text-4xl font-bold mb-4 text-gray-800">Why Choose Us</h2>
+        <p class="text-gray-600">We don't just offer cars; we offer a promise.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Value 1 -->
+        <div class="card bg-white shadow-xl hover:shadow-2xl transition-all duration-300 group border border-blue-50 scroll-reveal">
+          <div class="card-body items-center text-center">
+            <div class="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
+              <i class="fas fa-gem text-2xl text-blue-600 group-hover:text-white transition-colors duration-300"></i>
+            </div>
+            <h3 class="card-title text-xl mb-2 text-gray-800">Unmatched Quality</h3>
+            <p class="text-gray-600">
+              Every vehicle in our fleet is meticulously maintained and inspected to ensure a flawless drive.
+            </p>
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <!-- Value 1 -->
-            <div class="card bg-white shadow-xl hover:shadow-2xl transition-all duration-300 group border border-blue-50 scroll-reveal">
-                <div class="card-body items-center text-center">
-                    <div class="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
-                        <i class="fas fa-gem text-2xl text-blue-600 group-hover:text-white transition-colors duration-300"></i>
-                    </div>
-                    <h3 class="card-title text-xl mb-2 text-gray-800">Unmatched Quality</h3>
-                    <p class="text-gray-600">Every vehicle in our fleet is meticulously maintained and inspected to ensure a flawless drive.</p>
-                </div>
+        <!-- Value 2 -->
+        <div class="card bg-white shadow-xl hover:shadow-2xl transition-all duration-300 group border border-blue-50 scroll-reveal delay-100">
+          <div class="card-body items-center text-center">
+            <div class="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mb-4 group-hover:bg-blue-500 group-hover:text-white transition-colors duration-300">
+              <i class="fas fa-car text-2xl text-blue-500 group-hover:text-white transition-colors duration-300"></i>
             </div>
-
-            <!-- Value 2 -->
-            <div class="card bg-white shadow-xl hover:shadow-2xl transition-all duration-300 group border border-blue-50 scroll-reveal delay-100">
-                <div class="card-body items-center text-center">
-                    <div class="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mb-4 group-hover:bg-blue-500 group-hover:text-white transition-colors duration-300">
-                        <i class="fas fa-car text-2xl text-blue-500 group-hover:text-white transition-colors duration-300"></i>
-                    </div>
-                    <h3 class="card-title text-xl mb-2 text-gray-800">Wide Variety of Cars</h3>
-                    <p class="text-gray-600">From budget-friendly hatchbacks to premium SUVs and luxury sedans, find the perfect ride for any occasion.</p>
-                </div>
-            </div>
-
-            <!-- Value 3 -->
-            <div class="card bg-white shadow-xl hover:shadow-2xl transition-all duration-300 group border border-blue-50 scroll-reveal delay-200">
-                <div class="card-body items-center text-center">
-                    <div class="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mb-4 group-hover:bg-blue-800 group-hover:text-white transition-colors duration-300">
-                        <i class="fas fa-tags text-2xl text-blue-800 group-hover:text-white transition-colors duration-300"></i>
-                    </div>
-                    <h3 class="card-title text-xl mb-2 text-gray-800">Transparent Pricing</h3>
-                    <p class="text-gray-600">No hidden fees. No surprises. Just honest, competitive rates for premium vehicles.</p>
-                </div>
-            </div>
+            <h3 class="card-title text-xl mb-2 text-gray-800">Wide Variety of Cars</h3>
+            <p class="text-gray-600">
+              From budget-friendly hatchbacks to premium SUVs and luxury sedans, find the perfect ride for any occasion.
+            </p>
+          </div>
         </div>
+
+        <!-- Value 3 -->
+        <div class="card bg-white shadow-xl hover:shadow-2xl transition-all duration-300 group border border-blue-50 scroll-reveal delay-200">
+          <div class="card-body items-center text-center">
+            <div class="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mb-4 group-hover:bg-blue-800 group-hover:text-white transition-colors duration-300">
+              <i class="fas fa-tags text-2xl text-blue-800 group-hover:text-white transition-colors duration-300"></i>
+            </div>
+            <h3 class="card-title text-xl mb-2 text-gray-800">Transparent Pricing</h3>
+            <p class="text-gray-600">No hidden fees. No surprises. Just honest, competitive rates for premium vehicles.</p>
+          </div>
+        </div>
+      </div>
     </div>
-</section>
+  </section>
 
 
 
-<!-- 🚀 CTA Section -->
-<section class="py-20 relative overflow-hidden">
+  <!-- 🚀 CTA Section -->
+  <section class="py-20 relative overflow-hidden">
     <div class="absolute inset-0 bg-blue-600"></div>
     <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-20"></div>
-    
-    <div class="container mx-auto px-4 text-center relative z-10 text-white">
-        <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold mb-6 scroll-reveal">Ready to Experience the Best?</h2>
-        <p class="text-lg sm:text-xl mb-10 max-w-2xl mx-auto scroll-reveal delay-100">Join thousands of satisfied customers and book your dream car today.</p>
-        <a href="{% url 'home' %}" class="btn btn-white text-blue-600 btn-lg rounded-full px-10 border-none bg-white hover:bg-gray-100 hover:scale-105 transition-all duration-300 shadow-2xl scroll-reveal delay-200">
-            Browse Fleet <i class="fas fa-arrow-right ml-2"></i>
-        </a>
-    </div>
-</section>
 
-<style>
+    <div class="container mx-auto px-4 text-center relative z-10 text-white">
+      <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold mb-6 scroll-reveal">Ready to Experience the Best?</h2>
+      <p class="text-lg sm:text-xl mb-10 max-w-2xl mx-auto scroll-reveal delay-100">
+        Join thousands of satisfied customers and book your dream car today.
+      </p>
+      <a href="{% url 'home' %}"
+         class="btn btn-white text-blue-600 btn-lg rounded-full px-10 border-none bg-white hover:bg-gray-100 hover:scale-105 transition-all duration-300 shadow-2xl scroll-reveal delay-200">
+        Browse Fleet <i class="fas fa-arrow-right ml-2"></i>
+      </a>
+    </div>
+  </section>
+
+  <style>
     /* Custom Animations */
     @keyframes fadeInUp {
         from {
@@ -185,9 +201,9 @@
     .delay-100 { transition-delay: 0.1s; }
     .delay-200 { transition-delay: 0.2s; }
     .delay-300 { transition-delay: 0.3s; }
-</style>
+  </style>
 
-<script>
+  <script>
     document.addEventListener('DOMContentLoaded', () => {
         // --- Scroll Reveal Animation ---
         const observerOptions = {
@@ -211,5 +227,5 @@
 
         // (Number counter animation code removed since counter was deleted)
     });
-</script>
+  </script>
 {% endblock %}

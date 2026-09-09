@@ -9,8 +9,10 @@ This command verifies that admin sales queries correctly include:
 Usage:
     python manage.py verify_sales_logic
 """
+
 from datetime import date, timedelta
 from decimal import Decimal
+
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import F, Q, Sum
@@ -40,11 +42,15 @@ class Command(BaseCommand):
 
         car = Car.objects.first()
         if not car:
-            raise CommandError("No cars found in the database. Please seed or add a car first.")
+            raise CommandError(
+                "No cars found in the database. Please seed or add a car first."
+            )
 
         pickup_location = PickupLocation.objects.first()
         if not pickup_location:
-            raise CommandError("No pickup locations found in the database. Please seed or add a location first.")
+            raise CommandError(
+                "No pickup locations found in the database. Please seed or add a location first."
+            )
 
         self.stdout.write("=" * 60)
         self.stdout.write("SALES LOGIC VERIFICATION")
@@ -81,7 +87,9 @@ class Command(BaseCommand):
                 penalty_status="none",
                 penalty_amount=Decimal("0.00"),
             )
-            self.stdout.write(f"Created PAID booking: ID={paid_booking.id}, grand_total={paid_booking.grand_total}, penalty_amount={paid_booking.penalty_amount}")
+            self.stdout.write(
+                f"Created PAID booking: ID={paid_booking.id}, grand_total={paid_booking.grand_total}, penalty_amount={paid_booking.penalty_amount}"
+            )
 
             # 2. COMPLETED booking
             completed_booking = Booking.objects.create(
@@ -90,7 +98,9 @@ class Command(BaseCommand):
                 penalty_status="none",
                 penalty_amount=Decimal("0.00"),
             )
-            self.stdout.write(f"Created COMPLETED booking: ID={completed_booking.id}, grand_total={completed_booking.grand_total}, penalty_amount={completed_booking.penalty_amount}")
+            self.stdout.write(
+                f"Created COMPLETED booking: ID={completed_booking.id}, grand_total={completed_booking.grand_total}, penalty_amount={completed_booking.penalty_amount}"
+            )
 
             # 3. PENALTY unpaid booking (should be EXCLUDED)
             penalty_unpaid_booking = Booking.objects.create(
@@ -99,7 +109,9 @@ class Command(BaseCommand):
                 penalty_status="unpaid",
                 penalty_amount=Decimal("500.00"),
             )
-            self.stdout.write(f"Created PENALTY (unpaid) booking: ID={penalty_unpaid_booking.id}, grand_total={penalty_unpaid_booking.grand_total}, penalty_amount={penalty_unpaid_booking.penalty_amount}")
+            self.stdout.write(
+                f"Created PENALTY (unpaid) booking: ID={penalty_unpaid_booking.id}, grand_total={penalty_unpaid_booking.grand_total}, penalty_amount={penalty_unpaid_booking.penalty_amount}"
+            )
 
             # 4. PENALTY paid booking (should be COUNTED)
             penalty_paid_booking = Booking.objects.create(
@@ -108,11 +120,17 @@ class Command(BaseCommand):
                 penalty_status="paid",
                 penalty_amount=Decimal("300.00"),
             )
-            self.stdout.write(f"Created PENALTY (paid) booking: ID={penalty_paid_booking.id}, grand_total={penalty_paid_booking.grand_total}, penalty_amount={penalty_paid_booking.penalty_amount}")
+            self.stdout.write(
+                f"Created PENALTY (paid) booking: ID={penalty_paid_booking.id}, grand_total={penalty_paid_booking.grand_total}, penalty_amount={penalty_paid_booking.penalty_amount}"
+            )
 
             paid_contrib = paid_booking.grand_total + paid_booking.penalty_amount
-            completed_contrib = completed_booking.grand_total + completed_booking.penalty_amount
-            penalty_paid_contrib = penalty_paid_booking.grand_total + penalty_paid_booking.penalty_amount
+            completed_contrib = (
+                completed_booking.grand_total + completed_booking.penalty_amount
+            )
+            penalty_paid_contrib = (
+                penalty_paid_booking.grand_total + penalty_paid_booking.penalty_amount
+            )
             expected_total = paid_contrib + completed_contrib + penalty_paid_contrib
 
             self.stdout.write("\nExpected contributions:")
@@ -123,16 +141,14 @@ class Command(BaseCommand):
             self.stdout.write("  ---------------------------------")
             self.stdout.write(f"  Expected Total:         {expected_total}\n")
 
-            sales_filter = (
-                Q(status__in=["paid", "completed"]) |
-                Q(status="penalty", penalty_status="paid")
+            sales_filter = Q(status__in=["paid", "completed"]) | Q(
+                status="penalty", penalty_status="paid"
             )
-            actual_total = (
-                Booking.objects.filter(sales_filter, user=test_user).aggregate(
-                    total=Sum(F("grand_total") + F("penalty_amount"))
-                )["total"]
-                or Decimal("0")
-            )
+            actual_total = Booking.objects.filter(
+                sales_filter, user=test_user
+            ).aggregate(total=Sum(F("grand_total") + F("penalty_amount")))[
+                "total"
+            ] or Decimal("0")
 
             self.stdout.write(f"Actual Total: {actual_total}\n")
 
@@ -141,7 +157,9 @@ class Command(BaseCommand):
                     f"Sales logic verification failed! Expected {expected_total}, got {actual_total}"
                 )
 
-            self.stdout.write(self.style.SUCCESS("[OK] SUCCESS: Sales logic is working correctly!"))
+            self.stdout.write(
+                self.style.SUCCESS("[OK] SUCCESS: Sales logic is working correctly!")
+            )
 
         finally:
             if not keep_data:

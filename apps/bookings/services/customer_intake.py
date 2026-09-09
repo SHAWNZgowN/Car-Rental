@@ -6,6 +6,7 @@ import logging
 from typing import Any
 
 from django.contrib.auth.models import User
+
 from apps.users.models import Profile
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,12 @@ class CustomerIntakeService:
 
     @classmethod
     def build_step_two_context(
-        cls, request, car, *, step_state: dict[str, str] | None = None, field_errors: dict | None = None
+        cls,
+        request,
+        car,
+        *,
+        step_state: dict[str, str] | None = None,
+        field_errors: dict | None = None,
     ) -> dict[str, Any]:
         """Build context required for rendering Step 2 personal info form."""
         session_info = request.session.get(cls.SESSION_KEY, {})
@@ -45,7 +51,9 @@ class CustomerIntakeService:
         }
 
     @classmethod
-    def store_personal_info(cls, request, cleaned_data: dict[str, Any]) -> dict[str, Any]:
+    def store_personal_info(
+        cls, request, cleaned_data: dict[str, Any]
+    ) -> dict[str, Any]:
         """Store cleaned step two personal info into user session."""
         request.session[cls.SESSION_KEY] = {
             "first_name": cleaned_data["first_name"],
@@ -71,7 +79,12 @@ class CustomerIntakeService:
 
     @classmethod
     def update_customer_profile(
-        cls, user: User, personal_info: dict[str, Any], files: Any, *, with_driver: bool = False
+        cls,
+        user: User,
+        personal_info: dict[str, Any],
+        files: Any,
+        *,
+        with_driver: bool = False,
     ) -> Profile:
         """Update User and Profile models using personal info and uploaded files."""
         profile, _ = Profile.objects.get_or_create(user=user)

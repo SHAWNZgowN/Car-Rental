@@ -95,8 +95,8 @@ class PickupLocationAdmin(admin.ModelAdmin):
                 raise ValidationError("Latitude must be between -90 and 90 degrees")
             if not (-180 <= lng <= 180):
                 raise ValidationError("Longitude must be between -180 and 180 degrees")
-        except ValueError:
-            raise ValidationError("Coordinates must be valid numbers")
+        except ValueError as err:
+            raise ValidationError("Coordinates must be valid numbers") from err
 
     def save_model(self, request, obj, form, change):
         if obj.latitude is not None and obj.longitude is not None:

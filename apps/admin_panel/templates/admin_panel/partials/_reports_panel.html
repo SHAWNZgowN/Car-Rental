@@ -1,402 +1,403 @@
 {% load humanize %}
+
 <!-- Enhanced Reports Table Panel with Filters, Pagination, and Modal Integration -->
 <div class="p-8" x-data="{ showFilters: false }">
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-        <div class="flex items-center gap-3">
-            <div class="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
-                <i class="fas fa-table text-primary"></i>
-            </div>
-            <h2 class="text-xl font-bold text-gray-800">Booking Reports</h2>
-        </div>
-        
-        <div class="flex gap-2">
-            <button @click="showFilters = !showFilters"
-                    class="btn btn-ghost rounded-xl font-medium transition-all duration-300"
-                    :class="showFilters ? 'btn-active' : ''">
-                <i class="fas fa-filter mr-2"></i>
-                <span x-text="showFilters ? 'Hide Filters' : 'Show Filters'"></span>
-            </button>
-            <a href="{% url 'print_report' %}?status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}" 
-               target="_blank"
-               class="btn btn-outline rounded-xl font-medium transition-all duration-300 transform hover:-translate-y-0.5">
-                <i class="fas fa-print mr-2"></i>
-                Print Report
-            </a>
-            <a href="{% url 'export_bookings_xlsx' %}?status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}" 
-               class="btn btn-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5">
-                <i class="fas fa-file-export mr-2"></i>
-                Export to Excel
-            </a>
-        </div>
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+        <i class="fas fa-table text-primary"></i>
+      </div>
+      <h2 class="text-xl font-bold text-gray-800">Booking Reports</h2>
     </div>
 
-    <!-- Collapsible Filter Panel -->
-    <div x-show="showFilters" 
-         x-transition:enter="transition ease-out duration-300"
-         x-transition:enter-start="opacity-0 -translate-y-4"
-         x-transition:enter-end="opacity-100 translate-y-0"
-         x-transition:leave="transition ease-in duration-200"
-         x-transition:leave-start="opacity-100 translate-y-0"
-         x-transition:leave-end="opacity-0 -translate-y-4"
-         class="bg-white rounded-2xl border border-gray-200 p-6 mb-6 shadow-sm">
-        
-        <form hx-get="{% url 'reports_panel' %}" 
-              hx-target="#reportsPanel" 
-              hx-swap="innerHTML"
-              hx-indicator="#filter-loading"
-              class="space-y-4">
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <!-- Booking Status Filter -->
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-gray-700">
-                            <i class="fas fa-info-circle text-primary mr-1"></i>
-                            Booking Status
-                        </span>
-                    </label>
-                    <select name="status" class="select select-bordered w-full rounded-xl">
-                        <option value="all" {% if filters.status == 'all' %}selected{% endif %}>All Statuses</option>
-                        <option value="completed" {% if filters.status == 'completed' %}selected{% endif %}>Completed</option>
-                        <option value="paid" {% if filters.status == 'paid' %}selected{% endif %}>Paid</option>
-                        <option value="penalty" {% if filters.status == 'penalty' %}selected{% endif %}>Penalty</option>
-                    </select>
-                </div>
-
-                <!-- Date Range Filter -->
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-gray-700">
-                            <i class="fas fa-calendar text-primary mr-1"></i>
-                            Date Range
-                        </span>
-                    </label>
-                    <select name="date_range" class="select select-bordered w-full rounded-xl">
-                        <option value="all" {% if filters.date_range == 'all' %}selected{% endif %}>All Time</option>
-                        <option value="today" {% if filters.date_range == 'today' %}selected{% endif %}>Today</option>
-                        <option value="week" {% if filters.date_range == 'week' %}selected{% endif %}>This Week</option>
-                        <option value="month" {% if filters.date_range == 'month' %}selected{% endif %}>This Month</option>
-                        <option value="year" {% if filters.date_range == 'year' %}selected{% endif %}>This Year</option>
-                    </select>
-                </div>
-
-                <!-- Start Date Filter -->
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-gray-700">
-                            <i class="fas fa-calendar-alt text-primary mr-1"></i>
-                            Start Date
-                        </span>
-                    </label>
-                    <input type="date" 
-                           name="start_date" 
-                           value="{{ filters.start_date }}"
-                           placeholder="Start date..."
-                           class="input input-bordered w-full rounded-xl">
-                </div>
-
-                <!-- End Date Filter -->
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-gray-700">
-                            <i class="fas fa-calendar-check text-primary mr-1"></i>
-                            End Date
-                        </span>
-                    </label>
-                    <input type="date" 
-                           name="end_date" 
-                           value="{{ filters.end_date }}"
-                           placeholder="End date..."
-                           class="input input-bordered w-full rounded-xl">
-                </div>
-
-                <!-- Service Type Filter -->
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-gray-700">
-                            <i class="fas fa-user-tie text-primary mr-1"></i>
-                            Service Type
-                        </span>
-                    </label>
-                    <select name="service_type" class="select select-bordered w-full rounded-xl">
-                        <option value="all" {% if filters.service_type == 'all' %}selected{% endif %}>All Types</option>
-                        <option value="self_drive" {% if filters.service_type == 'self_drive' %}selected{% endif %}>Self-Drive</option>
-                        <option value="with_driver" {% if filters.service_type == 'with_driver' %}selected{% endif %}>With Driver</option>
-                    </select>
-                </div>
-
-                <!-- Car Category Filter -->
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-gray-700">
-                            <i class="fas fa-car text-primary mr-1"></i>
-                            Car Category
-                        </span>
-                    </label>
-                    <select name="car_category" class="select select-bordered w-full rounded-xl">
-                        <option value="all" {% if filters.car_category == 'all' %}selected{% endif %}>All Categories</option>
-                        {% for value, label in car_categories %}
-                        <option value="{{ value }}" {% if filters.car_category == value %}selected{% endif %}>{{ label }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <!-- Has Penalties Filter -->
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-gray-700">
-                            <i class="fas fa-exclamation-triangle text-primary mr-1"></i>
-                            Penalties
-                        </span>
-                    </label>
-                    <select name="has_penalty" class="select select-bordered w-full rounded-xl">
-                        <option value="all" {% if filters.has_penalty == 'all' %}selected{% endif %}>All</option>
-                        <option value="yes" {% if filters.has_penalty == 'yes' %}selected{% endif %}>Has Penalties</option>
-                        <option value="no" {% if filters.has_penalty == 'no' %}selected{% endif %}>No Penalties</option>
-                    </select>
-                </div>
-
-                <!-- Search Field -->
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-gray-700">
-                            <i class="fas fa-search text-primary mr-1"></i>
-                            Search
-                        </span>
-                    </label>
-                    <input type="text" 
-                           name="search" 
-                           value="{{ filters.search }}"
-                           placeholder="Booking ID, Customer, Car..." 
-                           class="input input-bordered w-full rounded-xl">
-                </div>
-            </div>
-
-            <!-- Filter Actions -->
-            <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
-                <span id="filter-loading" class="htmx-indicator loading loading-spinner loading-sm text-primary"></span>
-                <button type="button" 
-                        hx-get="{% url 'reports_panel' %}"
-                        hx-target="#reportsPanel"
-                        hx-swap="innerHTML"
-                        class="btn btn-ghost rounded-xl">
-                    <i class="fas fa-redo mr-2"></i>
-                    Clear Filters
-                </button>
-                <button type="submit" class="btn btn-primary rounded-xl">
-                    <i class="fas fa-check mr-2"></i>
-                    Apply Filters
-                </button>
-            </div>
-        </form>
+    <div class="flex gap-2">
+      <button @click="showFilters = !showFilters"
+              class="btn btn-ghost rounded-xl font-medium transition-all duration-300"
+              :class="showFilters ? 'btn-active' : ''">
+        <i class="fas fa-filter mr-2"></i>
+        <span x-text="showFilters ? 'Hide Filters' : 'Show Filters'"></span>
+      </button>
+      <a href="{% url 'print_report' %}?status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
+         target="_blank"
+         class="btn btn-outline rounded-xl font-medium transition-all duration-300 transform hover:-translate-y-0.5">
+        <i class="fas fa-print mr-2"></i>
+        Print Report
+      </a>
+      <a href="{% url 'export_bookings_xlsx' %}?status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
+         class="btn btn-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5">
+        <i class="fas fa-file-export mr-2"></i>
+        Export to Excel
+      </a>
     </div>
+  </div>
 
-    <!-- Results Summary -->
-    {% if bookings %}
-    <div class="flex items-center justify-between mb-4 text-sm text-gray-600">
-        <div>
-            <span class="font-semibold text-gray-800">{{ page_obj.paginator.count }}</span> 
-            booking{{ page_obj.paginator.count|pluralize }} found
-            {% if filters.search %}
-            <span class="text-gray-500">for "{{ filters.search }}"</span>
-            {% endif %}
-        </div>
-        <div>
-            Showing {{ page_obj.start_index }} - {{ page_obj.end_index }} of {{ page_obj.paginator.count }}
-        </div>
-    </div>
-    {% endif %}
+  <!-- Collapsible Filter Panel -->
+  <div x-show="showFilters"
+       x-transition:enter="transition ease-out duration-300"
+       x-transition:enter-start="opacity-0 -translate-y-4"
+       x-transition:enter-end="opacity-100 translate-y-0"
+       x-transition:leave="transition ease-in duration-200"
+       x-transition:leave-start="opacity-100 translate-y-0"
+       x-transition:leave-end="opacity-0 -translate-y-4"
+       class="bg-white rounded-2xl border border-gray-200 p-6 mb-6 shadow-sm">
 
-    <!-- Enhanced Table -->
-    <div class="bg-gray-50/50 rounded-2xl overflow-hidden border border-gray-100">
-        <div class="overflow-x-auto">
-            <table class="table w-full" id="reportTable">
-                <thead class="bg-white">
-                    <tr class="text-gray-700 border-b border-gray-200">
-                        <th class="font-semibold text-sm py-4 px-6">
-                            <div class="flex items-center gap-2">
-                                <i class="fas fa-user text-primary"></i>
-                                Customer
-                            </div>
-                        </th>
-                        <th class="font-semibold text-sm py-4 px-6">
-                            <div class="flex items-center gap-2">
-                                <i class="fas fa-car text-primary"></i>
-                                Car
-                            </div>
-                        </th>
-                        <th class="font-semibold text-sm py-4 px-6">
-                            <div class="flex items-center gap-2">
-                                <i class="fas fa-dollar-sign text-primary"></i>
-                                Grand Total
-                            </div>
-                        </th>
-                        <th class="font-semibold text-sm py-4 px-6">
-                            <div class="flex items-center gap-2">
-                                <i class="fas fa-exclamation-circle text-primary"></i>
-                                Penalty
-                            </div>
-                        </th>
-                        <th class="font-semibold text-sm py-4 px-6">
-                            <div class="flex items-center gap-2">
-                                <i class="fas fa-info-circle text-primary"></i>
-                                Status
-                            </div>
-                        </th>
-                        <th class="font-semibold text-sm py-4 px-6">
-                            <div class="flex items-center gap-2">
-                                <i class="fas fa-calendar text-primary"></i>
-                                Action Date
-                            </div>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white">
-                    {% for booking in bookings %}
-                    <tr class="border-b border-gray-100 hover:bg-blue-50 transition-colors duration-200 cursor-pointer"
-                        hx-get="{% url 'booking_receipt_modal' booking.id %}"
-                        hx-target="#modal-container"
-                        hx-swap="innerHTML"
-                        onclick="booking_modal.showModal()">
-                        <td class="py-4 px-6 font-medium text-gray-800">
-                            {% if booking.user %}
-                                {{ booking.user.get_full_name|default:booking.user.username }}
-                            {% else %}
-                                {{ booking.guest_name }} (Walk-in)
-                            {% endif %}
-                        </td>
-                        <td class="py-4 px-6 text-gray-700">{{ booking.car.name }}</td>
-                        <td class="py-4 px-6 font-semibold text-primary">₱{{ booking.grand_total|floatformat:2|intcomma }}</td>
-                        <td class="py-4 px-6">
-                            {% if booking.penalty_total and booking.penalty_total > 0 %}
-                                <span class="font-semibold text-red-600 flex items-center gap-1">
-                                    <i class="fas fa-exclamation-triangle text-xs"></i>
-                                    ₱{{ booking.penalty_total|floatformat:2|intcomma }}
-                                </span>
-                            {% else %}
-                                <span class="text-gray-400 text-sm">—</span>
-                            {% endif %}
-                        </td>
-                        <td class="py-4 px-6">
-                            {% if booking.status == "paid" %}
-                                <span class="inline-flex items-center gap-1.5 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs font-semibold">
-                                    <div class="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
-                                    Paid
-                                </span>
-                            {% elif booking.status == "completed" %}
-                                <span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-semibold">
-                                    <div class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
-                                    Completed
-                                </span>
-                            {% elif booking.status == "penalty" %}
-                                <span class="inline-flex items-center gap-1.5 bg-red-100 text-red-800 px-3 py-1 rounded-full text-xs font-semibold">
-                                    <div class="w-1.5 h-1.5 bg-red-500 rounded-full"></div>
-                                    Penalty
-                                </span>
-                            {% elif booking.status == "unpaid" %}
-                                <span class="inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-xs font-semibold">
-                                    <div class="w-1.5 h-1.5 bg-amber-500 rounded-full"></div>
-                                    Unpaid
-                                </span>
-                            {% else %}
-                                <span class="inline-flex items-center gap-1.5 bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-xs font-semibold">
-                                    <div class="w-1.5 h-1.5 bg-gray-500 rounded-full"></div>
-                                    {{ booking.status|title }}
-                                </span>
-                            {% endif %}
-                        </td>
-                        <td class="py-4 px-6 text-sm text-gray-600 font-medium">{{ booking.get_action_date|date:"M d, Y g:i A" }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="6" class="text-center py-12">
-                            <div class="flex flex-col items-center justify-center">
-                                <i class="fas fa-inbox fa-2x text-gray-300 mb-3"></i>
-                                <p class="text-gray-500 font-medium">No bookings found</p>
-                                {% if filters.search or filters.status != 'all' %}
-                                <p class="text-gray-400 text-sm mt-2">Try adjusting your filters</p>
-                                {% endif %}
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+    <form hx-get="{% url 'reports_panel' %}"
+          hx-target="#reportsPanel"
+          hx-swap="innerHTML"
+          hx-indicator="#filter-loading"
+          class="space-y-4">
 
-    <!-- Pagination Controls -->
-    {% if page_obj.paginator.num_pages > 1 %}
-    <div class="flex items-center justify-between mt-6">
-        <div class="text-sm text-gray-600">
-            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Booking Status Filter -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold text-gray-700">
+              <i class="fas fa-info-circle text-primary mr-1"></i>
+              Booking Status
+            </span>
+          </label>
+          <select name="status" class="select select-bordered w-full rounded-xl">
+            <option value="all" {% if filters.status == 'all' %}selected{% endif %}>All Statuses</option>
+            <option value="completed"
+                    {% if filters.status == 'completed' %}selected{% endif %}>Completed</option>
+            <option value="paid" {% if filters.status == 'paid' %}selected{% endif %}>Paid</option>
+            <option value="penalty"
+                    {% if filters.status == 'penalty' %}selected{% endif %}>Penalty</option>
+          </select>
         </div>
-        
-        <div class="join">
-            {% if page_obj.has_previous %}
-                <button class="join-item btn btn-sm rounded-l-xl"
-                        hx-get="{% url 'reports_panel' %}?page=1&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
-                        hx-target="#reportsPanel"
-                        hx-swap="innerHTML">
-                    <i class="fas fa-angle-double-left"></i>
-                </button>
-                <button class="join-item btn btn-sm"
-                        hx-get="{% url 'reports_panel' %}?page={{ page_obj.previous_page_number }}&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
-                        hx-target="#reportsPanel"
-                        hx-swap="innerHTML">
-                    <i class="fas fa-angle-left"></i>
-                </button>
-            {% else %}
-                <button class="join-item btn btn-sm btn-disabled rounded-l-xl">
-                    <i class="fas fa-angle-double-left"></i>
-                </button>
-                <button class="join-item btn btn-sm btn-disabled">
-                    <i class="fas fa-angle-left"></i>
-                </button>
-            {% endif %}
 
-            {% for num in page_obj.paginator.page_range %}
-                {% if page_obj.number == num %}
-                    <button class="join-item btn btn-sm btn-active">{{ num }}</button>
-                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                    <button class="join-item btn btn-sm"
-                            hx-get="{% url 'reports_panel' %}?page={{ num }}&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
-                            hx-target="#reportsPanel"
-                            hx-swap="innerHTML">
-                        {{ num }}
-                    </button>
-                {% endif %}
+        <!-- Date Range Filter -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold text-gray-700">
+              <i class="fas fa-calendar text-primary mr-1"></i>
+              Date Range
+            </span>
+          </label>
+          <select name="date_range" class="select select-bordered w-full rounded-xl">
+            <option value="all" {% if filters.date_range == 'all' %}selected{% endif %}>All Time</option>
+            <option value="today"
+                    {% if filters.date_range == 'today' %}selected{% endif %}>Today</option>
+            <option value="week" {% if filters.date_range == 'week' %}selected{% endif %}>This Week</option>
+            <option value="month"
+                    {% if filters.date_range == 'month' %}selected{% endif %}>This Month</option>
+            <option value="year" {% if filters.date_range == 'year' %}selected{% endif %}>This Year</option>
+          </select>
+        </div>
+
+        <!-- Start Date Filter -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold text-gray-700">
+              <i class="fas fa-calendar-alt text-primary mr-1"></i>
+              Start Date
+            </span>
+          </label>
+          <input type="date"
+                 name="start_date"
+                 value="{{ filters.start_date }}"
+                 placeholder="Start date..."
+                 class="input input-bordered w-full rounded-xl">
+        </div>
+
+        <!-- End Date Filter -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold text-gray-700">
+              <i class="fas fa-calendar-check text-primary mr-1"></i>
+              End Date
+            </span>
+          </label>
+          <input type="date"
+                 name="end_date"
+                 value="{{ filters.end_date }}"
+                 placeholder="End date..."
+                 class="input input-bordered w-full rounded-xl">
+        </div>
+
+        <!-- Service Type Filter -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold text-gray-700">
+              <i class="fas fa-user-tie text-primary mr-1"></i>
+              Service Type
+            </span>
+          </label>
+          <select name="service_type" class="select select-bordered w-full rounded-xl">
+            <option value="all" {% if filters.service_type == 'all' %}selected{% endif %}>All Types</option>
+            <option value="self_drive"
+                    {% if filters.service_type == 'self_drive' %}selected{% endif %}>Self-Drive</option>
+            <option value="with_driver"
+                    {% if filters.service_type == 'with_driver' %}selected{% endif %}>With Driver</option>
+          </select>
+        </div>
+
+        <!-- Car Category Filter -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold text-gray-700">
+              <i class="fas fa-car text-primary mr-1"></i>
+              Car Category
+            </span>
+          </label>
+          <select name="car_category" class="select select-bordered w-full rounded-xl">
+            <option value="all" {% if filters.car_category == 'all' %}selected{% endif %}>All Categories</option>
+            {% for value, label in car_categories %}
+              <option value="{{ value }}"
+                      {% if filters.car_category == value %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
-
-            {% if page_obj.has_next %}
-                <button class="join-item btn btn-sm"
-                        hx-get="{% url 'reports_panel' %}?page={{ page_obj.next_page_number }}&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
-                        hx-target="#reportsPanel"
-                        hx-swap="innerHTML">
-                    <i class="fas fa-angle-right"></i>
-                </button>
-                <button class="join-item btn btn-sm rounded-r-xl"
-                        hx-get="{% url 'reports_panel' %}?page={{ page_obj.paginator.num_pages }}&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
-                        hx-target="#reportsPanel"
-                        hx-swap="innerHTML">
-                    <i class="fas fa-angle-double-right"></i>
-                </button>
-            {% else %}
-                <button class="join-item btn btn-sm btn-disabled">
-                    <i class="fas fa-angle-right"></i>
-                </button>
-                <button class="join-item btn btn-sm btn-disabled rounded-r-xl">
-                    <i class="fas fa-angle-double-right"></i>
-                </button>
-            {% endif %}
+          </select>
         </div>
+
+        <!-- Has Penalties Filter -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold text-gray-700">
+              <i class="fas fa-exclamation-triangle text-primary mr-1"></i>
+              Penalties
+            </span>
+          </label>
+          <select name="has_penalty" class="select select-bordered w-full rounded-xl">
+            <option value="all" {% if filters.has_penalty == 'all' %}selected{% endif %}>All</option>
+            <option value="yes" {% if filters.has_penalty == 'yes' %}selected{% endif %}>Has Penalties</option>
+            <option value="no" {% if filters.has_penalty == 'no' %}selected{% endif %}>No Penalties</option>
+          </select>
+        </div>
+
+        <!-- Search Field -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold text-gray-700">
+              <i class="fas fa-search text-primary mr-1"></i>
+              Search
+            </span>
+          </label>
+          <input type="text"
+                 name="search"
+                 value="{{ filters.search }}"
+                 placeholder="Booking ID, Customer, Car..."
+                 class="input input-bordered w-full rounded-xl">
+        </div>
+      </div>
+
+      <!-- Filter Actions -->
+      <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
+        <span id="filter-loading"
+              class="htmx-indicator loading loading-spinner loading-sm text-primary"></span>
+        <button type="button"
+                hx-get="{% url 'reports_panel' %}"
+                hx-target="#reportsPanel"
+                hx-swap="innerHTML"
+                class="btn btn-ghost rounded-xl">
+          <i class="fas fa-redo mr-2"></i>
+          Clear Filters
+        </button>
+        <button type="submit" class="btn btn-primary rounded-xl">
+          <i class="fas fa-check mr-2"></i>
+          Apply Filters
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Results Summary -->
+  {% if bookings %}
+    <div class="flex items-center justify-between mb-4 text-sm text-gray-600">
+      <div>
+        <span class="font-semibold text-gray-800">{{ page_obj.paginator.count }}</span>
+        booking{{ page_obj.paginator.count|pluralize }} found
+        {% if filters.search %}<span class="text-gray-500">for "{{ filters.search }}"</span>{% endif %}
+      </div>
+      <div>Showing {{ page_obj.start_index }} - {{ page_obj.end_index }} of {{ page_obj.paginator.count }}</div>
     </div>
-    {% endif %}
+  {% endif %}
+
+  <!-- Enhanced Table -->
+  <div class="bg-gray-50/50 rounded-2xl overflow-hidden border border-gray-100">
+    <div class="overflow-x-auto">
+      <table class="table w-full" id="reportTable">
+        <thead class="bg-white">
+          <tr class="text-gray-700 border-b border-gray-200">
+            <th class="font-semibold text-sm py-4 px-6">
+              <div class="flex items-center gap-2">
+                <i class="fas fa-user text-primary"></i>
+                Customer
+              </div>
+            </th>
+            <th class="font-semibold text-sm py-4 px-6">
+              <div class="flex items-center gap-2">
+                <i class="fas fa-car text-primary"></i>
+                Car
+              </div>
+            </th>
+            <th class="font-semibold text-sm py-4 px-6">
+              <div class="flex items-center gap-2">
+                <i class="fas fa-dollar-sign text-primary"></i>
+                Grand Total
+              </div>
+            </th>
+            <th class="font-semibold text-sm py-4 px-6">
+              <div class="flex items-center gap-2">
+                <i class="fas fa-exclamation-circle text-primary"></i>
+                Penalty
+              </div>
+            </th>
+            <th class="font-semibold text-sm py-4 px-6">
+              <div class="flex items-center gap-2">
+                <i class="fas fa-info-circle text-primary"></i>
+                Status
+              </div>
+            </th>
+            <th class="font-semibold text-sm py-4 px-6">
+              <div class="flex items-center gap-2">
+                <i class="fas fa-calendar text-primary"></i>
+                Action Date
+              </div>
+            </th>
+          </tr>
+        </thead>
+        <tbody class="bg-white">
+          {% for booking in bookings %}
+            <tr class="border-b border-gray-100 hover:bg-blue-50 transition-colors duration-200 cursor-pointer"
+                hx-get="{% url 'booking_receipt_modal' booking.id %}"
+                hx-target="#modal-container"
+                hx-swap="innerHTML"
+                onclick="booking_modal.showModal()">
+              <td class="py-4 px-6 font-medium text-gray-800">
+                {% if booking.user %}
+                  {{ booking.user.get_full_name|default:booking.user.username }}
+                {% else %}
+                  {{ booking.guest_name }} (Walk-in)
+                {% endif %}
+              </td>
+              <td class="py-4 px-6 text-gray-700">{{ booking.car.name }}</td>
+              <td class="py-4 px-6 font-semibold text-primary">₱{{ booking.grand_total|floatformat:2|intcomma }}</td>
+              <td class="py-4 px-6">
+                {% if booking.penalty_total and booking.penalty_total > 0 %}
+                  <span class="font-semibold text-red-600 flex items-center gap-1">
+                    <i class="fas fa-exclamation-triangle text-xs"></i>
+                    ₱{{ booking.penalty_total|floatformat:2|intcomma }}
+                  </span>
+                {% else %}
+                  <span class="text-gray-400 text-sm">—</span>
+                {% endif %}
+              </td>
+              <td class="py-4 px-6">
+                {% if booking.status == "paid" %}
+                  <span class="inline-flex items-center gap-1.5 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs font-semibold">
+                    <div class="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                    Paid
+                  </span>
+                {% elif booking.status == "completed" %}
+                  <span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-semibold">
+                    <div class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
+                    Completed
+                  </span>
+                {% elif booking.status == "penalty" %}
+                  <span class="inline-flex items-center gap-1.5 bg-red-100 text-red-800 px-3 py-1 rounded-full text-xs font-semibold">
+                    <div class="w-1.5 h-1.5 bg-red-500 rounded-full"></div>
+                    Penalty
+                  </span>
+                {% elif booking.status == "unpaid" %}
+                  <span class="inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-xs font-semibold">
+                    <div class="w-1.5 h-1.5 bg-amber-500 rounded-full"></div>
+                    Unpaid
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center gap-1.5 bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-xs font-semibold">
+                    <div class="w-1.5 h-1.5 bg-gray-500 rounded-full"></div>
+                    {{ booking.status|title }}
+                  </span>
+                {% endif %}
+              </td>
+              <td class="py-4 px-6 text-sm text-gray-600 font-medium">{{ booking.get_action_date|date:"M d, Y g:i A" }}</td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="text-center py-12">
+                <div class="flex flex-col items-center justify-center">
+                  <i class="fas fa-inbox fa-2x text-gray-300 mb-3"></i>
+                  <p class="text-gray-500 font-medium">No bookings found</p>
+                  {% if filters.search or filters.status != 'all' %}
+                    <p class="text-gray-400 text-sm mt-2">Try adjusting your filters</p>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pagination Controls -->
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="flex items-center justify-between mt-6">
+      <div class="text-sm text-gray-600">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</div>
+
+      <div class="join">
+        {% if page_obj.has_previous %}
+          <button class="join-item btn btn-sm rounded-l-xl"
+                  hx-get="{% url 'reports_panel' %}?page=1&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
+                  hx-target="#reportsPanel"
+                  hx-swap="innerHTML">
+            <i class="fas fa-angle-double-left"></i>
+          </button>
+          <button class="join-item btn btn-sm"
+                  hx-get="{% url 'reports_panel' %}?page={{ page_obj.previous_page_number }}&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
+                  hx-target="#reportsPanel"
+                  hx-swap="innerHTML">
+            <i class="fas fa-angle-left"></i>
+          </button>
+        {% else %}
+          <button class="join-item btn btn-sm btn-disabled rounded-l-xl">
+            <i class="fas fa-angle-double-left"></i>
+          </button>
+          <button class="join-item btn btn-sm btn-disabled">
+            <i class="fas fa-angle-left"></i>
+          </button>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+          {% if page_obj.number == num %}
+            <button class="join-item btn btn-sm btn-active">{{ num }}</button>
+          {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <button class="join-item btn btn-sm"
+                    hx-get="{% url 'reports_panel' %}?page={{ num }}&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
+                    hx-target="#reportsPanel"
+                    hx-swap="innerHTML">{{ num }}</button>
+          {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+          <button class="join-item btn btn-sm"
+                  hx-get="{% url 'reports_panel' %}?page={{ page_obj.next_page_number }}&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
+                  hx-target="#reportsPanel"
+                  hx-swap="innerHTML">
+            <i class="fas fa-angle-right"></i>
+          </button>
+          <button class="join-item btn btn-sm rounded-r-xl"
+                  hx-get="{% url 'reports_panel' %}?page={{ page_obj.paginator.num_pages }}&status={{ filters.status }}&date_range={{ filters.date_range }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}&service_type={{ filters.service_type }}&car_category={{ filters.car_category }}&has_penalty={{ filters.has_penalty }}&search={{ filters.search }}"
+                  hx-target="#reportsPanel"
+                  hx-swap="innerHTML">
+            <i class="fas fa-angle-double-right"></i>
+          </button>
+        {% else %}
+          <button class="join-item btn btn-sm btn-disabled">
+            <i class="fas fa-angle-right"></i>
+          </button>
+          <button class="join-item btn btn-sm btn-disabled rounded-r-xl">
+            <i class="fas fa-angle-double-right"></i>
+          </button>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
 </div>
 
 <!-- Modal Container -->
 <dialog id="booking_modal" class="modal modal-bottom sm:modal-middle">
-    <div id="modal-container" class="modal-box max-w-4xl p-0">
-        <!-- Modal content will be loaded here via HTMX -->
-    </div>
+  <div id="modal-container" class="modal-box max-w-4xl p-0">
+    <!-- Modal content will be loaded here via HTMX -->
+  </div>
 </dialog>

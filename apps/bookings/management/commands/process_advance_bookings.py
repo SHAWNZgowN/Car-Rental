@@ -6,6 +6,7 @@ them from PENDING_CONFIRMATION to PENDING status via AdvanceBookingLifecycleServ
 """
 
 from django.core.management.base import BaseCommand
+
 from apps.bookings.services.advance_lifecycle import AdvanceBookingLifecycleService
 
 
@@ -24,13 +25,19 @@ class Command(BaseCommand):
         if dry_run:
             self.stdout.write(self.style.WARNING("DRY RUN - No changes will be made."))
 
-        summary = AdvanceBookingLifecycleService.process_expired_grace_periods(dry_run=dry_run)
+        summary = AdvanceBookingLifecycleService.process_expired_grace_periods(
+            dry_run=dry_run
+        )
 
         if summary["total"] == 0:
-            self.stdout.write(self.style.SUCCESS("No expired grace period bookings found."))
+            self.stdout.write(
+                self.style.SUCCESS("No expired grace period bookings found.")
+            )
             return
 
-        self.stdout.write(f"Found {summary['total']} booking(s) with expired grace periods.")
+        self.stdout.write(
+            f"Found {summary['total']} booking(s) with expired grace periods."
+        )
         if dry_run:
             return
 

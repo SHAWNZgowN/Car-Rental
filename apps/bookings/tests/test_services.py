@@ -1,7 +1,6 @@
-import inspect
-from pathlib import Path
-from decimal import Decimal
 from datetime import date, time, timedelta
+from decimal import Decimal
+from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
@@ -21,7 +20,7 @@ class BookingsServicesArchitectureTests(TestCase):
         oversized_files = []
 
         for py_file in services_dir.glob("*.py"):
-            with open(py_file, "r", encoding="utf-8") as f:
+            with open(py_file, encoding="utf-8") as f:
                 lines = f.readlines()
                 if len(lines) > 300:
                     oversized_files.append((py_file.name, len(lines)))
@@ -125,7 +124,6 @@ class CustomerIntakeServiceTests(TestCase):
 
     def test_update_customer_profile(self):
         from apps.bookings.services.customer_intake import CustomerIntakeService
-        from apps.users.models import Profile
 
         personal_info = {
             "first_name": "NewFirst",
@@ -147,8 +145,9 @@ class CustomerIntakeServiceTests(TestCase):
         self.assertEqual(profile.phone, "09171234567")
 
     def test_store_and_build_personal_info(self):
-        from django.test import RequestFactory
         from django.contrib.sessions.middleware import SessionMiddleware
+        from django.test import RequestFactory
+
         from apps.bookings.services.customer_intake import CustomerIntakeService
 
         factory = RequestFactory()
@@ -214,6 +213,7 @@ class PayMongoGatewayAndPaymentServiceTests(TestCase):
 
     def test_payment_service_creates_intent_and_payment_record(self):
         from unittest.mock import Mock
+
         from apps.bookings.models import Payment
         from apps.bookings.services.payment_service import BookingPaymentService
 
@@ -248,6 +248,7 @@ class PayMongoGatewayAndPaymentServiceTests(TestCase):
 
     def test_payment_service_attaches_payment_method(self):
         from unittest.mock import Mock
+
         from apps.bookings.models import Payment
         from apps.bookings.services.payment_service import BookingPaymentService
 
@@ -340,24 +341,34 @@ class AdvanceBookingLifecycleServiceTests(TestCase):
         )
 
     def test_confirm_advance_booking(self):
-        from apps.bookings.services.advance_lifecycle import AdvanceBookingLifecycleService
+        from apps.bookings.services.advance_lifecycle import (
+            AdvanceBookingLifecycleService,
+        )
 
-        success, booking = AdvanceBookingLifecycleService.confirm_advance_booking(self.advance_booking)
+        success, booking = AdvanceBookingLifecycleService.confirm_advance_booking(
+            self.advance_booking
+        )
         self.assertTrue(success)
         self.advance_booking.refresh_from_db()
         self.assertEqual(self.advance_booking.status, Booking.Status.PENDING)
 
     def test_wake_up_advance_booking(self):
-        from apps.bookings.services.advance_lifecycle import AdvanceBookingLifecycleService
+        from apps.bookings.services.advance_lifecycle import (
+            AdvanceBookingLifecycleService,
+        )
 
-        woken = AdvanceBookingLifecycleService.wake_up_advance_booking(self.active_rental)
+        woken = AdvanceBookingLifecycleService.wake_up_advance_booking(
+            self.active_rental
+        )
         self.assertEqual(len(woken), 1)
         self.assertEqual(woken[0].id, self.advance_booking.id)
         self.advance_booking.refresh_from_db()
         self.assertEqual(self.advance_booking.status, Booking.Status.PENDING)
 
     def test_process_expired_grace_periods(self):
-        from apps.bookings.services.advance_lifecycle import AdvanceBookingLifecycleService
+        from apps.bookings.services.advance_lifecycle import (
+            AdvanceBookingLifecycleService,
+        )
 
         result = AdvanceBookingLifecycleService.process_expired_grace_periods()
         self.assertEqual(result["confirmed"], 1)
@@ -401,8 +412,9 @@ class BookingIntakeServiceTests(TestCase):
         )
 
     def test_session_lifecycle(self):
-        from django.test import RequestFactory
         from django.contrib.sessions.middleware import SessionMiddleware
+        from django.test import RequestFactory
+
         from apps.bookings.services.intake_service import BookingIntakeService
 
         factory = RequestFactory()
@@ -418,10 +430,14 @@ class BookingIntakeServiceTests(TestCase):
         self.assertIsNone(BookingIntakeService.get_selected_car_id(request))
 
     def test_create_booking_from_submission_atomic_success(self):
-        from django.test import RequestFactory
         from django.contrib.sessions.middleware import SessionMiddleware
+        from django.test import RequestFactory
+
         from apps.admin_panel.models import Notification
-        from apps.bookings.services.intake_service import BookingIntakeService, BookingSubmission
+        from apps.bookings.services.intake_service import (
+            BookingIntakeService,
+            BookingSubmission,
+        )
 
         factory = RequestFactory()
         request = factory.post("/booking/submit/")
@@ -430,7 +446,6 @@ class BookingIntakeServiceTests(TestCase):
         request.user = self.user
         request.session.save()
         request._files = {}
-
 
         submission = BookingSubmission(
             booking_details={
@@ -457,7 +472,9 @@ class BookingIntakeServiceTests(TestCase):
             is_advance_booking=False,
         )
 
-        booking = BookingIntakeService.create_booking_from_submission(request, self.car, submission)
+        booking = BookingIntakeService.create_booking_from_submission(
+            request, self.car, submission
+        )
 
         self.assertIsNotNone(booking.id)
         self.assertEqual(booking.status, Booking.Status.PENDING)
@@ -479,8 +496,10 @@ class BookingIntakeServiceTests(TestCase):
 
     def test_create_booking_from_submission_rolls_back_on_failure(self):
         from unittest.mock import patch
-        from django.test import RequestFactory
+
         from django.contrib.sessions.middleware import SessionMiddleware
+        from django.test import RequestFactory
+
         from apps.bookings.services.intake_service import (
             BookingIntakeError,
             BookingIntakeService,
@@ -520,7 +539,9 @@ class BookingIntakeServiceTests(TestCase):
             side_effect=BookingIntakeError("Simulated reservation failure"),
         ):
             with self.assertRaises(BookingIntakeError):
-                BookingIntakeService.create_booking_from_submission(request, self.car, submission)
+                BookingIntakeService.create_booking_from_submission(
+                    request, self.car, submission
+                )
 
         self.assertEqual(Booking.objects.count(), initial_booking_count)
         self.user.refresh_from_db()
@@ -531,10 +552,16 @@ class PayMongoWebhookIntegrationTests(TestCase):
     """Integration tests for webhook verification and event dispatching."""
 
     @patch("apps.bookings.views.payments.handle_payment_paid")
-    @patch("apps.bookings.views.payments.booking_payment_service.verify_and_parse_webhook")
-    def test_webhook_payment_paid_dispatches_correctly(self, mock_verify, mock_handle_paid):
+    @patch(
+        "apps.bookings.views.payments.booking_payment_service.verify_and_parse_webhook"
+    )
+    def test_webhook_payment_paid_dispatches_correctly(
+        self, mock_verify, mock_handle_paid
+    ):
         import json
+
         from django.test import RequestFactory
+
         from apps.bookings.views.payments import paymongo_webhook
 
         mock_verify.return_value = {
@@ -568,10 +595,16 @@ class PayMongoWebhookIntegrationTests(TestCase):
         )
 
     @patch("apps.bookings.views.payments.handle_payment_failed")
-    @patch("apps.bookings.views.payments.booking_payment_service.verify_and_parse_webhook")
-    def test_webhook_payment_failed_dispatches_correctly(self, mock_verify, mock_handle_failed):
+    @patch(
+        "apps.bookings.views.payments.booking_payment_service.verify_and_parse_webhook"
+    )
+    def test_webhook_payment_failed_dispatches_correctly(
+        self, mock_verify, mock_handle_failed
+    ):
         import json
+
         from django.test import RequestFactory
+
         from apps.bookings.views.payments import paymongo_webhook
 
         mock_verify.return_value = {
@@ -603,10 +636,3 @@ class PayMongoWebhookIntegrationTests(TestCase):
         mock_handle_failed.assert_called_once_with(
             "pi_fail999", {"payment_intent_id": "pi_fail999", "status": "failed"}
         )
-
-
-
-
-
-
-

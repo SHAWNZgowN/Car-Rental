@@ -19,7 +19,6 @@ from apps.bookings.models import AdvanceBookingRequest, Booking, PickupLocation
 from apps.rentals.models import Car, CarInstance
 from apps.users.models import Profile
 
-
 TEST_ARTIFACT_ROOT = Path(__file__).resolve().parents[2] / ".tmp" / "bookings-tests"
 TEST_ARTIFACT_ROOT.mkdir(parents=True, exist_ok=True)
 TEST_MEDIA_ROOT = tempfile.mkdtemp(

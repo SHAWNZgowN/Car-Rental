@@ -1,57 +1,63 @@
 {% if cars %}
-<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="pos-car-grid">
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
+       id="pos-car-grid">
     {% for car in cars %}
-    <div class="pos-car-card group relative bg-white border border-gray-200 rounded-2xl p-4 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden"
-         data-car-id="{{ car.id }}"
-         data-car-name="{{ car.name }}"
-         data-car-rate="{{ car.daily_rate }}"
-         data-car-img="{{ car.image_url }}"
-         data-car-category="{{ car.category_display }}"
-         onclick="window.posManager.selectCar(this)">
-        
+      <div class="pos-car-card group relative bg-white border border-gray-200 rounded-2xl p-4 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden"
+           data-car-id="{{ car.id }}"
+           data-car-name="{{ car.name }}"
+           data-car-rate="{{ car.daily_rate }}"
+           data-car-img="{{ car.image_url }}"
+           data-car-category="{{ car.category_display }}"
+           onclick="window.posManager.selectCar(this)">
+
         <!-- Selection Ring & Background -->
-        <div class="absolute inset-0 border-2 border-transparent rounded-2xl group-hover:border-blue-300 pointer-events-none transition-all card-ring"></div>
+        <div class="absolute inset-0 border-2 border-transparent rounded-2xl group-hover:border-blue-300 pointer-events-none transition-all card-ring">
+        </div>
         <div class="absolute inset-0 bg-blue-50/0 group-hover:bg-blue-50/30 transition-all duration-300"></div>
 
         <!-- Image -->
         <div class="h-40 bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl mb-4 overflow-hidden relative shadow-inner flex items-center justify-center p-3">
-            <img src="{{ car.image_url }}" alt="{{ car.name }}" class="max-w-full max-h-full object-contain drop-shadow-md transform group-hover:scale-110 transition-transform duration-700">
-            <div class="absolute top-3 right-3 badge bg-white/90 backdrop-blur text-xs font-bold text-gray-800 shadow-sm border border-gray-100">
-                {{ car.category_display }}
-            </div>
+          <img src="{{ car.image_url }}"
+               alt="{{ car.name }}"
+               class="max-w-full max-h-full object-contain drop-shadow-md transform group-hover:scale-110 transition-transform duration-700">
+          <div class="absolute top-3 right-3 badge bg-white/90 backdrop-blur text-xs font-bold text-gray-800 shadow-sm border border-gray-100">
+            {{ car.category_display }}
+          </div>
         </div>
 
         <!-- Info -->
         <div class="flex justify-between items-end relative z-10">
-            <div>
-                <h4 class="font-bold text-gray-900 text-base mb-1 leading-tight group-hover:text-blue-700 transition-colors">{{ car.name }}</h4>
-                <div class="flex items-center gap-2">
-                    <span class="badge badge-xs badge-success gap-1 text-white pl-1 pr-2 py-2">
-                        <i class="fas fa-check-circle text-[10px]"></i> Available
-                    </span>
-                </div>
+          <div>
+            <h4 class="font-bold text-gray-900 text-base mb-1 leading-tight group-hover:text-blue-700 transition-colors">
+              {{ car.name }}
+            </h4>
+            <div class="flex items-center gap-2">
+              <span class="badge badge-xs badge-success gap-1 text-white pl-1 pr-2 py-2">
+                <i class="fas fa-check-circle text-[10px]"></i> Available
+              </span>
             </div>
-            <div class="text-right">
-                <p class="text-blue-600 font-bold text-lg leading-none">₱{{ car.daily_rate|floatformat:0 }}</p>
-                <p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide">per day</p>
-            </div>
+          </div>
+          <div class="text-right">
+            <p class="text-blue-600 font-bold text-lg leading-none">₱{{ car.daily_rate|floatformat:0 }}</p>
+            <p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide">per day</p>
+          </div>
         </div>
 
         <!-- Hidden Checkmark Overlay -->
         <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 bg-blue-600 rounded-full flex items-center justify-center opacity-0 scale-0 transition-all duration-300 checkmark-overlay shadow-2xl shadow-blue-500/40 z-20">
-            <i class="fas fa-check text-white text-2xl"></i>
+          <i class="fas fa-check text-white text-2xl"></i>
         </div>
-    </div>
+      </div>
     {% endfor %}
-</div>
+  </div>
 {% else %}
-<div class="flex flex-col items-center justify-center py-16 text-center bg-gray-50 rounded-3xl border-2 border-dashed border-gray-200">
+  <div class="flex flex-col items-center justify-center py-16 text-center bg-gray-50 rounded-3xl border-2 border-dashed border-gray-200">
     <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center mb-4 shadow-sm">
-        <i class="fas fa-car-crash text-gray-300 text-3xl"></i>
+      <i class="fas fa-car-crash text-gray-300 text-3xl"></i>
     </div>
     <h3 class="font-bold text-gray-800 text-lg">No Cars Available</h3>
     <p class="text-sm text-gray-500 max-w-xs mx-auto mt-1">
-        Try selecting a different date range or category to see more options.
+      Try selecting a different date range or category to see more options.
     </p>
-</div>
+  </div>
 {% endif %}

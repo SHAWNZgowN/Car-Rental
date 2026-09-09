@@ -77,7 +77,7 @@
             <div class="bg-white rounded-2xl shadow-lg mb-8">
                 <div class="p-6">
                     <h2 class="text-2xl font-bold text-gray-800 mb-6">Payment Method</h2>
-                    
+
                     {% if booking.payment_method == 'counter_payment' %}
                         <!-- Counter Payment UI -->
                         <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-4">
@@ -90,7 +90,7 @@
                                     <p class="text-gray-600">Pay at our HQ within 48 hours after approval</p>
                                 </div>
                             </div>
-                            
+
                             <div class="mt-5 p-4 bg-white rounded-lg border border-amber-100">
                                 <div class="flex items-center gap-3 text-sm text-gray-600 mb-3">
                                     <i class="fas fa-map-marker-alt text-amber-500"></i>
@@ -100,7 +100,7 @@
                                     Car Rental HQ, Main Office<br>
                                     <span class="text-sm text-gray-500">Business Hours: Mon-Sat, 8:00 AM - 6:00 PM</span>
                                 </p>
-                                
+
                                 <div class="flex items-center gap-3 text-sm text-gray-600 mb-3">
                                     <i class="fas fa-info-circle text-amber-500"></i>
                                     <span>Please prepare the following:</span>
@@ -123,7 +123,7 @@
                                         <span>Driver's license</span>
                                     </div>
                                 </div>
-                                
+
                                 <div class="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
                                     <div class="flex items-center gap-2 text-red-700 text-sm">
                                         <i class="fas fa-exclamation-triangle"></i>
@@ -154,7 +154,7 @@
                 <div class="p-6">
                     <h2 class="text-2xl font-bold text-gray-800 mb-4">Terms and Conditions</h2>
                     <div class="h-64 overflow-y-auto bg-gray-50 p-5 rounded-xl mb-5 text-gray-700 text-sm">
-                        
+
                         <!-- Section 1: Booking and Cancellation Policy -->
                         <div class="mb-5">
                             <h3 class="font-bold text-base text-gray-800 mb-2 flex items-center">
@@ -244,7 +244,7 @@
             <div class="bg-white rounded-2xl shadow-lg sticky top-24">
                 <div class="p-6">
                     <h2 class="text-2xl font-bold text-gray-800 mb-4">Price Details</h2>
-                    
+
                     <div class="space-y-4">
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600">Daily Rate</span>
@@ -283,19 +283,19 @@
                             {% endif %}
                         </div>
                         {% endif %}
-                        
+
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600">Convenience Fee (2.6%)</span>
                             <span class="font-medium">+ ₱{{ booking.convenience_fee|floatformat:2|intcomma }}</span>
                         </div>
-                        
+
                         <div class="divider my-2"></div>
-                        
+
                         <div class="flex justify-between items-center text-xl font-bold">
                             <span>Total</span>
                             <span class="text-blue-600">₱{{ booking.grand_total|floatformat:2|intcomma }}</span>
                         </div>
-                        
+
                         {% if booking.payment_method == 'counter_payment' %}
                         <!-- Counter Payment - Just show confirmation info -->
                         <div class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-center">
@@ -311,10 +311,10 @@
                             <i class="fas fa-lock mr-2"></i> Confirm Payment
                         </button>
                         {% endif %}
-                        
+
                         <div class="flex items-center justify-center gap-3 mt-4 text-sm text-gray-500">
                             <i class="fas fa-shield-alt"></i>
-                            <span>Secure Payment</span> 
+                            <span>Secure Payment</span>
                         </div>
                     </div>
                 </div>
@@ -328,11 +328,11 @@
 <script src="https://js.paymongo.com/v1/paymongo.js"></script>
 <!-- PayMongo Script Trigger -->
 <script>
- const termsCheckbox = document.getElementById('terms-checkbox'); 
+ const termsCheckbox = document.getElementById('terms-checkbox');
     const payButton = document.getElementById('pay-button');
 
     // Check if both elements exist (payButton might not exist for Counter Payment)
-    if (termsCheckbox && payButton) { 
+    if (termsCheckbox && payButton) {
         termsCheckbox.addEventListener('change', function() {
             payButton.disabled = !this.checked;
         });

@@ -7,7 +7,7 @@ from django.db import migrations
 def create_car_instances(apps, schema_editor):
     """
     Forward migration: Create CarInstance records from existing Car data.
-    
+
     Logic:
     - If Car has plate_number: create 1 instance with that plate
     - If Car has quantity > 1 but no plate: create N instances with generated plates
@@ -15,9 +15,9 @@ def create_car_instances(apps, schema_editor):
     """
     Car = apps.get_model('rentals', 'Car')
     CarInstance = apps.get_model('rentals', 'CarInstance')
-    
+
     total_created = 0
-    
+
     for car in Car.objects.all():
         # Case 1: Car has a specific plate_number (likely quantity=1)
         if car.plate_number:
@@ -30,20 +30,20 @@ def create_car_instances(apps, schema_editor):
             )
             total_created += 1
             print(f"Created instance for {car.brand} {car.name} - {car.plate_number}")
-        
+
         # Case 2: Car has quantity > 1 but no plate_number
         elif car.quantity > 1:
             for i in range(1, car.quantity + 1):
                 # Generate unique plate numbers: BRAND[:3]-CAR_ID-INSTANCE_NUM
                 plate = f"{car.brand[:3].upper()}-{car.id:04d}-{i:02d}"
-                
+
                 # Ensure uniqueness (in case of conflicts)
                 base_plate = plate
                 counter = 1
                 while CarInstance.objects.filter(plate_number=plate).exists():
                     plate = f"{base_plate}-{counter}"
                     counter += 1
-                
+
                 CarInstance.objects.create(
                     car=car,
                     plate_number=plate,
@@ -53,18 +53,18 @@ def create_car_instances(apps, schema_editor):
                 )
                 total_created += 1
             print(f"Created {car.quantity} instances for {car.brand} {car.name}")
-        
+
         # Case 3: Car has quantity=1 but no plate_number
         else:
             plate = f"{car.brand[:3].upper()}-{car.id:04d}-01"
-            
+
             # Ensure uniqueness
             base_plate = plate
             counter = 1
             while CarInstance.objects.filter(plate_number=plate).exists():
                 plate = f"{base_plate}-{counter}"
                 counter += 1
-            
+
             CarInstance.objects.create(
                 car=car,
                 plate_number=plate,
@@ -74,14 +74,14 @@ def create_car_instances(apps, schema_editor):
             )
             total_created += 1
             print(f"Created instance for {car.brand} {car.name} - {plate}")
-    
+
     print(f"\nMigration complete: Created {total_created} CarInstance records")
 
 
 def reverse_backfill(apps, schema_editor):
     """
     Reverse migration: Delete all CarInstance records.
-    
+
     Note: This is safe because car_instance FK in Booking uses SET_NULL.
     Bookings will be preserved, car_instance will be set to NULL.
     """

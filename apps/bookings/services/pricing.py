@@ -1,11 +1,10 @@
 """Pricing helpers for booking calculations."""
 
-from datetime import datetime
-from decimal import Decimal
 import logging
+from datetime import datetime, timedelta
+from decimal import Decimal
 
 from django.utils import timezone
-
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +36,7 @@ class BookingPricingService:
                 if return_date >= pickup_date:
                     number_of_days = (return_date - pickup_date).days
                     for i in range(number_of_days):
-                        current_date = pickup_date + timezone.timedelta(days=i)
+                        current_date = pickup_date + timedelta(days=i)
                         if current_date.weekday() >= 5:
                             weekend_days += 1
                         else:
@@ -99,8 +98,43 @@ class BookingPricingService:
             "grand_total": total_price + driver_fee + convenience_fee,
         }
 
+    @classmethod
+    def get_driver_breakdown(cls, booking):
+        """Compute weekday and weekend breakdown along with rates for a booking."""
+        weekday_days = 0
+        weekend_days = 0
+        if (
+            getattr(booking, "with_driver", False)
+            and booking.pickup_date
+            and booking.return_date
+        ):
+            current_date = booking.pickup_date
+            while current_date < booking.return_date:
+                if current_date.weekday() < 5:
+                    weekday_days += 1
+                else:
+                    weekend_days += 1
+                current_date += timedelta(days=1)
+
+        car = getattr(booking, "car", None)
+        driver_weekday_rate = (
+            car.driver_price_per_day
+            if car and car.driver_price_per_day
+            else cls.DEFAULT_DRIVER_WEEKDAY_RATE
+        )
+        driver_weekend_rate = (
+            car.driver_weekend_rate
+            if car and car.driver_weekend_rate
+            else cls.DEFAULT_DRIVER_WEEKEND_RATE
+        )
+        return {
+            "weekday_days": weekday_days,
+            "weekend_days": weekend_days,
+            "driver_weekday_rate": driver_weekday_rate,
+            "driver_weekend_rate": driver_weekend_rate,
+        }
+
 
 def calculate_booking_costs(car, booking_details):
     """Compatibility wrapper delegating to BookingPricingService."""
     return BookingPricingService.calculate_costs(car, booking_details)
-

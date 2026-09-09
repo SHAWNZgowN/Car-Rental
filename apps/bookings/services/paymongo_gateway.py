@@ -44,10 +44,12 @@ class PayMongoGateway:
             logger.warning("PayMongo secret key not configured!")
 
         self.session = requests.Session()
-        self.session.headers.update({
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-        })
+        self.session.headers.update(
+            {
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+            }
+        )
 
     @property
     def auth(self) -> tuple[str, str]:
@@ -74,7 +76,9 @@ class PayMongoGateway:
                 timeout=30,
             )
             response_data = response.json()
-            logger.debug("PayMongo response (%s): %s", response.status_code, response_data)
+            logger.debug(
+                "PayMongo response (%s): %s", response.status_code, response_data
+            )
 
             if not response.ok or "errors" in response_data:
                 errors = response_data.get("errors", [])
@@ -94,13 +98,19 @@ class PayMongoGateway:
             return response_data
         except requests.exceptions.Timeout as exc:
             logger.error("PayMongo request timeout: %s", endpoint)
-            raise PayMongoError("Payment service timeout. Please try again.", code="timeout") from exc
+            raise PayMongoError(
+                "Payment service timeout. Please try again.", code="timeout"
+            ) from exc
         except requests.exceptions.ConnectionError as exc:
             logger.error("PayMongo connection error: %s", exc)
-            raise PayMongoError("Unable to connect to payment service.", code="connection_error") from exc
+            raise PayMongoError(
+                "Unable to connect to payment service.", code="connection_error"
+            ) from exc
         except requests.exceptions.RequestException as exc:
             logger.error("PayMongo request error: %s", exc)
-            raise PayMongoError("Payment service error. Please try again.", code="request_error") from exc
+            raise PayMongoError(
+                "Payment service error. Please try again.", code="request_error"
+            ) from exc
 
     def create_payment_intent(
         self,
@@ -161,13 +171,18 @@ class PayMongoGateway:
         }
 
     def attach_payment_method(
-        self, payment_intent_id: str, payment_method_id: str, return_url: str | None = None
+        self,
+        payment_intent_id: str,
+        payment_method_id: str,
+        return_url: str | None = None,
     ) -> dict[str, Any]:
         data: dict[str, Any] = {"payment_method": payment_method_id}
         if return_url:
             data["return_url"] = return_url
 
-        response = self._make_request("POST", f"/payment_intents/{payment_intent_id}/attach", data)
+        response = self._make_request(
+            "POST", f"/payment_intents/{payment_intent_id}/attach", data
+        )
         intent = response.get("data", {})
         attributes = intent.get("attributes", {})
 
@@ -189,13 +204,19 @@ class PayMongoGateway:
         timestamp = parts.get("t")
         signature = parts.get("li") or parts.get("te")
         if not timestamp or not signature:
-            raise PayMongoError("Invalid webhook signature format", code="invalid_signature")
+            raise PayMongoError(
+                "Invalid webhook signature format", code="invalid_signature"
+            )
 
         signed_payload = f"{timestamp}.{payload.decode('utf-8')}"
         expected = hmac.new(
-            webhook_secret.encode("utf-8"), signed_payload.encode("utf-8"), hashlib.sha256
+            webhook_secret.encode("utf-8"),
+            signed_payload.encode("utf-8"),
+            hashlib.sha256,
         ).hexdigest()
 
         if not hmac.compare_digest(signature, expected):
-            raise PayMongoError("Webhook signature verification failed", code="signature_mismatch")
+            raise PayMongoError(
+                "Webhook signature verification failed", code="signature_mismatch"
+            )
         return True

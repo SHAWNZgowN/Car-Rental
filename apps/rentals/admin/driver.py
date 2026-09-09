@@ -125,7 +125,7 @@ class DriverAdmin(admin.ModelAdmin):
     @admin.display(description="Dates")
     def time_info(self, obj):
         return format_html(
-            '<small style="color: #6b7280;">' "Added: {}<br>" "Updated: {}</small>",
+            '<small style="color: #6b7280;">Added: {}<br>Updated: {}</small>',
             obj.created_at.strftime("%b %d, %Y"),
             obj.updated_at.strftime("%b %d, %Y"),
         )

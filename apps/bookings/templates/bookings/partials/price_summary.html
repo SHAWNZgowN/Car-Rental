@@ -10,7 +10,7 @@
                 </div>
                 <h2 class="text-xl font-bold text-gray-800">Price Breakdown</h2>
             </div>
-            
+
             <div class="space-y-4">
                 <div class="flex justify-between items-center py-2">
                     <span class="text-gray-600 flex items-center gap-2">
@@ -26,9 +26,9 @@
                     </span>
                     <span class="font-semibold text-gray-800">{{ number_of_days }} day{% if number_of_days > 1 %}s{% endif %}</span>
                 </div>
-                
+
                 <div class="h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent my-2"></div>
-                
+
                 <div class="flex justify-between items-center py-2 bg-blue-50/50 px-3 rounded-lg -mx-3">
                     <span class="font-semibold text-gray-700">Car Rental Subtotal</span>
                     <span class="font-bold text-blue-600 text-lg">₱{{ total_price|floatformat:2|intcomma }}</span>
@@ -68,7 +68,7 @@
                     </div>
                 </div>
                 {% endif %}
-                
+
                 <!-- Hidden Inputs for Price Breakdown -->
                 <input type="hidden" name="daily_rate" value="{{ car.price|floatformat:2 }}">
                 {% if with_driver %}
@@ -90,7 +90,7 @@
                 </div>
                 <h2 class="text-xl font-bold">Payment Summary</h2>
             </div>
-            
+
             <div class="space-y-3">
                 <div class="flex justify-between items-center py-2 text-blue-100">
                     <span class="flex items-center gap-2">
@@ -115,9 +115,9 @@
                     </span>
                     <span class="font-semibold text-amber-300">+₱{{ convenience_fee|floatformat:2|intcomma|default:0 }}</span>
                 </div>
-                
+
                 <div class="h-px bg-white/20 my-3"></div>
-                
+
                 <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 -mx-2">
                     <div class="flex justify-between items-center">
                         <div>
@@ -129,7 +129,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Hidden Inputs for Grand Total -->
                 <input type="hidden" name="convenience_fee" value="{{ convenience_fee|floatformat:2|default:0 }}">
                 <input type="hidden" name="grand_total" value="{{ grand_total|floatformat:2 }}">

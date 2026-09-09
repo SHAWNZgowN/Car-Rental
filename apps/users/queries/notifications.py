@@ -12,9 +12,11 @@ def customer_notifications_queryset(user, is_read=None):
 
 
 def recent_customer_notifications(user, limit=20):
-    return customer_notifications_queryset(user).select_related("user").order_by(
-        "-created_at"
-    )[:limit]
+    return (
+        customer_notifications_queryset(user)
+        .select_related("user")
+        .order_by("-created_at")[:limit]
+    )
 
 
 def customer_notification_count(user, is_read=None):

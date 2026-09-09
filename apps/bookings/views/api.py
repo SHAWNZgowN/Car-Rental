@@ -1,16 +1,15 @@
 import logging
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 
-from apps.rentals.models import Car, CarInstance
+from apps.rentals.models import Car
 
 from ..models import Booking
 from ..services.booking_intake import build_occupied_dates_payload
-
 
 logger = logging.getLogger(__name__)
 
@@ -37,13 +36,12 @@ def get_occupied_dates(request, car_id):
 
 @login_required
 def get_extension_limit(request, booking_id):
+    booking = get_object_or_404(
+        Booking.objects.select_related("car", "car_instance"),
+        pk=booking_id,
+        user=request.user,
+    )
     try:
-        booking = get_object_or_404(
-            Booking.objects.select_related("car", "car_instance"),
-            pk=booking_id,
-            user=request.user,
-        )
-
         if booking.status != Booking.Status.PAID:
             return JsonResponse(
                 {
@@ -69,25 +67,33 @@ def get_extension_limit(request, booking_id):
         turnaround_hours = getattr(settings, "ADVANCE_BOOKING_TURNAROUND_HOURS", 24)
         buffer_days = turnaround_hours // 24
 
-        blocking_bookings = Booking.objects.filter(
-            blocks_car_instance=booking.car_instance,
-            pickup_date__gt=booking.return_date,
-            status__in=[
-                Booking.Status.PENDING_CONFIRMATION,
-                Booking.Status.PENDING,
-                Booking.Status.APPROVED,
-            ],
-        ).exclude(pk=booking.pk).order_by("pickup_date")
+        blocking_bookings = (
+            Booking.objects.filter(
+                blocks_car_instance=booking.car_instance,
+                pickup_date__gt=booking.return_date,
+                status__in=[
+                    Booking.Status.PENDING_CONFIRMATION,
+                    Booking.Status.PENDING,
+                    Booking.Status.APPROVED,
+                ],
+            )
+            .exclude(pk=booking.pk)
+            .order_by("pickup_date")
+        )
 
-        regular_future_bookings = Booking.objects.filter(
-            car_instance=booking.car_instance,
-            pickup_date__gt=booking.return_date,
-            status__in=[
-                Booking.Status.PENDING,
-                Booking.Status.APPROVED,
-                Booking.Status.PAID,
-            ],
-        ).exclude(pk=booking.pk).order_by("pickup_date")
+        regular_future_bookings = (
+            Booking.objects.filter(
+                car_instance=booking.car_instance,
+                pickup_date__gt=booking.return_date,
+                status__in=[
+                    Booking.Status.PENDING,
+                    Booking.Status.APPROVED,
+                    Booking.Status.PAID,
+                ],
+            )
+            .exclude(pk=booking.pk)
+            .order_by("pickup_date")
+        )
 
         earliest_blocking = None
         if blocking_bookings.exists():

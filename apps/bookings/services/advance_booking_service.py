@@ -40,8 +40,12 @@ class AdvanceBookingService:
                     if active_booking:
                         active_bookings.append(active_booking)
             elif active_booking:
-                turnaround_hours = getattr(settings, "ADVANCE_BOOKING_TURNAROUND_HOURS", 24)
-                instance_earliest = active_booking.return_date + timedelta(hours=turnaround_hours)
+                turnaround_hours = getattr(
+                    settings, "ADVANCE_BOOKING_TURNAROUND_HOURS", 24
+                )
+                instance_earliest = active_booking.return_date + timedelta(
+                    hours=turnaround_hours
+                )
                 if earliest_available is None or instance_earliest < earliest_available:
                     earliest_available = instance_earliest
 
@@ -104,9 +108,14 @@ class AdvanceBookingService:
 
             is_available, active_booking = instance.will_be_available_by(pickup_date)
             if not is_available:
-                return (False, "Instance is no longer available for the requested dates")
+                return (
+                    False,
+                    "Instance is no longer available for the requested dates",
+                )
 
-            if AdvanceBookingService._is_instance_blocked(instance, pickup_date, return_date):
+            if AdvanceBookingService._is_instance_blocked(
+                instance, pickup_date, return_date
+            ):
                 return (False, "Another booking has already reserved this slot")
 
             grace_hours = getattr(settings, "ADVANCE_BOOKING_GRACE_HOURS", 48)
@@ -161,9 +170,13 @@ class AdvanceBookingService:
     @staticmethod
     def cancel_advance_booking(booking, reason="Advance booking cancelled"):
         """Cancel advance booking via AdvanceBookingLifecycleService."""
-        return AdvanceBookingLifecycleService.cancel_advance_booking(booking, reason=reason)
+        return AdvanceBookingLifecycleService.cancel_advance_booking(
+            booking, reason=reason
+        )
 
     @staticmethod
     def process_expired_grace_periods(*, dry_run=False):
         """Process expired grace periods via AdvanceBookingLifecycleService."""
-        return AdvanceBookingLifecycleService.process_expired_grace_periods(dry_run=dry_run)
+        return AdvanceBookingLifecycleService.process_expired_grace_periods(
+            dry_run=dry_run
+        )

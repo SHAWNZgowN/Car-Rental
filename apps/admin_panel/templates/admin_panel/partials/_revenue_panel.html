@@ -1,29 +1,29 @@
 <!-- Enhanced Revenue Analytics Panel -->
 <div class="p-8">
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-        <div class="flex items-center gap-3">
-            <div class="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
-                <i class="fas fa-chart-line text-primary"></i>
-            </div>
-            <h2 class="text-xl font-bold text-gray-800">Revenue Analytics</h2>
-        </div>
-        
-        <div class="flex gap-2">
-                <button id="yearlyBtn" 
-                    class="btn btn-sm btn-outline rounded-xl font-medium transition-all duration-200 hover:shadow-md">
-                <i class="fas fa-calendar-alt mr-1"></i>
-                Yearly
-            </button>
-                <button id="monthlyBtn" 
-                    class="btn btn-sm btn-primary rounded-xl font-medium transition-all duration-200 hover:shadow-md">
-                <i class="fas fa-calendar-week mr-1"></i>
-                Monthly
-            </button>
-        </div>
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+        <i class="fas fa-chart-line text-primary"></i>
+      </div>
+      <h2 class="text-xl font-bold text-gray-800">Revenue Analytics</h2>
     </div>
-    
-    <!-- Chart Container -->
-    <div class="bg-gray-50/50 rounded-2xl p-6 border border-gray-100">
-        <div id="revenueChart"></div>
+
+    <div class="flex gap-2">
+      <button id="yearlyBtn"
+              class="btn btn-sm btn-outline rounded-xl font-medium transition-all duration-200 hover:shadow-md">
+        <i class="fas fa-calendar-alt mr-1"></i>
+        Yearly
+      </button>
+      <button id="monthlyBtn"
+              class="btn btn-sm btn-primary rounded-xl font-medium transition-all duration-200 hover:shadow-md">
+        <i class="fas fa-calendar-week mr-1"></i>
+        Monthly
+      </button>
     </div>
+  </div>
+
+  <!-- Chart Container -->
+  <div class="bg-gray-50/50 rounded-2xl p-6 border border-gray-100">
+    <div id="revenueChart"></div>
+  </div>
 </div>

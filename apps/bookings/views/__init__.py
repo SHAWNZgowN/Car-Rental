@@ -1,18 +1,17 @@
 from ..services.extensions import check_extension_feasibility, finalize_extension
 from ..services.payment_events import (
     handle_payment_failed as _handle_payment_failed,
+)
+from ..services.payment_events import (
     handle_payment_paid as _handle_payment_paid,
 )
 from ..services.time_formatting import format_time_12_hour, format_time_24_hour
 from .api import get_extension_limit, get_occupied_dates
-from .customer_bookings import (
-    booking_list,
-    cancel_booking,
-    checkout,
-    locate_return,
+from .checkout import checkout, locate_return, view_booking_receipt
+from .customer_bookings import booking_list, cancel_booking
+from .customer_modals import (
     user_booking_detail_modal,
     user_declined_booking_modal,
-    view_booking_receipt,
 )
 from .extensions import (
     create_extension_payment_intent,
@@ -26,8 +25,8 @@ from .payments import (
     create_payment_intent,
     extension_payment_success,
     payment_success,
-    paymongo_webhook,
 )
+from .webhooks import paymongo_webhook
 
 __all__ = [
     "_handle_payment_failed",

@@ -23,7 +23,6 @@ from apps.bookings.models import Booking, PickupLocation
 from apps.rentals.models import Car, CarInstance
 from apps.users.models import Profile
 
-
 TEST_ARTIFACT_ROOT = Path(__file__).resolve().parents[2] / ".tmp" / "bookings-tests"
 BROWSER_MEDIA_ROOT = TEST_ARTIFACT_ROOT / "browser-media"
 UPLOAD_FIXTURE_ROOT = TEST_ARTIFACT_ROOT / "browser-uploads"

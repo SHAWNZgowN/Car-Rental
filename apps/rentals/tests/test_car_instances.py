@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError
 from django.test import TestCase
 
 from apps.rentals.models import Car, CarInstance
@@ -34,7 +35,7 @@ class CarInstanceModelTests(TestCase):
         self.assertEqual(self.instance.car, self.car)
 
     def test_unique_plate_number(self):
-        with self.assertRaises(Exception):
+        with self.assertRaises(IntegrityError):
             CarInstance.objects.create(
                 car=self.car,
                 plate_number="ABC1234",

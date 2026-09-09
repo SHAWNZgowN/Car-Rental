@@ -3,24 +3,26 @@ Admin Panel Reports Views
 
 Handles report dashboard, revenue data, and reports panel.
 """
+
 from datetime import date
-from django.shortcuts import render
-from django.http import JsonResponse
-from django.db.models import Sum, F, Q
-from django.db.models.functions import ExtractMonth, ExtractYear
-from django.core.paginator import Paginator
+
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.paginator import Paginator
+from django.db.models import F, Q, Sum
+from django.db.models.functions import ExtractMonth, ExtractYear
+from django.http import JsonResponse
+from django.shortcuts import render
 from django.utils import timezone
 
-from apps.bookings.models import Booking
-from apps.rentals.models import Car
 from apps.admin_panel.permissions import in_staff_group
 from apps.admin_panel.services.report_service import (
-    parse_report_filters,
-    get_filtered_bookings_queryset,
     build_filter_context,
     build_filter_description,
+    get_filtered_bookings_queryset,
+    parse_report_filters,
 )
+from apps.bookings.models import Booking
+from apps.rentals.models import Car
 
 
 def _payment_status_safe(b):
@@ -29,49 +31,54 @@ def _payment_status_safe(b):
     return getattr(p, "status", "")
 
 
-@login_required(login_url='staff_login')
-@user_passes_test(in_staff_group, login_url='staff_login')
+@login_required(login_url="staff_login")
+@user_passes_test(in_staff_group, login_url="staff_login")
 def adminReport(request):
     """Main admin report dashboard with stats."""
     current_year = date.today().year
     current_month = date.today().month
 
     # Sales filter: PAID, COMPLETED, or PENALTY with penalty_status='paid'
-    sales_filter = (
-        Q(status__in=['paid', 'completed']) |
-        Q(status='penalty', penalty_status='paid')
+    sales_filter = Q(status__in=["paid", "completed"]) | Q(
+        status="penalty", penalty_status="paid"
     )
 
-    total_sales_year = Booking.objects.filter(
-        sales_filter,
-        created_at__year=current_year,
-    ).aggregate(total=Sum(F('grand_total') + F('penalty_amount')))['total'] or 0
+    total_sales_year = (
+        Booking.objects.filter(
+            sales_filter,
+            created_at__year=current_year,
+        ).aggregate(total=Sum(F("grand_total") + F("penalty_amount")))["total"]
+        or 0
+    )
 
-    total_sales_month = Booking.objects.filter(
-        sales_filter,
-        created_at__year=current_year,
-        created_at__month=current_month,
-    ).aggregate(total=Sum(F('grand_total') + F('penalty_amount')))['total'] or 0
+    total_sales_month = (
+        Booking.objects.filter(
+            sales_filter,
+            created_at__year=current_year,
+            created_at__month=current_month,
+        ).aggregate(total=Sum(F("grand_total") + F("penalty_amount")))["total"]
+        or 0
+    )
 
     total_bookings = Booking.objects.filter(status=Booking.Status.PENDING).count()
-    
+
     # Pickups: Booking status = paid AND car_instance status = booked
     pickups_count = Booking.objects.filter(
-        status=Booking.Status.PAID,
-        car_instance__status='booked'
+        status=Booking.Status.PAID, car_instance__status="booked"
     ).count()
-    
+
     # Returns: Booking status = paid AND car_instance status = in_use
     returns_count = Booking.objects.filter(
-        status=Booking.Status.PAID,
-        car_instance__status='in_use'
+        status=Booking.Status.PAID, car_instance__status="in_use"
     ).count()
-    
+
     # Penalty: Booking status = penalty
     penalty_count = Booking.objects.filter(status=Booking.Status.PENALTY).count()
 
     # Report table bookings - optimized with select_related
-    bookings = Booking.objects.select_related("user", "car", "car_instance").order_by("-created_at")
+    bookings = Booking.objects.select_related("user", "car", "car_instance").order_by(
+        "-created_at"
+    )
 
     context = {
         "total_sales_year": total_sales_year,
@@ -87,15 +94,13 @@ def adminReport(request):
 
 def revenue_data(request):
     """API endpoint for revenue chart data."""
-    sales_filter = (
-        Q(status__in=["paid", "completed"]) |
-        Q(status="penalty", penalty_status="paid")
+    sales_filter = Q(status__in=["paid", "completed"]) | Q(
+        status="penalty", penalty_status="paid"
     )
 
     # Monthly data
     monthly_qs = (
-        Booking.objects
-        .filter(sales_filter)
+        Booking.objects.filter(sales_filter)
         .annotate(month=ExtractMonth("created_at"))
         .values("month")
         .annotate(total=Sum(F("grand_total") + F("penalty_amount")))
@@ -107,8 +112,7 @@ def revenue_data(request):
 
     # Yearly data
     yearly_qs = (
-        Booking.objects
-        .filter(sales_filter)
+        Booking.objects.filter(sales_filter)
         .annotate(year=ExtractYear("created_at"))
         .values("year")
         .annotate(total=Sum(F("grand_total") + F("penalty_amount")))
@@ -116,10 +120,12 @@ def revenue_data(request):
     )
     yearly_data = [{"year": y["year"], "total": float(y["total"])} for y in yearly_qs]
 
-    return JsonResponse({
-        "monthly": monthly_data,
-        "yearly": yearly_data,
-    })
+    return JsonResponse(
+        {
+            "monthly": monthly_data,
+            "yearly": yearly_data,
+        }
+    )
 
 
 def revenue_panel(request):
@@ -134,29 +140,29 @@ def reports_panel(request):
     """
     # Parse filters using shared service
     filters = parse_report_filters(request)
-    
+
     # Get filtered queryset
     bookings = get_filtered_bookings_queryset(filters)
-    
+
     # Pagination
     paginator = Paginator(bookings, 20)
-    page_number = request.GET.get('page', 1)
+    page_number = request.GET.get("page", 1)
     page_obj = paginator.get_page(page_number)
-    
+
     # Get car categories for filter dropdown
     car_categories = Car.Category.choices
-    
+
     context = {
-        'bookings': page_obj,
-        'page_obj': page_obj,
-        'car_categories': car_categories,
-        'filters': build_filter_context(filters),
+        "bookings": page_obj,
+        "page_obj": page_obj,
+        "car_categories": car_categories,
+        "filters": build_filter_context(filters),
     }
     return render(request, "admin_panel/partials/_reports_panel.html", context)
 
 
-@login_required(login_url='staff_login')
-@user_passes_test(in_staff_group, login_url='staff_login')
+@login_required(login_url="staff_login")
+@user_passes_test(in_staff_group, login_url="staff_login")
 def print_report_view(request):
     """
     Print-optimized report view that renders all filtered bookings (no pagination)
@@ -165,25 +171,25 @@ def print_report_view(request):
     """
     # Parse filters using shared service
     filters = parse_report_filters(request)
-    
+
     # Get filtered queryset
     bookings = get_filtered_bookings_queryset(filters)
-    
+
     # Calculate totals for summary
     bookings_list = list(bookings)
     total_records = len(bookings_list)
     total_grand_total = sum(b.grand_total or 0 for b in bookings_list)
     total_penalties = sum(b.penalty_total or 0 for b in bookings_list)
     combined_total = total_grand_total + total_penalties
-    
+
     context = {
-        'bookings': bookings_list,
-        'total_records': total_records,
-        'total_grand_total': total_grand_total,
-        'total_penalties': total_penalties,
-        'combined_total': combined_total,
-        'generated_at': timezone.now(),
-        'filter_description': build_filter_description(filters),
-        'filters': build_filter_context(filters),
+        "bookings": bookings_list,
+        "total_records": total_records,
+        "total_grand_total": total_grand_total,
+        "total_penalties": total_penalties,
+        "combined_total": combined_total,
+        "generated_at": timezone.now(),
+        "filter_description": build_filter_description(filters),
+        "filters": build_filter_context(filters),
     }
     return render(request, "admin_panel/partials/_print_report.html", context)

@@ -21,7 +21,9 @@ def build_booking_reports_workbook(bookings):
     ]
     ws.append(headers)
 
-    header_fill = PatternFill(start_color="1E40AF", end_color="1E40AF", fill_type="solid")
+    header_fill = PatternFill(
+        start_color="1E40AF", end_color="1E40AF", fill_type="solid"
+    )
     header_font = Font(color="FFFFFF", bold=True, size=11)
     border = Border(
         left=Side(style="thin", color="D1D5DB"),
@@ -51,7 +53,9 @@ def build_booking_reports_workbook(bookings):
                 float(booking.grand_total),
                 penalty_amt,
                 booking.get_status_display(),
-                timezone.localtime(booking.get_action_date()).strftime("%Y-%m-%d %I:%M %p"),
+                timezone.localtime(booking.get_action_date()).strftime(
+                    "%Y-%m-%d %I:%M %p"
+                ),
             ]
         )
 
@@ -90,7 +94,9 @@ def build_booking_reports_filename(filters):
     end_date = filters.get("end_date")
 
     if start_date and end_date:
-        return f"booking_reports_{start_date.isoformat()}_to_{end_date.isoformat()}.xlsx"
+        return (
+            f"booking_reports_{start_date.isoformat()}_to_{end_date.isoformat()}.xlsx"
+        )
     if start_date:
         return f"booking_reports_from_{start_date.isoformat()}.xlsx"
     if end_date:

@@ -38,4 +38,6 @@ def staff_notification_count(user, today=None):
     unread_notifications = staff_notifications_queryset(user, is_read=False)
     todays_pickups = todays_staff_pickups_queryset(today=today)
     todays_returns = todays_staff_returns_queryset(today=today)
-    return unread_notifications.count() + todays_pickups.count() + todays_returns.count()
+    return (
+        unread_notifications.count() + todays_pickups.count() + todays_returns.count()
+    )

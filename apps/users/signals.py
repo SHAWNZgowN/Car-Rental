@@ -1,6 +1,7 @@
+from django.contrib.auth.models import User
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from django.contrib.auth.models import User
+
 from apps.users.models import Profile
 
 
@@ -20,7 +21,7 @@ def save_user_profile(sender, instance, **kwargs):
     Ensure the profile is saved when the user is saved.
     If profile doesn't exist (for legacy users), create it.
     """
-    if not hasattr(instance, 'profile'):
+    if not hasattr(instance, "profile"):
         Profile.objects.create(user=instance)
     else:
         instance.profile.save()

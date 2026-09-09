@@ -28,12 +28,14 @@ select = [
 ignore = [
     "E501", # Line length handled by formatter
     "S101", # Allow assert in tests
+    "DJ001", # Preserve existing DB migration compatibility for nullable CharFields
+    "DJ012", # Allow existing model method order
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"*/tests/*" = ["S105", "S106", "S107"] # Allow test passwords in tests
-"scripts/*" = ["S101", "T201", "E402"]          # Allow prints and late imports after django.setup() in scripts
-"config/settings/*" = ["F403", "F405"]  # Allow wildcard imports in settings
+"*/tests/*" = ["S105", "S106", "S107", "S603", "S607"] # Allow test passwords and subprocess in tests
+"scripts/*" = ["S101", "T201", "E402", "S105", "S608", "S603", "S607", "S310"]          # Allow prints, credentials, and subprocess in maintenance scripts
+"config/settings/*" = ["F403", "F405", "E402"]  # Allow wildcard and late imports in settings
 
 [tool.ruff.format]
 quote-style = "double"
@@ -42,7 +44,7 @@ indent-style = "space"
 [tool.djlint]
 profile = "django"
 extension = "html"
-ignore = "H006,H013,H021,H030,H031" # H006: img dims, H013: img alt, H021: inline styles, H030/H031: meta tags
+ignore = "H006,H013,H014,H021,H025,H029,H030,H031,T002,T003" # H006: img dims, H013: img alt, H014: blank lines, H021: inline styles, H025: orphan tags in partials, H029: form method, H030/H031: meta tags, T002/T003: endblock tag names/quotes
 indent = 2
 blank_line_after_tag = "load,extends"
 format_css = false
@@ -50,14 +52,19 @@ format_js = false
 preserve_blank_lines = true
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.11"
 check_untyped_defs = true
 ignore_missing_imports = true
 warn_unused_ignores = true
+plugins = ["mypy_django_plugin.main"]
 exclude = [
     "^venv/",
+    "^\\.venv/",
     "^staticfiles/",
     "^media/",
     "^theme/static_src/node_modules/",
     ".*/migrations/.*",
 ]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.development"

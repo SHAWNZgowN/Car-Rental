@@ -1,24 +1,26 @@
 <!-- Clean Card List with Infinite Scroll -->
 {% for booking in bookings %}
-    {% include "admin_panel/partials/_booking_staff_card.html" with booking=booking %}
+  {% include "admin_panel/partials/_booking_staff_card.html" with booking=booking %}
 {% empty %}
-    {% include "admin_panel/partials/_empty_list_placeholder.html" %}
+  {% include "admin_panel/partials/_empty_list_placeholder.html" %}
 {% endfor %}
 
 <!-- Infinite Scroll Trigger -->
 {% if bookings.has_next %}
-<div id="pagination-trigger"
-     hx-get="{% url 'booking_list_partial' current_tab %}?page={{ bookings.next_page_number }}&{{ request.GET.urlencode }}"
-     hx-trigger="intersect once"
-     hx-swap="outerHTML"
-     hx-target="#pagination-trigger">
+  <div id="pagination-trigger"
+       hx-get="{% url 'booking_list_partial' current_tab %}?page={{ bookings.next_page_number }}&{{ request.GET.urlencode }}"
+       hx-trigger="intersect once"
+       hx-swap="outerHTML"
+       hx-target="#pagination-trigger">
     <div class="text-center py-8">
-        <div class="inline-flex items-center gap-2 text-gray-500">
-            <div class="w-2 h-2 bg-primary rounded-full animate-bounce"></div>
-            <div class="w-2 h-2 bg-primary rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
-            <div class="w-2 h-2 bg-primary rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
-            <span class="ml-2 text-sm font-medium">Loading more...</span>
-        </div>
+      <div class="inline-flex items-center gap-2 text-gray-500">
+        <div class="w-2 h-2 bg-primary rounded-full animate-bounce"></div>
+        <div class="w-2 h-2 bg-primary rounded-full animate-bounce"
+             style="animation-delay: 0.1s"></div>
+        <div class="w-2 h-2 bg-primary rounded-full animate-bounce"
+             style="animation-delay: 0.2s"></div>
+        <span class="ml-2 text-sm font-medium">Loading more...</span>
+      </div>
     </div>
-</div>
+  </div>
 {% endif %}

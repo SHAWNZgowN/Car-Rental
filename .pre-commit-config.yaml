@@ -20,9 +20,6 @@ repos:
   - repo: https://github.com/Riverside-Healthcare/djLint
     rev: v1.36.4
     hooks:
-      - id: djlint-reformat-django
-        types: [html]
-        files: ^(templates|apps)/.*\.html$
       - id: djlint-django
         types: [html]
         files: ^(templates|apps)/.*\.html$
@@ -33,6 +30,3 @@ repos:
       - id: prettier
         types_or: [javascript, css, json]
         exclude: \.html$
-        additional_dependencies:
-          - prettier@3.3.3
-          - prettier-plugin-tailwindcss@0.6.8

@@ -9,7 +9,7 @@ from typing import Any
 from django.contrib.auth.models import User
 
 from apps.bookings.models import Booking, BookingExtension, Payment
-from apps.bookings.services.paymongo_gateway import PayMongoError, PayMongoGateway
+from apps.bookings.services.paymongo_gateway import PayMongoGateway
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +20,9 @@ class BookingPaymentService:
     def __init__(self, gateway: PayMongoGateway | None = None):
         self.gateway = gateway or PayMongoGateway()
 
-    def create_booking_payment_intent(self, booking: Booking, user: User) -> dict[str, Any]:
+    def create_booking_payment_intent(
+        self, booking: Booking, user: User
+    ) -> dict[str, Any]:
         """Create a payment intent for a Booking and record the Payment model."""
         if booking.payment_method != Booking.PaymentMethod.ONLINE_PAYMENT:
             raise ValueError("Booking is not configured for online payment.")
@@ -61,7 +63,7 @@ class BookingPaymentService:
         self, extension: BookingExtension, user: User
     ) -> dict[str, Any]:
         """Create a payment intent for a BookingExtension and store payment_intent_id."""
-        amount = int(extension.total_price * 100)
+        amount = int(extension.total * 100)
         if amount <= 0:
             raise ValueError("Invalid extension payment amount.")
 
@@ -109,7 +111,8 @@ class BookingPaymentService:
                 payment.save()
             except Payment.DoesNotExist:
                 logger.warning(
-                    "Payment record not found for PI %s during attach update.", payment_intent_id
+                    "Payment record not found for PI %s during attach update.",
+                    payment_intent_id,
                 )
 
         return {
@@ -123,3 +126,116 @@ class BookingPaymentService:
         """Verify signature and parse incoming webhook payload."""
         self.gateway.verify_webhook_signature(payload, signature_header, webhook_secret)
         return json.loads(payload.decode("utf-8"))
+
+    def confirm_booking_payment(
+        self, payment_intent_id: str
+    ) -> tuple[bool, str, dict[str, Any]]:
+        """Verify and finalize a booking payment from payment intent status."""
+        import uuid
+
+        from apps.admin_panel.models import Notification
+        from apps.bookings.services.assignment import assign_car_instance_to_booking
+
+        intent_result = self.gateway.retrieve_payment_intent(payment_intent_id)
+        status = intent_result.get("status")
+
+        payment, created = Payment.objects.update_or_create(
+            payment_intent_id=payment_intent_id,
+            defaults={"status": status},
+        )
+        if created:
+            logger.warning(
+                "Created new Payment record for PI %s during confirmation.",
+                payment_intent_id,
+            )
+
+        booking = getattr(payment, "booking", None)
+
+        if status == "succeeded":
+            if not booking:
+                return (
+                    False,
+                    "Payment verification error. Please contact support.",
+                    {"payment": payment, "status": status},
+                )
+
+            if not payment.receipt_number:
+                payment.receipt_number = uuid.uuid4()
+                payment.save(update_fields=["receipt_number", "status"])
+
+            if not booking.car_instance:
+                success, message = assign_car_instance_to_booking(booking)
+                if not success:
+                    return (
+                        False,
+                        f"Payment successful but instance assignment failed: {message}. Please contact support.",
+                        {
+                            "payment": payment,
+                            "booking": booking,
+                            "status": status,
+                            "assignment_failed": True,
+                        },
+                    )
+
+            if booking.status != Booking.Status.PAID:
+                booking.status = Booking.Status.PAID
+                booking.save(update_fields=["status"])
+
+                admins = User.objects.filter(is_staff=True)
+                for admin in admins:
+                    Notification.objects.create(
+                        user=admin,
+                        message=f"Payment for booking #{booking.id} was successful.",
+                        link=f"/admin_panel/adminBookings/?tab=pickups&highlight={booking.id}",
+                    )
+
+            return (
+                True,
+                "Payment successful! Your booking is confirmed.",
+                {"payment": payment, "booking": booking, "status": status},
+            )
+
+        if status in ["processing", "awaiting_payment_method", "awaiting_next_action"]:
+            return (
+                False,
+                f"Payment is still processing (status: {status}). Please wait or check back.",
+                {
+                    "payment": payment,
+                    "booking": booking,
+                    "status": status,
+                    "is_pending": True,
+                },
+            )
+
+        return (
+            False,
+            f"Payment was not successful (status: {status}).",
+            {"payment": payment, "booking": booking, "status": status},
+        )
+
+    def confirm_extension_payment(
+        self, payment_intent_id: str
+    ) -> tuple[bool, str, BookingExtension | None]:
+        """Verify and finalize a booking extension payment."""
+        from apps.bookings.services.extensions import finalize_extension
+
+        extension = BookingExtension.objects.select_related("booking").get(
+            payment_intent_id=payment_intent_id
+        )
+        if extension.status == BookingExtension.Status.PAID:
+            return True, "Extension payment already confirmed!", extension
+
+        intent_result = self.gateway.retrieve_payment_intent(payment_intent_id)
+        status = intent_result.get("status")
+        if status == "succeeded":
+            finalized = finalize_extension(extension.id, payment_intent_id)
+            return (
+                True,
+                f"Booking extended successfully! New return date: {finalized.new_return_date.strftime('%B %d, %Y')}",
+                finalized,
+            )
+        return (
+            False,
+            f"Payment status is '{status}'. Please wait for confirmation.",
+            extension,
+        )

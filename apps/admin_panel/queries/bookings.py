@@ -54,7 +54,9 @@ def apply_created_period_filter(queryset, period, today):
         start_of_week = today - timedelta(days=today.weekday())
         return queryset.filter(created_at__date__gte=start_of_week)
     if period == "month":
-        return queryset.filter(created_at__year=today.year, created_at__month=today.month)
+        return queryset.filter(
+            created_at__year=today.year, created_at__month=today.month
+        )
     return queryset
 
 
@@ -67,7 +69,9 @@ def apply_updated_period_filter(queryset, period, today):
         start_of_week = today - timedelta(days=today.weekday())
         return queryset.filter(updated_at__date__gte=start_of_week)
     if period == "month":
-        return queryset.filter(updated_at__year=today.year, updated_at__month=today.month)
+        return queryset.filter(
+            updated_at__year=today.year, updated_at__month=today.month
+        )
     return queryset
 
 
@@ -96,8 +100,10 @@ def apply_scheduled_period_filter(queryset, period, today, field_name):
 
 
 def get_accounts_users_queryset():
-    return User.objects.filter(profile__isnull=False).select_related("profile").order_by(
-        "username"
+    return (
+        User.objects.filter(profile__isnull=False)
+        .select_related("profile")
+        .order_by("username")
     )
 
 

@@ -3,7 +3,7 @@
 
 <option value="" disabled selected>Select a driver...</option>
 {% for driver in drivers %}
-<option value="{{ driver.id }}">{{ driver.full_name }}</option>
+  <option value="{{ driver.id }}">{{ driver.full_name }}</option>
 {% empty %}
-<option value="" disabled>No drivers available</option>
+  <option value="" disabled>No drivers available</option>
 {% endfor %}

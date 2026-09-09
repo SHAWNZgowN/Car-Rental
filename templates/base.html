@@ -1,21 +1,23 @@
 {% load static tailwind_tags %}
 {% load static %}
+
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
   <head>
-    <title>{% block title %}My Site{% endblock %}</title>
+    <title>
+      {% block title %}My Site{% endblock %}
+    </title>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="X-UA-Compatible" content="ie=edge" />
 
     <!-- FontAwesome Icons -->
-    <link
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-      rel="stylesheet"
-    />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+          rel="stylesheet" />
 
     <!-- Flatpickr CSS (Date Picker) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
     <!-- Alpine.js Cloak - Prevents flash of unstyled content -->
     <style>[x-cloak] { display: none !important; }</style>
@@ -35,15 +37,15 @@
         transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.15s ease;
         box-shadow: 0 0 8px rgba(59, 130, 246, 0.6), 0 0 4px rgba(59, 130, 246, 0.4);
       }
-      
+
       .page-progress-bar.active {
         opacity: 1;
       }
-      
+
       .page-progress-bar.finishing {
         transition: width 0.2s ease-out, opacity 0.3s ease 0.2s;
       }
-      
+
       /* Shimmer effect on progress bar */
       .page-progress-bar::after {
         content: '';
@@ -55,17 +57,17 @@
         background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
         animation: shimmer 1.5s infinite;
       }
-      
+
       @keyframes shimmer {
         0% { transform: translateX(-100px); }
         100% { transform: translateX(100px); }
       }
-      
+
       /* Page content fade-in animation */
       .page-content-wrapper {
         animation: pageContentFadeIn 0.4s ease-out;
       }
-      
+
       @keyframes pageContentFadeIn {
         from {
           opacity: 0;
@@ -106,15 +108,19 @@
   <body class="min-h-screen font-sans bg-gray-50/50">
     <!-- YouTube-style Progress Bar -->
     <div id="page-progress-bar" class="page-progress-bar"></div>
-    
+
     <!-- Page Content Wrapper for fade-in animation -->
     <div class="page-content-wrapper">
-    <!-- 🌟 Navbar -->
-    {% block navbar %} {% include "partials/_nav.html" %} {% endblock %}
+      <!-- 🌟 Navbar -->
+      {% block navbar %}
 
-    <!-- 🔔 Flash Messages -->
-    {% if messages %}
-    <script id="django-messages-data" type="application/json">
+        {% include "partials/_nav.html" %}
+
+      {% endblock %}
+
+      <!-- 🔔 Flash Messages -->
+      {% if messages %}
+        <script id="django-messages-data" type="application/json">
     [
       {% for message in messages %}
       {
@@ -123,15 +129,20 @@
       }{% if not forloop.last %},{% endif %}
       {% endfor %}
     ]
-    </script>
-    {% endif %}
+        </script>
+      {% endif %}
 
-    <!-- 🚀 Main Content -->
-    {% block content %} {% endblock %}
+      <!-- 🚀 Main Content -->
+      {% block content %}{% endblock %}
 
-    <!-- 📌 Footer -->
-    {% block footer %} {% include "partials/_footer.html" %} {% endblock %}
-    </div> <!-- End page-content-wrapper -->
+      <!-- 📌 Footer -->
+      {% block footer %}
+
+        {% include "partials/_footer.html" %}
+
+      {% endblock %}
+    </div>
+    <!-- End page-content-wrapper -->
 
     <script>
       document.body.addEventListener('htmx:configRequest', (event) => {
@@ -164,7 +175,7 @@
                   warning: 'bg-amber-500/90 text-white border-amber-400/30',
                   info: 'bg-blue-500/90 text-white border-blue-400/30'
               };
-              
+
               const iconMap = {
                   success: '<i class="fas fa-check-circle text-lg"></i>',
                   error: '<i class="fas fa-exclamation-circle text-lg"></i>',
@@ -200,7 +211,7 @@
               const dismissTimeout = setTimeout(() => {
                   dismissToast(toast);
               }, 4000);
-              
+
               // Click to dismiss
               toast.addEventListener('click', () => {
                   clearTimeout(dismissTimeout);
@@ -243,22 +254,22 @@
           }
       });
     </script>
-        <!-- Global Confirmation Modal Container (content loaded via HTMX) -->
-        <dialog id="confirmation_modal" class="modal modal-bottom sm:modal-middle">
-            <div class="modal-box max-w-md w-full p-0 bg-transparent shadow-none overflow-visible">
-                <div id="confirmation-modal-root">
-                    <!-- Modal content loaded dynamically via HTMX -->
-                    <div class="flex justify-center items-center p-12">
-                        <div class="w-12 h-12 border-4 border-gray-200 rounded-full animate-spin border-t-primary"></div>
-                    </div>
-                </div>
-            </div>
-            <form method="dialog" class="modal-backdrop">
-                <button>close</button>
-            </form>
-        </dialog>
+    <!-- Global Confirmation Modal Container (content loaded via HTMX) -->
+    <dialog id="confirmation_modal" class="modal modal-bottom sm:modal-middle">
+      <div class="modal-box max-w-md w-full p-0 bg-transparent shadow-none overflow-visible">
+        <div id="confirmation-modal-root">
+          <!-- Modal content loaded dynamically via HTMX -->
+          <div class="flex justify-center items-center p-12">
+            <div class="w-12 h-12 border-4 border-gray-200 rounded-full animate-spin border-t-primary"></div>
+          </div>
+        </div>
+      </div>
+      <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+      </form>
+    </dialog>
 
-        <script>
+    <script>
           // Expose CSRF token for dynamic form submissions
           window.csrfToken = '{{ csrf_token }}';
 
@@ -281,7 +292,7 @@
 
             // Use HTMX to load modal content
             const url = '/admin_panel/confirmation-modal/?' + params.toString();
-            
+
             // Show loading state
             root.innerHTML = `
               <div class="flex justify-center items-center p-12">
@@ -300,17 +311,17 @@
             // Fetch content via HTMX
             htmx.ajax('GET', url, {target: '#confirmation-modal-root', swap: 'innerHTML'});
           }
-        </script>
+    </script>
 
 
-        <!-- YouTube-style Page Transition Script -->
-        <script>
+    <!-- YouTube-style Page Transition Script -->
+    <script>
           (function() {
             const progressBar = document.getElementById('page-progress-bar');
             let navigationInProgress = false;
             let progressInterval = null;
             let currentProgress = 0;
-            
+
             // Selectors to exclude from page transitions
             const excludeSelectors = [
               '[download]',
@@ -328,40 +339,40 @@
               '[hx-delete]',
               '[hx-patch]'
             ];
-            
+
             // Check if link should trigger transition
             function shouldTriggerTransition(link) {
               if (!link.href) return false;
               if (link.host !== window.location.host) return false;
-              
+
               // Check all exclude selectors
               for (const selector of excludeSelectors) {
                 if (link.matches(selector)) return false;
               }
-              
+
               // Skip if inside form
               if (link.closest('form')) return false;
-              
+
               return true;
             }
-            
+
             // Start YouTube-style progress bar
             function startProgress() {
               if (navigationInProgress) return;
               navigationInProgress = true;
               currentProgress = 0;
-              
+
               // Show and start progress
               progressBar.classList.add('active');
               progressBar.classList.remove('finishing');
               progressBar.style.width = '0%';
-              
+
               // Quick initial jump
               requestAnimationFrame(() => {
                 currentProgress = 30;
                 progressBar.style.width = '30%';
               });
-              
+
               // Gradually increase progress (YouTube-style slow down)
               progressInterval = setInterval(() => {
                 if (currentProgress < 90) {
@@ -372,18 +383,18 @@
                 }
               }, 200);
             }
-            
+
             // Complete and hide progress bar
             function finishProgress() {
               if (progressInterval) {
                 clearInterval(progressInterval);
                 progressInterval = null;
               }
-              
+
               // Quick finish animation
               progressBar.classList.add('finishing');
               progressBar.style.width = '100%';
-              
+
               // Hide after complete
               setTimeout(() => {
                 progressBar.classList.remove('active', 'finishing');
@@ -392,7 +403,7 @@
                 currentProgress = 0;
               }, 300);
             }
-            
+
             // Reset progress bar (for cancelled navigations)
             function resetProgress() {
               if (progressInterval) {
@@ -404,30 +415,30 @@
               navigationInProgress = false;
               currentProgress = 0;
             }
-            
+
             // Handle navigation link clicks
             document.addEventListener('click', function(e) {
               const link = e.target.closest('a');
               if (!link || !shouldTriggerTransition(link)) return;
-              
+
               // Skip modifier keys (open in new tab)
               if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-              
+
               // Skip same page
               if (link.href === window.location.href) return;
-              
+
               startProgress();
             });
-            
+
             // Handle form submissions (non-HTMX only)
             document.addEventListener('submit', function(e) {
               const form = e.target;
-              if (!form.hasAttribute('hx-post') && !form.hasAttribute('hx-get') && 
+              if (!form.hasAttribute('hx-post') && !form.hasAttribute('hx-get') &&
                   !form.hasAttribute('hx-put') && !form.hasAttribute('hx-delete')) {
                 startProgress();
               }
             });
-            
+
             // Reset on page show (back/forward navigation)
             window.addEventListener('pageshow', function(e) {
               if (e.persisted) {
@@ -443,26 +454,26 @@
                 finishProgress();
               }
             });
-            
+
             // Complete on page unload
             window.addEventListener('beforeunload', function() {
               if (navigationInProgress) {
                 progressBar.style.width = '100%';
               }
             });
-            
+
             // Handle visibility changes
             document.addEventListener('visibilitychange', function() {
               if (document.visibilityState === 'visible' && !navigationInProgress) {
                 resetProgress();
               }
             });
-            
+
             // Finish on load (initial page load)
             window.addEventListener('load', function() {
               setTimeout(finishProgress, 50);
             });
           })();
-        </script>
+    </script>
   </body>
 </html>
