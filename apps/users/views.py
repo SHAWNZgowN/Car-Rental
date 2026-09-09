@@ -1,30 +1,33 @@
+"""
+Views for the users app.
+"""
+
 import json
 from functools import wraps
 
+from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.http import HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from apps.users.queries.notifications import (
-    customer_notification_count,
-    recent_customer_notifications,
-)
-from apps.users.services.notifications import (
+from apps.admin_panel.models import Notification
+from apps.users.services import (
+    authenticate_user_by_email,
+    build_profile_context,
+    create_user_account,
     delete_read_customer_notifications_for_user,
     mark_all_customer_notifications_read_for_user,
     mark_customer_notification_read_for_user,
+    validate_registration,
 )
+from config.utils.messages import add_message
 
 
-def rate_limit(key_prefix, limit=60, period=60):
+def rate_limit(key_prefix: str, limit: int = 60, period: int = 60):
     """
     Simple rate limiting decorator using Django cache.
-    Args:
-        key_prefix: Prefix for cache key
-        limit: Maximum number of requests
-        period: Time period in seconds
     """
 
     def decorator(func):
@@ -50,6 +53,80 @@ def rate_limit(key_prefix, limit=60, period=60):
     return decorator
 
 
+def about(request):
+    """Render the about-us page."""
+    return render(request, "users/aboutUs.html")
+
+
+def signUp(request):
+    """Render the initial landing/signup page."""
+    return render(request, "users/signup.html")
+
+
+def userLogin(request):
+    """Render the customer login page."""
+    return render(request, "users/userLogIn.html")
+
+
+@require_POST
+def logout_user(request):
+    """
+    Logs out the current user and redirects to the login page.
+    Handles logout via POST only to protect against CSRF-based forced logouts.
+    """
+    logout(request)
+    return redirect("login")
+
+
+def register(request):
+    """Process user account registration."""
+    if request.method == "POST":
+        email = request.POST.get("email")
+        password = request.POST.get("password")
+        confirm_password = request.POST.get("confirm_password")
+
+        error_message = validate_registration(email, password, confirm_password)
+        if error_message:
+            add_message(request, error_message, level="error")
+            return redirect("signup")
+
+        create_user_account(email, password)
+        add_message(
+            request,
+            "Account created successfully! You can now log in.",
+            level="success",
+        )
+        return redirect("login")
+
+    return render(request, "users/register.html")
+
+
+def signIn(request):
+    """Process customer sign-in authentication."""
+    if request.method == "POST":
+        email = request.POST.get("email")
+        password = request.POST.get("password")
+
+        user = authenticate_user_by_email(request, email, password)
+        if user is not None:
+            login(request, user)
+            return redirect("home")
+
+        add_message(request, "Invalid email or password.", level="error")
+        return redirect("login")
+
+    return render(request, "users/login.html")
+
+
+@login_required
+def profile_view(request):
+    """
+    Displays the user's profile page.
+    Only accessible to verified users (enforced in template/nav).
+    """
+    return render(request, "users/profile.html", build_profile_context(request.user))
+
+
 @login_required
 @rate_limit("customer_notifications", limit=120, period=60)
 def customer_notifications_partial(request):
@@ -60,15 +137,17 @@ def customer_notifications_partial(request):
     Rate limited to prevent excessive polling.
     """
     context = {
-        "notifications": recent_customer_notifications(request.user),
-        "notification_count": customer_notification_count(
+        "notifications": Notification.objects.for_customer(request.user).recent(
+            limit=20
+        ),
+        "notification_count": Notification.objects.for_customer(
             request.user,
             is_read=False,
-        ),
-        "read_count": customer_notification_count(
+        ).count(),
+        "read_count": Notification.objects.for_customer(
             request.user,
             is_read=True,
-        ),
+        ).count(),
     }
 
     response = render(
@@ -83,7 +162,7 @@ def customer_notifications_partial(request):
 @require_POST
 @login_required
 @rate_limit("mark_notification", limit=30, period=60)
-def mark_customer_notification_read(request, notification_id):
+def mark_customer_notification_read(request, notification_id: int):
     """
     Marks a customer notification as read and returns HX-Redirect header
     to navigate the user to the notification's link.

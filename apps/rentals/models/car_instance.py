@@ -7,11 +7,32 @@ from django.db import models
 from .car import Car
 
 
+class CarInstanceQuerySet(models.QuerySet):
+    """QuerySet for CarInstance model."""
+
+    def available(self):
+        return self.filter(status=self.model.Status.AVAILABLE)
+
+    def booked(self):
+        return self.filter(status=self.model.Status.BOOKED)
+
+    def in_use(self):
+        return self.filter(status=self.model.Status.IN_USE)
+
+    def maintenance(self):
+        return self.filter(status=self.model.Status.MAINTENANCE)
+
+    def for_car(self, car):
+        return self.filter(car=car).order_by("plate_number")
+
+
 class CarInstance(models.Model):
     """
     Represents an individual physical vehicle instance of a Car type.
     Each instance has its own plate number, status, and mileage.
     """
+
+    objects = CarInstanceQuerySet.as_manager()
 
     class Status(models.TextChoices):
         AVAILABLE = "available", "Available"

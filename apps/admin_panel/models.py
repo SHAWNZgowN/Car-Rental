@@ -3,7 +3,85 @@ from django.db import models
 from django.utils import timezone
 
 
+class NotificationQuerySet(models.QuerySet):
+    """QuerySet for Notification model with helper filters."""
+
+    def for_user(self, user):
+        return self.filter(user=user)
+
+    def unread(self):
+        return self.filter(is_read=False)
+
+    def read(self):
+        return self.filter(is_read=True)
+
+    def for_customer(self, user=None, is_read=None):
+        qs = self.filter(
+            audience__in=[self.model.Audience.CUSTOMER, self.model.Audience.ALL]
+        )
+        if user is not None:
+            qs = qs.filter(user=user)
+        if is_read is not None:
+            qs = qs.filter(is_read=is_read)
+        return qs
+
+    def unread_for_customer(self, user):
+        return self.for_customer(user=user, is_read=False)
+
+    def for_staff(self, user=None, is_read=None):
+        qs = self.filter(
+            audience__in=[self.model.Audience.STAFF, self.model.Audience.ALL]
+        )
+        if user is not None:
+            qs = qs.filter(user=user)
+        if is_read is not None:
+            qs = qs.filter(is_read=is_read)
+        return qs
+
+    def unread_for_staff(self, user=None):
+        return self.for_staff(user=user, is_read=False)
+
+    def recent(self, limit=20):
+        return self.select_related("user").order_by("-created_at")[:limit]
+
+    def mark_all_as_read(self):
+        return self.filter(is_read=False).update(is_read=True, read_at=timezone.now())
+
+
+class NotificationManager(models.Manager.from_queryset(NotificationQuerySet)):
+    """Manager for Notification model with count and utility methods."""
+
+    def customer_notifications(self, user, is_read=None):
+        return self.get_queryset().for_customer(user=user, is_read=is_read)
+
+    def customer_unread(self, user):
+        return self.get_queryset().unread_for_customer(user)
+
+    def customer_notification_count(self, user, is_read=None):
+        return self.get_queryset().for_customer(user=user, is_read=is_read).count()
+
+    def recent_for_customer(self, user, limit=20):
+        return self.get_queryset().for_customer(user=user).recent(limit=limit)
+
+    def staff_notifications(self, user, is_read=None):
+        return self.get_queryset().for_staff(user=user, is_read=is_read)
+
+    def staff_notification_count(self, user, today=None):
+        from apps.bookings.models import Booking
+
+        unread_notifications = self.get_queryset().for_staff(user=user, is_read=False)
+        todays_pickups = Booking.objects.scheduled_pickups(date=today)
+        todays_returns = Booking.objects.scheduled_returns(date=today)
+        return (
+            unread_notifications.count()
+            + todays_pickups.count()
+            + todays_returns.count()
+        )
+
+
 class Notification(models.Model):
+    objects = NotificationManager()
+
     class NotificationType(models.TextChoices):
         BOOKING_CREATED = "booking_created", "Booking Created"
         BOOKING_APPROVED = "booking_approved", "Booking Approved"

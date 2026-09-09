@@ -17,6 +17,13 @@ from .auth import (
 
 # Booking action views
 from .booking_actions import (
+    ApproveBookingView,
+    ApproveBookingWithDriverView,
+    AssignDriverModalView,
+    AssignDriverView,
+    ConfirmCounterPaymentView,
+    DeclineBookingView,
+    DeclineReasonModalView,
     approve_booking,
     approve_booking_with_driver,
     assign_driver,
@@ -28,6 +35,9 @@ from .booking_actions import (
 
 # Booking management views
 from .bookings import (
+    AdminBookingsView,
+    BookingDetailModalView,
+    BookingListPartialView,
     adminBookings,
     booking_detail_modal,
     booking_list_partial,
@@ -128,10 +138,20 @@ __all__ = [
     "change_car_status",
     "change_instance_status",
     # Bookings
+    "AdminBookingsView",
+    "BookingListPartialView",
+    "BookingDetailModalView",
     "adminBookings",
     "booking_list_partial",
     "booking_detail_modal",
     # Booking Actions
+    "ApproveBookingView",
+    "ApproveBookingWithDriverView",
+    "AssignDriverModalView",
+    "AssignDriverView",
+    "ConfirmCounterPaymentView",
+    "DeclineBookingView",
+    "DeclineReasonModalView",
     "approve_booking",
     "assign_driver_modal",
     "assign_driver",

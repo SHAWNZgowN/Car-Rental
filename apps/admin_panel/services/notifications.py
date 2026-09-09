@@ -2,19 +2,18 @@ from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
 
 from apps.admin_panel.models import Notification
-from apps.admin_panel.queries.notifications import staff_notifications_queryset
 
 
 def mark_staff_notification_read(user, notification_id):
     notification = get_object_or_404(
-        staff_notifications_queryset(user), id=notification_id
+        Notification.objects.for_staff(user), id=notification_id
     )
     notification.mark_as_read()
     return notification.link if notification.link else "/admin_panel/adminBookings/"
 
 
 def mark_all_staff_notifications_read(user):
-    return staff_notifications_queryset(user, is_read=False).update(is_read=True)
+    return Notification.objects.for_staff(user, is_read=False).update(is_read=True)
 
 
 def create_customer_notification(

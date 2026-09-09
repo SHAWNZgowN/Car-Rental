@@ -1,10 +1,5 @@
-from apps.admin_panel.queries.notifications import (
-    customer_unread_notifications_queryset,
-    staff_notification_count,
-    staff_notifications_queryset,
-    todays_staff_pickups_queryset,
-    todays_staff_returns_queryset,
-)
+from apps.admin_panel.models import Notification
+from apps.bookings.models import Booking
 
 
 def notifications(request):
@@ -17,17 +12,19 @@ def notifications(request):
         return {}
 
     if request.user.is_staff:
-        unread_notifications = staff_notifications_queryset(request.user, is_read=False)
-        todays_pickups = todays_staff_pickups_queryset()
-        todays_returns = todays_staff_returns_queryset()
+        unread_notifications = Notification.objects.unread_for_staff(request.user)
+        todays_pickups = Booking.objects.scheduled_pickups()
+        todays_returns = Booking.objects.scheduled_returns()
         return {
             "unread_notifications": unread_notifications,
             "todays_pickups": todays_pickups,
             "todays_returns": todays_returns,
-            "notification_count": staff_notification_count(request.user),
+            "notification_count": Notification.objects.staff_notification_count(
+                request.user
+            ),
         }
 
-    unread_notifications = customer_unread_notifications_queryset(request.user)
+    unread_notifications = Notification.objects.unread_for_customer(request.user)
     return {
         "unread_notifications": unread_notifications,
         "notification_count": unread_notifications.count(),

@@ -9,10 +9,7 @@ from datetime import date, timedelta
 from django.http import JsonResponse
 from django.shortcuts import render
 
-from apps.admin_panel.queries.calendar import (
-    get_pickup_calendar_queryset,
-    get_return_calendar_queryset,
-)
+from apps.bookings.models import Booking
 
 
 def calendar_panel(request):
@@ -57,7 +54,7 @@ def calendar_events(request):
 
     if mode == "pickups":
         # Pickups: PAID bookings with assigned instance, awaiting pickup
-        bookings = get_pickup_calendar_queryset(start_date, end_date)
+        bookings = Booking.objects.for_pickup_calendar(start_date, end_date)
 
         for booking in bookings:
             customer_name = (
@@ -76,17 +73,17 @@ def calendar_events(request):
                     "title": booking.car.name,
                     "start": booking.pickup_date.isoformat(),
                     "allDay": True,
-                    "backgroundColor": "#10b981",
-                    "borderColor": "#10b981",
+                    "backgroundColor": "#3b82f6",
+                    "borderColor": "#3b82f6",
                     "textColor": "#ffffff",
                     "extendedProps": {
                         "bookingId": booking.id,
+                        "bookingRef": f"#{booking.id}",
                         "carName": booking.car.name,
                         "customerName": customer_name,
                         "time": time_str,
-                        "plateNumber": booking.car_instance.plate_number
-                        if booking.car_instance
-                        else "",
+                        "type": "pickup",
+                        "status": booking.status,
                         "isOverdue": False,
                         "tooltip": f"Pickup: {booking.car.name}\nCustomer: {customer_name}\nTime: {time_str}",
                     },
@@ -95,7 +92,7 @@ def calendar_events(request):
 
     elif mode == "returns":
         # Returns: Bookings that are "In Use" (PAID with IN_USE instance)
-        bookings = get_return_calendar_queryset(start_date, end_date, today)
+        bookings = Booking.objects.for_return_calendar(start_date, end_date, today)
 
         for booking in bookings:
             customer_name = (

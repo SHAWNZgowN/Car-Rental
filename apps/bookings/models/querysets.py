@@ -112,6 +112,106 @@ class BookingQuerySet(models.QuerySet):
         max_drivers = car.max_driver_bookings
         return max(0, max_drivers - current_driver_bookings)
 
+    def for_admin(self):
+        """Admin booking list queryset annotated with extension counts."""
+        from apps.bookings.models import BookingExtension
+
+        return self.select_related(
+            "user",
+            "car",
+            "car_instance",
+            "user__profile",
+        ).annotate(
+            extension_count=models.Count(
+                "extensions",
+                filter=models.Q(extensions__status=BookingExtension.Status.PAID),
+            )
+        )
+
+    def for_admin_detail(self):
+        """Admin detail view queryset optimized with related entities."""
+        return self.select_related(
+            "user",
+            "car",
+            "car_instance",
+            "user__profile",
+            "pickup_location",
+            "payment",
+        )
+
+    def for_pickup_calendar(self, start_date, end_date):
+        """Queryset for calendar pickups: PAID bookings booked for pickup."""
+        from apps.rentals.models import CarInstance
+
+        return self.select_related("user", "car", "car_instance").filter(
+            status=self.model.Status.PAID,
+            car_instance__isnull=False,
+            car_instance__status=CarInstance.Status.BOOKED,
+            pickup_date__gte=start_date,
+            pickup_date__lte=end_date,
+        )
+
+    def for_return_calendar(self, start_date, end_date, today=None):
+        """Queryset for calendar returns: PAID bookings in use."""
+        from datetime import date
+
+        from apps.rentals.models import CarInstance
+
+        today = today or date.today()
+        return (
+            self.select_related("user", "car", "car_instance")
+            .filter(
+                status=self.model.Status.PAID,
+                car_instance__isnull=False,
+                car_instance__status=CarInstance.Status.IN_USE,
+            )
+            .filter(
+                models.Q(return_date__gte=start_date, return_date__lte=end_date)
+                | models.Q(return_date__lt=today)
+            )
+        )
+
+    def waiting_for_advance(self, car_instance):
+        """Find pending advance booking blocked by a car instance."""
+        return (
+            self.filter(
+                blocks_car_instance=car_instance,
+                status=self.model.Status.PENDING,
+            )
+            .order_by("pickup_date")
+            .first()
+        )
+
+    def scheduled_pickups(self, date=None):
+        """Pickups scheduled for the given date (defaults to today)."""
+        from django.utils import timezone
+
+        target_date = date or timezone.localdate()
+        active_statuses = [self.model.Status.APPROVED, self.model.Status.PAID]
+        return self.filter(pickup_date=target_date, status__in=active_statuses)
+
+    def scheduled_returns(self, date=None):
+        """Returns scheduled for the given date (defaults to today)."""
+        from django.utils import timezone
+
+        target_date = date or timezone.localdate()
+        active_statuses = [self.model.Status.APPROVED, self.model.Status.PAID]
+        return self.filter(return_date=target_date, status__in=active_statuses)
+
+    def for_reports(self, filters=None):
+        """Report bookings queryset with penalties aggregated and filters applied."""
+        from apps.admin_panel.filters import apply_report_filters
+
+        qs = (
+            self.select_related("user", "user__profile", "car", "payment")
+            .prefetch_related("penalties")
+            .annotate(penalty_total=models.Sum("penalties__amount"))
+            .order_by("-created_at")
+        )
+        if filters:
+            return apply_report_filters(qs, filters)
+        return qs
+
 
 class BookingManager(models.Manager.from_queryset(BookingQuerySet)):
     """

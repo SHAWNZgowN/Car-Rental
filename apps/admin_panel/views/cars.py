@@ -15,12 +15,9 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from apps.admin_panel.filters import apply_admin_car_filters
 from apps.admin_panel.permissions import in_staff_group
-from apps.admin_panel.queries.cars import (
-    find_waiting_advance_booking,
-    get_car_instances_queryset,
-    get_filtered_car_list_queryset,
-)
+from apps.bookings.models import Booking
 from apps.rentals.models import Car, CarInstance
 from config.utils.messages import add_message
 
@@ -71,7 +68,8 @@ def car_list_partial(request, status=None):
     category = request.GET.get("category", "")
     fuel_type = request.GET.get("fuel_type", "")
     transmission = request.GET.get("transmission", "")
-    car_list = get_filtered_car_list_queryset(
+    car_list = apply_admin_car_filters(
+        Car.objects.all(),
         instance_status,
         search_query=search_query,
         brand=brand,
@@ -102,7 +100,7 @@ def car_list_partial(request, status=None):
 def car_instances_list(request, car_id):
     """Display all instances for a specific car type with management options."""
     car = get_object_or_404(Car, pk=car_id)
-    instances = get_car_instances_queryset(car)
+    instances = CarInstance.objects.for_car(car)
     available_count = instances.filter(status=CarInstance.Status.AVAILABLE).count()
 
     context = {
@@ -181,7 +179,7 @@ def change_instance_status(request, car_id):
 
     # Smart Handoff for Advance Bookings
     if new_status == "available":
-        waiting_booking = find_waiting_advance_booking(car_instance)
+        waiting_booking = Booking.objects.waiting_for_advance(car_instance)
 
         if waiting_booking:
             waiting_booking.car_instance = car_instance

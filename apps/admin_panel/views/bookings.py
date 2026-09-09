@@ -8,361 +8,109 @@ from datetime import date
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.models import User
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, render
+from django.utils.decorators import method_decorator
+from django.views import View
 
+from apps.admin_panel.filters import AdminBookingFilter
 from apps.admin_panel.permissions import in_staff_group
-from apps.admin_panel.queries.bookings import (
-    apply_common_booking_filters,
-    apply_created_period_filter,
-    apply_scheduled_period_filter,
-    apply_updated_period_filter,
-    get_accounts_users_queryset,
-    get_admin_booking_queryset,
-    get_booking_detail_queryset,
-)
 from apps.bookings.helpers import check_and_cancel_expired_bookings
 from apps.bookings.models import Booking
-from apps.rentals.models import CarInstance
-from apps.users.models import Profile
+
+staff_required = [
+    login_required(login_url="staff_login"),
+    user_passes_test(in_staff_group, login_url="staff_login"),
+]
 
 
-@login_required(login_url="staff_login")
-@user_passes_test(in_staff_group, login_url="staff_login")
-def adminBookings(request):
+@method_decorator(staff_required, name="dispatch")
+class AdminBookingsView(View):
     """
     Renders the main booking management shell with tabs.
-    The content for each tab is now loaded dynamically via HTMX.
+    The content for each tab is loaded dynamically via HTMX.
     """
-    return render(request, "admin_panel/adminBookings.html")
+
+    def get(self, request):
+        return render(request, "admin_panel/adminBookings.html")
 
 
-@login_required(login_url="staff_login")
-@user_passes_test(in_staff_group, login_url="staff_login")
-def booking_list_partial(request, tab):
+@method_decorator(staff_required, name="dispatch")
+class BookingListPartialView(View):
     """
     HTMX view to fetch filtered and paginated booking list by tab.
-    Optimized with select_related for car_instance.
+    Optimized with select_related for car_instance and extension annotations.
     """
-    # Check and cancel any expired approved bookings
-    if tab == "bookings":
-        check_and_cancel_expired_bookings()
 
-    context = {"current_tab": tab}
-    context["BOOKING_EXPIRY_SECONDS"] = getattr(settings, "BOOKING_EXPIRY_SECONDS", 60)
+    def get(self, request, tab):
+        if tab == "bookings":
+            check_and_cancel_expired_bookings()
 
-    # Base queryset with extension count annotation
-    queryset = get_admin_booking_queryset()
-    today = date.today()
+        if tab == "accounts":
+            users = (
+                User.objects.filter(profile__isnull=False)
+                .select_related("profile")
+                .order_by("username")
+            )
+            return render(
+                request,
+                "admin_panel/partials/_booking_accounts_tab.html",
+                {"users": users},
+            )
 
-    if tab == "bookings":
-        context["available_filters"] = {
-            "status": [
-                (Booking.Status.PENDING, "Pending"),
-                (Booking.Status.APPROVED, "Approved"),
-                (Booking.Status.DECLINED, "Declined"),
-                (Booking.Status.CANCELED, "Canceled"),
-            ],
-            "date_range": [
-                ("today", "Created Today"),
-                ("week", "Created This Week"),
-                ("month", "Created This Month"),
-            ],
-            "profile_status": [
-                (Profile.Status.VERIFIED, "Verified"),
-                (Profile.Status.UNVERIFIED, "Unverified"),
-            ],
-            "service_type": [
-                ("with_driver", "With Driver"),
-                ("self_drive", "Self-Drive"),
-            ],
+        context = {
+            "current_tab": tab,
+            "BOOKING_EXPIRY_SECONDS": getattr(settings, "BOOKING_EXPIRY_SECONDS", 60),
         }
 
-        is_filtering = request.GET.get("filter_form_submitted")
-        default_status = Booking.Status.PENDING if not is_filtering else None
-        default_date_range = "month" if not is_filtering else None
+        today = date.today()
+        base_queryset = Booking.objects.for_admin()
 
-        selected_status = request.GET.get("status", default_status)
-        selected_date_range = request.GET.get("date_range", default_date_range)
-        selected_profile_status = request.GET.get("profile_status")
-        selected_service_type = request.GET.get("service_type")
-        search_query = request.GET.get("search", "")
-
-        if selected_status:
-            queryset = queryset.filter(status=selected_status)
-        queryset = apply_created_period_filter(queryset, selected_date_range, today)
-        queryset = apply_common_booking_filters(
+        (
             queryset,
-            profile_status=selected_profile_status,
-            service_type=selected_service_type,
-            search_query=search_query,
-        )
+            available_filters,
+            selected_filters,
+            order_by,
+        ) = AdminBookingFilter.filter_tab(base_queryset, tab, request.GET, today)
 
-        context["selected_filters"] = {
-            "status": selected_status,
-            "date_range": selected_date_range,
-            "profile_status": selected_profile_status,
-            "service_type": selected_service_type,
-            "search": search_query,
-        }
+        context["available_filters"] = available_filters
+        context["selected_filters"] = selected_filters
 
-    elif tab == "pickups":
-        queryset = queryset.filter(
-            status=Booking.Status.PAID,
-            car_instance__isnull=False,
-            car_instance__status=CarInstance.Status.BOOKED,
-        )
+        paginator = Paginator(queryset.order_by(*order_by), 10)
+        page_number = request.GET.get("page")
+        page_obj = paginator.get_page(page_number)
+        context["bookings"] = page_obj
 
-        context["available_filters"] = {
-            "date_range": [
-                ("today", "Today"),
-                ("week", "This Week"),
-                ("month", "This Month"),
-            ],
-            "profile_status": [
-                (Profile.Status.VERIFIED, "Verified"),
-                (Profile.Status.UNVERIFIED, "Unverified"),
-            ],
-            "service_type": [
-                ("with_driver", "With Driver"),
-                ("self_drive", "Self-Drive"),
-            ],
-        }
+        if page_number and int(page_number) > 1:
+            return render(
+                request, "admin_panel/partials/_booking_card_list.html", context
+            )
 
-        from_calendar = request.GET.get("from_calendar") == "true"
-
-        selected_date_range = (
-            request.GET.get("date_range") if not from_calendar else None
-        )
-        selected_profile_status = request.GET.get("profile_status")
-        selected_service_type = request.GET.get("service_type")
-        search_query = request.GET.get("search", "")
-
-        queryset = apply_scheduled_period_filter(
-            queryset, selected_date_range, today, "pickup_date"
-        )
-        queryset = apply_common_booking_filters(
-            queryset,
-            profile_status=selected_profile_status,
-            service_type=selected_service_type,
-            search_query=search_query,
-        )
-
-        context["selected_filters"] = {
-            "date_range": selected_date_range,
-            "profile_status": selected_profile_status,
-            "service_type": selected_service_type,
-            "search": search_query,
-        }
-
-    elif tab == "returns":
-        queryset = queryset.filter(
-            status=Booking.Status.PAID,
-            car_instance__isnull=False,
-            car_instance__status=CarInstance.Status.IN_USE,
-        )
-
-        context["available_filters"] = {
-            "date_range": [
-                ("today", "Today"),
-                ("week", "This Week"),
-                ("month", "This Month"),
-            ],
-            "profile_status": [
-                (Profile.Status.VERIFIED, "Verified"),
-                (Profile.Status.UNVERIFIED, "Unverified"),
-            ],
-            "service_type": [
-                ("with_driver", "With Driver"),
-                ("self_drive", "Self-Drive"),
-            ],
-        }
-
-        from_calendar = request.GET.get("from_calendar") == "true"
-
-        selected_date_range = (
-            request.GET.get("date_range") if not from_calendar else None
-        )
-        selected_profile_status = request.GET.get("profile_status")
-        selected_service_type = request.GET.get("service_type")
-        search_query = request.GET.get("search", "")
-
-        queryset = apply_scheduled_period_filter(
-            queryset, selected_date_range, today, "return_date"
-        )
-        queryset = apply_common_booking_filters(
-            queryset,
-            profile_status=selected_profile_status,
-            service_type=selected_service_type,
-            search_query=search_query,
-        )
-
-        context["selected_filters"] = {
-            "date_range": selected_date_range,
-            "profile_status": selected_profile_status,
-            "service_type": selected_service_type,
-            "search": search_query,
-        }
-
-    elif tab == "completed":
-        queryset = queryset.filter(status=Booking.Status.COMPLETED)
-
-        context["available_filters"] = {
-            "date_range": [
-                ("today", "Today"),
-                ("week", "This Week"),
-                ("month", "This Month"),
-            ],
-            "profile_status": [
-                (Profile.Status.VERIFIED, "Verified"),
-                (Profile.Status.UNVERIFIED, "Unverified"),
-            ],
-            "service_type": [
-                ("with_driver", "With Driver"),
-                ("self_drive", "Self-Drive"),
-            ],
-        }
-
-        selected_date_range = request.GET.get("date_range")
-        selected_profile_status = request.GET.get("profile_status")
-        selected_service_type = request.GET.get("service_type")
-        search_query = request.GET.get("search", "")
-
-        queryset = apply_created_period_filter(queryset, selected_date_range, today)
-        queryset = apply_common_booking_filters(
-            queryset,
-            profile_status=selected_profile_status,
-            service_type=selected_service_type,
-            search_query=search_query,
-        )
-
-        context["selected_filters"] = {
-            "date_range": selected_date_range,
-            "profile_status": selected_profile_status,
-            "service_type": selected_service_type,
-            "search": search_query,
-        }
-
-    elif tab == "penalty":
-        queryset = queryset.filter(status=Booking.Status.PENALTY).prefetch_related(
-            "penalties"
-        )
-
-        context["available_filters"] = {
-            "date_range": [
-                ("today", "Today"),
-                ("week", "This Week"),
-                ("month", "This Month"),
-            ],
-            "profile_status": [
-                (Profile.Status.VERIFIED, "Verified"),
-                (Profile.Status.UNVERIFIED, "Unverified"),
-            ],
-            "service_type": [
-                ("with_driver", "With Driver"),
-                ("self_drive", "Self-Drive"),
-            ],
-        }
-
-        selected_date_range = request.GET.get("date_range")
-        selected_profile_status = request.GET.get("profile_status")
-        selected_service_type = request.GET.get("service_type")
-        search_query = request.GET.get("search", "")
-
-        queryset = apply_updated_period_filter(queryset, selected_date_range, today)
-        queryset = apply_common_booking_filters(
-            queryset,
-            profile_status=selected_profile_status,
-            service_type=selected_service_type,
-            search_query=search_query,
-        )
-
-        context["selected_filters"] = {
-            "date_range": selected_date_range,
-            "profile_status": selected_profile_status,
-            "service_type": selected_service_type,
-            "search": search_query,
-        }
-
-    elif tab == "advance":
-        queryset = queryset.filter(
-            status=Booking.Status.PENDING_CONFIRMATION
-        ).select_related("blocks_car_instance", "conflicting_with_active_booking")
-
-        context["available_filters"] = {
-            "date_range": [
-                ("week", "Pickup This Week"),
-                ("month", "Pickup This Month"),
-            ],
-            "profile_status": [
-                (Profile.Status.VERIFIED, "Verified"),
-                (Profile.Status.UNVERIFIED, "Unverified"),
-            ],
-            "service_type": [
-                ("with_driver", "With Driver"),
-                ("self_drive", "Self-Drive"),
-            ],
-        }
-
-        selected_date_range = request.GET.get("date_range")
-        selected_profile_status = request.GET.get("profile_status")
-        selected_service_type = request.GET.get("service_type")
-        search_query = request.GET.get("search", "")
-
-        queryset = apply_scheduled_period_filter(
-            queryset, selected_date_range, today, "pickup_date"
-        )
-        queryset = apply_common_booking_filters(
-            queryset,
-            profile_status=selected_profile_status,
-            service_type=selected_service_type,
-            search_query=search_query,
-        )
-
-        context["selected_filters"] = {
-            "date_range": selected_date_range,
-            "profile_status": selected_profile_status,
-            "service_type": selected_service_type,
-            "search": search_query,
-        }
-
-    elif tab == "accounts":
-        users = get_accounts_users_queryset()
         return render(
-            request, "admin_panel/partials/_booking_accounts_tab.html", {"users": users}
+            request, "admin_panel/partials/_booking_management_panel.html", context
         )
 
-    # Determine ordering based on tab
-    if tab == "pickups":
-        order_by = ["-pickup_date", "-pickup_time"]
-    elif tab == "returns":
-        order_by = ["-return_date"]
-    elif tab == "penalty":
-        order_by = ["-updated_at"]
-    elif tab == "advance":
-        order_by = ["pickup_date", "created_at"]
-    else:
-        order_by = ["-created_at"]
 
-    paginator = Paginator(queryset.order_by(*order_by), 10)
-    page_number = request.GET.get("page")
-    page_obj = paginator.get_page(page_number)
-
-    context["bookings"] = page_obj
-
-    # HTMX optimization for infinite scroll
-    if page_number and int(page_number) > 1:
-        return render(request, "admin_panel/partials/_booking_card_list.html", context)
-
-    return render(
-        request, "admin_panel/partials/_booking_management_panel.html", context
-    )
-
-
-@login_required(login_url="staff_login")
-@user_passes_test(in_staff_group, login_url="staff_login")
-def booking_detail_modal(request, pk):
+@method_decorator(staff_required, name="dispatch")
+class BookingDetailModalView(View):
     """Display booking details in modal with all related data optimized."""
-    booking = get_object_or_404(get_booking_detail_queryset(), pk=pk)
-    context = {"booking": booking}
-    return render(request, "admin_panel/partials/_booking_detail_modal.html", context)
+
+    def get(self, request, pk):
+        booking = get_object_or_404(Booking.objects.for_admin_detail(), pk=pk)
+        return render(
+            request,
+            "admin_panel/partials/_booking_detail_modal.html",
+            {"booking": booking},
+        )
+
+
+# Function wrappers for backwards compatibility and smoke test resolution
+adminBookings = AdminBookingsView.as_view()
+adminBookings.__name__ = "adminBookings"
+
+booking_list_partial = BookingListPartialView.as_view()
+booking_list_partial.__name__ = "booking_list_partial"
+
+booking_detail_modal = BookingDetailModalView.as_view()
+booking_detail_modal.__name__ = "booking_detail_modal"

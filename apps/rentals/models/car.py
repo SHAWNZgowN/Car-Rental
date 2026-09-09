@@ -73,6 +73,14 @@ class CarQuerySet(models.QuerySet):
             )
         )
 
+    def with_instance_status(self, instance_status):
+        """Filter cars that have at least one instance with the specified status."""
+        return (
+            self.filter(instances__status=instance_status)
+            .distinct()
+            .order_by("brand", "name")
+        )
+
 
 class Car(models.Model):
     """

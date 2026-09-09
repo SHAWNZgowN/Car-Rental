@@ -7,8 +7,36 @@ def user_directory_path(instance, filename):
     return f"user_{instance.user.id}/{filename}"
 
 
+class ProfileQuerySet(models.QuerySet):
+    """QuerySet for Profile model."""
+
+    def verified(self):
+        return self.filter(status=self.model.Status.VERIFIED)
+
+    def unverified(self):
+        return self.filter(status=self.model.Status.UNVERIFIED)
+
+    def with_user(self):
+        return self.select_related("user")
+
+    def search(self, query):
+        if not query:
+            return self
+        return self.filter(
+            models.Q(user__username__icontains=query)
+            | models.Q(user__first_name__icontains=query)
+            | models.Q(user__last_name__icontains=query)
+            | models.Q(user__email__icontains=query)
+            | models.Q(phone__icontains=query)
+            | models.Q(fb_username__icontains=query)
+        )
+
+
 class Profile(models.Model):
+    objects = ProfileQuerySet.as_manager()
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
+
     fb_username = models.CharField(max_length=255, blank=True, null=True)
     phone = models.CharField(max_length=20, blank=True, null=True)
     valid_id_front = models.ImageField(

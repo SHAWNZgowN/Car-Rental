@@ -7,7 +7,7 @@ Eliminates code duplication across reports_panel, export_bookings_xlsx, and prin
 
 from datetime import datetime
 
-from apps.admin_panel.queries.reports import get_filtered_bookings_queryset
+from apps.bookings.models import Booking
 
 __all__ = [
     "build_filter_context",
@@ -15,6 +15,11 @@ __all__ = [
     "get_filtered_bookings_queryset",
     "parse_report_filters",
 ]
+
+
+def get_filtered_bookings_queryset(filters):
+    """Retrieve filtered bookings for reports using BookingQuerySet."""
+    return Booking.objects.for_reports(filters)
 
 
 def parse_report_filters(request):
