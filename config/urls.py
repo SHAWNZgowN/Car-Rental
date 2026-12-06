@@ -24,7 +24,6 @@ from apps.users.views import logout_user, signUp
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("__reload__/", include("django_browser_reload.urls")),
     path("", signUp),
     # Override allauth's logout before it reaches allauth.urls.
     # Allauth 65.x requires account/logout.html (a confirmation page) which we
@@ -36,5 +35,10 @@ urlpatterns = [
     path("bookings/", include("apps.bookings.urls")),
     path("admin_panel/", include("apps.admin_panel.urls")),
 ]
+
+if settings.DEBUG:
+    urlpatterns += [
+        path("__reload__/", include("django_browser_reload.urls")),
+    ]
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
