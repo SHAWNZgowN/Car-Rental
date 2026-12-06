@@ -1,4 +1,5 @@
 Django<6
+djangorestframework
 dj-database-url
 python-dotenv
 paymongo
