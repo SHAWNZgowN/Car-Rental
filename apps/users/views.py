@@ -10,6 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.admin_panel.models import Notification
@@ -75,6 +76,10 @@ def logout_user(request):
     Handles logout via POST only to protect against CSRF-based forced logouts.
     """
     logout(request)
+    if getattr(request, "htmx", False) or request.headers.get("HX-Request") == "true":
+        response = HttpResponse(status=200)
+        response["HX-Redirect"] = reverse("login")
+        return response
     return redirect("login")
 
 

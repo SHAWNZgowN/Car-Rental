@@ -53,7 +53,7 @@ Context Variables:
                         hx-post="{{ confirm_url }}"
                         hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
                         hx-swap="none"
-                        hx-on::after-request=" document.getElementById('confirmation_modal').close(); if (event.detail.successful) { // Check for HX-Redirect header (server wants us to redirect) var redirectUrl = event.detail.xhr.getResponseHeader('HX-Redirect'); if (redirectUrl) { window.location.href = redirectUrl; return; } // Check if this was a logout action (confirm_url contains 'logout') var confirmUrl = '{{ confirm_url }}'; if (confirmUrl.includes('logout')) { window.location.href = '/'; return; } // For booking actions, refresh the list htmx.trigger(document.body, 'bookingListChanged'); } "
+                        hx-on::after-request="document.getElementById('confirmation_modal').close(); if (event.detail.successful) { var redirectUrl = event.detail.xhr.getResponseHeader('HX-Redirect'); if (redirectUrl) { window.location.href = redirectUrl; return; } htmx.trigger(document.body, 'bookingListChanged'); }"
                         hx-indicator="#confirmation-modal-spinner">
                   <span id="confirmation-modal-spinner"
                         class="htmx-indicator loading loading-spinner loading-xs mr-2"></span>
