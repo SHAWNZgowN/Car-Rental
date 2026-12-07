@@ -302,7 +302,7 @@
             bookingId: container.dataset.bookingId,
             predefined: [
                 {% for name, amount in predefined_penalties.items %}
-                { id: 'predefined_{{ forloop.counter }}', name: '{{ name }}', amount: parseFloat('{{ amount }}'), selected: false }{% if not forloop.last %},{% endif %}
+                { id: 'predefined_{{ forloop.counter }}', name: '{{ name|escapejs }}', amount: parseFloat('{{ amount }}'), selected: false }{% if not forloop.last %},{% endif %}
                 {% endfor %}
             ],
             custom: [],
@@ -366,23 +366,36 @@
                     const iconColors = ['text-red-500', 'text-orange-500', 'text-yellow-500', 'text-purple-500', 'text-pink-500'];
                     const iconColor = iconColors[index % iconColors.length];
 
-                    label.innerHTML = `
-                        <div class="flex items-center gap-3 flex-1">
-                            <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center shadow-sm group-hover:shadow transition-shadow">
-                                <i class="fas fa-exclamation-circle ${iconColor}"></i>
-                            </div>
-                            <div class="flex-1">
-                                <span class="font-semibold text-gray-800 block">${p.name}</span>
-                                <span class="text-sm text-gray-500 font-mono">${formatCurrency(p.amount)}</span>
-                            </div>
-                        </div>
-                        <div class="checkbox-wrapper">
-                            <input type="checkbox"
-                                   class="checkbox checkbox-primary checkbox-lg"
-                                   data-id="${p.id}"
-                                   ${p.selected ? 'checked' : ''}>
-                        </div>
-                    `;
+                    const leftWrap = document.createElement('div');
+                    leftWrap.className = 'flex items-center gap-3 flex-1';
+
+                    const iconBox = document.createElement('div');
+                    iconBox.className = 'w-10 h-10 bg-white rounded-lg flex items-center justify-center shadow-sm group-hover:shadow transition-shadow';
+                    const iconEl = document.createElement('i');
+                    iconEl.className = `fas fa-exclamation-circle ${iconColor}`;
+                    iconBox.appendChild(iconEl);
+
+                    const textWrap = document.createElement('div');
+                    textWrap.className = 'flex-1';
+                    const nameSpan = document.createElement('span');
+                    nameSpan.className = 'font-semibold text-gray-800 block';
+                    nameSpan.textContent = p.name;
+                    const amountSpan = document.createElement('span');
+                    amountSpan.className = 'text-sm text-gray-500 font-mono';
+                    amountSpan.textContent = formatCurrency(p.amount);
+                    textWrap.append(nameSpan, amountSpan);
+                    leftWrap.append(iconBox, textWrap);
+
+                    const cbWrap = document.createElement('div');
+                    cbWrap.className = 'checkbox-wrapper';
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.className = 'checkbox checkbox-primary checkbox-lg';
+                    cb.dataset.id = p.id;
+                    cb.checked = p.selected;
+                    cbWrap.appendChild(cb);
+
+                    label.append(leftWrap, cbWrap);
                     label.classList.add('penalty-item-enter');
                     predefinedList.appendChild(label);
                 });
@@ -407,52 +420,84 @@
             } else {
                 // Group penalties by type for better organization
                 if (selectedPredefined.length > 0) {
-                    summaryListContainer.innerHTML += `
-                        <div class="mb-4">
-                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                                <i class="fas fa-list-check"></i>
-                                Standard Penalties
-                            </p>
-                            <div class="space-y-2">
-                                ${selectedPredefined.map(p => `
-                                    <div class="penalty-item flex justify-between items-center p-3 bg-blue-50 rounded-lg border border-blue-100 group hover:bg-blue-100 transition-all">
-                                        <div class="flex items-center gap-2">
-                                            <div class="w-2 h-2 bg-blue-600 rounded-full"></div>
-                                            <span class="text-sm font-medium text-gray-800">${p.name}</span>
-                                        </div>
-                                        <span class="font-mono font-bold text-blue-700">${formatCurrency(p.amount)}</span>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                    `;
+                    const section = document.createElement('div');
+                    section.className = 'mb-4';
+                    const heading = document.createElement('p');
+                    heading.className = 'text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2';
+                    const hIcon = document.createElement('i');
+                    hIcon.className = 'fas fa-list-check';
+                    heading.append(hIcon, document.createTextNode(' Standard Penalties'));
+
+                    const list = document.createElement('div');
+                    list.className = 'space-y-2';
+                    selectedPredefined.forEach(p => {
+                        const row = document.createElement('div');
+                        row.className = 'penalty-item flex justify-between items-center p-3 bg-blue-50 rounded-lg border border-blue-100 group hover:bg-blue-100 transition-all';
+                        const inner = document.createElement('div');
+                        inner.className = 'flex items-center gap-2';
+                        const dot = document.createElement('div');
+                        dot.className = 'w-2 h-2 bg-blue-600 rounded-full';
+                        const nameSpan = document.createElement('span');
+                        nameSpan.className = 'text-sm font-medium text-gray-800';
+                        nameSpan.textContent = p.name;
+                        inner.append(dot, nameSpan);
+
+                        const amtSpan = document.createElement('span');
+                        amtSpan.className = 'font-mono font-bold text-blue-700';
+                        amtSpan.textContent = formatCurrency(p.amount);
+
+                        row.append(inner, amtSpan);
+                        list.appendChild(row);
+                    });
+
+                    section.append(heading, list);
+                    summaryListContainer.appendChild(section);
                 }
 
                 if (state.custom.length > 0) {
-                    summaryListContainer.innerHTML += `
-                        <div>
-                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                                <i class="fas fa-pen-to-square"></i>
-                                Custom Penalties
-                            </p>
-                            <div class="space-y-2">
-                                ${state.custom.map((p, index) => `
-                                    <div class="penalty-item flex justify-between items-center p-3 bg-purple-50 rounded-lg border border-purple-100 group hover:bg-purple-100 transition-all">
-                                        <div class="flex items-center gap-2 flex-1">
-                                            <div class="w-2 h-2 bg-purple-600 rounded-full"></div>
-                                            <span class="text-sm font-medium text-gray-800 italic">${p.name}</span>
-                                        </div>
-                                        <div class="flex items-center gap-3">
-                                            <span class="font-mono font-bold text-purple-700">${formatCurrency(p.amount)}</span>
-                                            <button class="btn btn-xs btn-circle btn-ghost text-error remove-custom-btn hover:bg-red-100 transition-all" data-index="${index}" title="Remove penalty">
-                                                <i class="fas fa-trash-alt"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                    `;
+                    const section = document.createElement('div');
+                    const heading = document.createElement('p');
+                    heading.className = 'text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2';
+                    const hIcon = document.createElement('i');
+                    hIcon.className = 'fas fa-pen-to-square';
+                    heading.append(hIcon, document.createTextNode(' Custom Penalties'));
+
+                    const list = document.createElement('div');
+                    list.className = 'space-y-2';
+                    state.custom.forEach((p, index) => {
+                        const row = document.createElement('div');
+                        row.className = 'penalty-item flex justify-between items-center p-3 bg-purple-50 rounded-lg border border-purple-100 group hover:bg-purple-100 transition-all';
+                        const inner = document.createElement('div');
+                        inner.className = 'flex items-center gap-2 flex-1';
+                        const dot = document.createElement('div');
+                        dot.className = 'w-2 h-2 bg-purple-600 rounded-full';
+                        const nameSpan = document.createElement('span');
+                        nameSpan.className = 'text-sm font-medium text-gray-800 italic';
+                        nameSpan.textContent = p.name;
+                        inner.append(dot, nameSpan);
+
+                        const rightWrap = document.createElement('div');
+                        rightWrap.className = 'flex items-center gap-3';
+                        const amtSpan = document.createElement('span');
+                        amtSpan.className = 'font-mono font-bold text-purple-700';
+                        amtSpan.textContent = formatCurrency(p.amount);
+
+                        const removeBtn = document.createElement('button');
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'btn btn-xs btn-circle btn-ghost text-error remove-custom-btn hover:bg-red-100 transition-all';
+                        removeBtn.dataset.index = String(index);
+                        removeBtn.title = 'Remove penalty';
+                        const trashIcon = document.createElement('i');
+                        trashIcon.className = 'fas fa-trash-alt';
+                        removeBtn.appendChild(trashIcon);
+
+                        rightWrap.append(amtSpan, removeBtn);
+                        row.append(inner, rightWrap);
+                        list.appendChild(row);
+                    });
+
+                    section.append(heading, list);
+                    summaryListContainer.appendChild(section);
                 }
             }
 

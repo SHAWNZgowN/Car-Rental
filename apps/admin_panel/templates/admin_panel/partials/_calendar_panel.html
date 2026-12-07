@@ -236,25 +236,42 @@ function calendarPanel() {
             const customerName = event.extendedProps.customerName || '';
             const time = event.extendedProps.time || '';
 
-            // Create custom event HTML
-            let html = document.createElement('div');
+            // Create custom event DOM nodes safely (no innerHTML interpolation)
+            const html = document.createElement('div');
             html.className = 'fc-event-custom p-1.5 rounded text-xs overflow-hidden';
 
-            // Add icon based on mode
             const icon = this.mode === 'pickups' ? 'fa-car-side' : 'fa-undo-alt';
             const bgClass = isOverdue ? 'bg-red-100 text-red-800' :
                            (this.mode === 'pickups' ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-orange-800');
 
-            html.innerHTML = `
-                <div class="${bgClass} p-1 rounded">
-                    <div class="flex items-center gap-1 font-semibold truncate">
-                        <i class="fas ${icon} text-[10px]"></i>
-                        <span class="truncate">${carName}</span>
-                    </div>
-                    <div class="text-[10px] opacity-75 truncate">${customerName}</div>
-                    ${time ? `<div class="text-[10px] opacity-60"><i class="fas fa-clock mr-1"></i>${time}</div>` : ''}
-                </div>
-            `;
+            const card = document.createElement('div');
+            card.className = `${bgClass} p-1 rounded`;
+
+            const titleRow = document.createElement('div');
+            titleRow.className = 'flex items-center gap-1 font-semibold truncate';
+            const iconEl = document.createElement('i');
+            iconEl.className = `fas ${icon} text-[10px]`;
+            const carSpan = document.createElement('span');
+            carSpan.className = 'truncate';
+            carSpan.textContent = carName;
+            titleRow.append(iconEl, carSpan);
+
+            const customerDiv = document.createElement('div');
+            customerDiv.className = 'text-[10px] opacity-75 truncate';
+            customerDiv.textContent = customerName;
+
+            card.append(titleRow, customerDiv);
+
+            if (time) {
+                const timeDiv = document.createElement('div');
+                timeDiv.className = 'text-[10px] opacity-60';
+                const clockIcon = document.createElement('i');
+                clockIcon.className = 'fas fa-clock mr-1';
+                timeDiv.append(clockIcon, document.createTextNode(time));
+                card.appendChild(timeDiv);
+            }
+
+            html.appendChild(card);
 
             return { domNodes: [html] };
         }

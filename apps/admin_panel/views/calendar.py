@@ -9,9 +9,11 @@ from datetime import date, timedelta
 from django.http import JsonResponse
 from django.shortcuts import render
 
+from apps.admin_panel.permissions import staff_required
 from apps.bookings.models import Booking
 
 
+@staff_required
 def calendar_panel(request):
     """
     Renders the Operations Calendar panel partial template.
@@ -20,6 +22,7 @@ def calendar_panel(request):
     return render(request, "admin_panel/partials/_calendar_panel.html")
 
 
+@staff_required
 def calendar_events(request):
     """
     API endpoint that returns calendar events for pickups or returns.

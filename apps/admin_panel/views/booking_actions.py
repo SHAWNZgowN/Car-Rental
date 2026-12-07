@@ -12,6 +12,7 @@ from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils.decorators import method_decorator
+from django.utils.html import format_html
 from django.views import View
 
 from apps.admin_panel.permissions import in_staff_group
@@ -250,14 +251,14 @@ class ConfirmCounterPaymentView(View):
                 exc,
             )
             return HttpResponse(
-                f'<div class="alert alert-error">{exc}</div>', status=400
+                format_html('<div class="alert alert-error">{}</div>', exc), status=400
             )
         except Exception as e:
             logger.error(
                 f"Error confirming counter payment for booking {pk}: {e}", exc_info=True
             )
             return HttpResponse(
-                f'<div class="alert alert-error">Error confirming payment: {str(e)}</div>',
+                '<div class="alert alert-error">An error occurred while confirming payment. Please try again.</div>',
                 status=500,
             )
 

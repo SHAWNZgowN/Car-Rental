@@ -288,7 +288,7 @@
             bookingId: container.dataset.bookingId,
             standardReasons: [
                 {% for reason in decline_reasons %}
-                { id: 'standard_{{ forloop.counter }}', text: '{{ reason }}', selected: false }{% if not forloop.last %},{% endif %}
+                { id: 'standard_{{ forloop.counter }}', text: '{{ reason|escapejs }}', selected: false }{% if not forloop.last %},{% endif %}
                 {% endfor %}
             ],
             customReasons: [],
@@ -330,22 +330,33 @@
                         : 'bg-gray-50 border-gray-200 hover:border-red-300 hover:bg-red-50/50'
                 }`;
 
-                label.innerHTML = `
-                    <div class="flex items-center gap-3 flex-1">
-                        <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center shadow-sm group-hover:shadow transition-shadow">
-                            <i class="fas fa-exclamation-circle ${iconColor}"></i>
-                        </div>
-                        <div class="flex-1">
-                            <span class="font-semibold text-gray-800 block">${r.text}</span>
-                        </div>
-                    </div>
-                    <div class="checkbox-wrapper">
-                        <input type="checkbox"
-                               class="checkbox checkbox-error checkbox-lg"
-                               data-id="${r.id}"
-                               ${r.selected ? 'checked' : ''}>
-                    </div>
-                `;
+                const leftWrap = document.createElement('div');
+                leftWrap.className = 'flex items-center gap-3 flex-1';
+
+                const iconBox = document.createElement('div');
+                iconBox.className = 'w-10 h-10 bg-white rounded-lg flex items-center justify-center shadow-sm group-hover:shadow transition-shadow';
+                const iconEl = document.createElement('i');
+                iconEl.className = `fas fa-exclamation-circle ${iconColor}`;
+                iconBox.appendChild(iconEl);
+
+                const textWrap = document.createElement('div');
+                textWrap.className = 'flex-1';
+                const textSpan = document.createElement('span');
+                textSpan.className = 'font-semibold text-gray-800 block';
+                textSpan.textContent = r.text;
+                textWrap.appendChild(textSpan);
+                leftWrap.append(iconBox, textWrap);
+
+                const cbWrap = document.createElement('div');
+                cbWrap.className = 'checkbox-wrapper';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.className = 'checkbox checkbox-error checkbox-lg';
+                cb.dataset.id = r.id;
+                cb.checked = r.selected;
+                cbWrap.appendChild(cb);
+
+                label.append(leftWrap, cbWrap);
                 label.classList.add('reason-item-enter');
                 standardReasonsList.appendChild(label);
             });
@@ -368,48 +379,72 @@
             } else {
                 // Group reasons by type
                 if (selectedStandard.length > 0) {
-                    summaryListContainer.innerHTML += `
-                        <div class="mb-4">
-                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                                <i class="fas fa-list-check"></i>
-                                Standard Reasons
-                            </p>
-                            <div class="space-y-2">
-                                ${selectedStandard.map(r => `
-                                    <div class="reason-item flex justify-between items-center p-3 bg-red-50 rounded-lg border border-red-100 group hover:bg-red-100 transition-all">
-                                        <div class="flex items-center gap-2">
-                                            <div class="w-2 h-2 bg-red-600 rounded-full"></div>
-                                            <span class="text-sm font-medium text-gray-800">${r.text}</span>
-                                        </div>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                    `;
+                    const section = document.createElement('div');
+                    section.className = 'mb-4';
+                    const heading = document.createElement('p');
+                    heading.className = 'text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2';
+                    const hIcon = document.createElement('i');
+                    hIcon.className = 'fas fa-list-check';
+                    heading.append(hIcon, document.createTextNode(' Standard Reasons'));
+
+                    const list = document.createElement('div');
+                    list.className = 'space-y-2';
+                    selectedStandard.forEach(r => {
+                        const row = document.createElement('div');
+                        row.className = 'reason-item flex justify-between items-center p-3 bg-red-50 rounded-lg border border-red-100 group hover:bg-red-100 transition-all';
+                        const inner = document.createElement('div');
+                        inner.className = 'flex items-center gap-2';
+                        const dot = document.createElement('div');
+                        dot.className = 'w-2 h-2 bg-red-600 rounded-full';
+                        const span = document.createElement('span');
+                        span.className = 'text-sm font-medium text-gray-800';
+                        span.textContent = r.text;
+                        inner.append(dot, span);
+                        row.appendChild(inner);
+                        list.appendChild(row);
+                    });
+
+                    section.append(heading, list);
+                    summaryListContainer.appendChild(section);
                 }
 
                 if (state.customReasons.length > 0) {
-                    summaryListContainer.innerHTML += `
-                        <div>
-                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                                <i class="fas fa-pen-to-square"></i>
-                                Custom Reasons
-                            </p>
-                            <div class="space-y-2">
-                                ${state.customReasons.map((r, index) => `
-                                    <div class="reason-item flex justify-between items-center p-3 bg-purple-50 rounded-lg border border-purple-100 group hover:bg-purple-100 transition-all">
-                                        <div class="flex items-center gap-2 flex-1">
-                                            <div class="w-2 h-2 bg-purple-600 rounded-full"></div>
-                                            <span class="text-sm font-medium text-gray-800 italic">${r}</span>
-                                        </div>
-                                        <button class="btn btn-xs btn-circle btn-ghost text-error remove-custom-btn hover:bg-red-100 transition-all" data-index="${index}" title="Remove reason">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </button>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                    `;
+                    const section = document.createElement('div');
+                    const heading = document.createElement('p');
+                    heading.className = 'text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2';
+                    const hIcon = document.createElement('i');
+                    hIcon.className = 'fas fa-pen-to-square';
+                    heading.append(hIcon, document.createTextNode(' Custom Reasons'));
+
+                    const list = document.createElement('div');
+                    list.className = 'space-y-2';
+                    state.customReasons.forEach((r, index) => {
+                        const row = document.createElement('div');
+                        row.className = 'reason-item flex justify-between items-center p-3 bg-purple-50 rounded-lg border border-purple-100 group hover:bg-purple-100 transition-all';
+                        const inner = document.createElement('div');
+                        inner.className = 'flex items-center gap-2 flex-1';
+                        const dot = document.createElement('div');
+                        dot.className = 'w-2 h-2 bg-purple-600 rounded-full';
+                        const span = document.createElement('span');
+                        span.className = 'text-sm font-medium text-gray-800 italic';
+                        span.textContent = r;
+                        inner.append(dot, span);
+
+                        const removeBtn = document.createElement('button');
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'btn btn-xs btn-circle btn-ghost text-error remove-custom-btn hover:bg-red-100 transition-all';
+                        removeBtn.dataset.index = String(index);
+                        removeBtn.title = 'Remove reason';
+                        const trashIcon = document.createElement('i');
+                        trashIcon.className = 'fas fa-trash-alt';
+                        removeBtn.appendChild(trashIcon);
+
+                        row.append(inner, removeBtn);
+                        list.appendChild(row);
+                    });
+
+                    section.append(heading, list);
+                    summaryListContainer.appendChild(section);
                 }
             }
 

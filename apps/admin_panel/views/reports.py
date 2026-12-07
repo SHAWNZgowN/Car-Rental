@@ -14,7 +14,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 
-from apps.admin_panel.permissions import in_staff_group
+from apps.admin_panel.permissions import in_staff_group, staff_required
 from apps.admin_panel.services.report_service import (
     build_filter_context,
     build_filter_description,
@@ -92,6 +92,7 @@ def adminReport(request):
     return render(request, "admin_panel/adminReport.html", context)
 
 
+@staff_required
 def revenue_data(request):
     """API endpoint for revenue chart data."""
     sales_filter = Q(status__in=["paid", "completed"]) | Q(
@@ -128,11 +129,13 @@ def revenue_data(request):
     )
 
 
+@staff_required
 def revenue_panel(request):
     """Render revenue panel partial."""
     return render(request, "admin_panel/partials/_revenue_panel.html")
 
 
+@staff_required
 def reports_panel(request):
     """
     Enhanced reports panel with filtering, search, and pagination.
