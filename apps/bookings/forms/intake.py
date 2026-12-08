@@ -1,6 +1,8 @@
 from django import forms
 from django.utils import timezone
 
+from apps.users.validators import validate_identity_document
+
 from ..models import Booking, PickupLocation
 from ..validators.contact import validate_name, validate_ph_phone
 
@@ -96,10 +98,18 @@ class BookingPersonalInfoForm(forms.Form):
 
 
 class BookingDocumentUploadForm(forms.Form):
-    valid_id_front = forms.FileField(required=False)
-    valid_id_back = forms.FileField(required=False)
-    drivers_license_front = forms.FileField(required=False)
-    drivers_license_back = forms.FileField(required=False)
+    valid_id_front = forms.FileField(
+        required=False, validators=[validate_identity_document]
+    )
+    valid_id_back = forms.FileField(
+        required=False, validators=[validate_identity_document]
+    )
+    drivers_license_front = forms.FileField(
+        required=False, validators=[validate_identity_document]
+    )
+    drivers_license_back = forms.FileField(
+        required=False, validators=[validate_identity_document]
+    )
 
     def __init__(self, *args, profile, with_driver, **kwargs):
         super().__init__(*args, **kwargs)
@@ -111,22 +121,23 @@ class BookingDocumentUploadForm(forms.Form):
         cleaned_data = super().clean()
         missing_documents = []
 
-        if not (cleaned_data.get("valid_id_front") or self.profile.valid_id_front):
-            missing_documents.append("Valid ID (Front)")
-        if not (cleaned_data.get("valid_id_back") or self.profile.valid_id_back):
-            missing_documents.append("Valid ID (Back)")
-
+        required_fields = [
+            ("valid_id_front", "Valid ID (Front)"),
+            ("valid_id_back", "Valid ID (Back)"),
+        ]
         if not self.with_driver:
-            if not (
-                cleaned_data.get("drivers_license_front")
-                or self.profile.drivers_license_front
-            ):
-                missing_documents.append("Driver's License (Front)")
-            if not (
-                cleaned_data.get("drivers_license_back")
-                or self.profile.drivers_license_back
-            ):
-                missing_documents.append("Driver's License (Back)")
+            required_fields.extend(
+                [
+                    ("drivers_license_front", "Driver's License (Front)"),
+                    ("drivers_license_back", "Driver's License (Back)"),
+                ]
+            )
+
+        for field_name, label in required_fields:
+            if field_name in self.errors:
+                continue
+            if not (cleaned_data.get(field_name) or getattr(self.profile, field_name)):
+                missing_documents.append(label)
 
         self.missing_documents = missing_documents
         if missing_documents:

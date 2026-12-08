@@ -29,3 +29,5 @@ db.sqlite3
 /static/css/
 .qodo
 .agents
+
+private_media/

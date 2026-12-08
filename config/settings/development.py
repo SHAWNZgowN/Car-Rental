@@ -32,6 +32,9 @@ if USE_CLOUDINARY:
         "default": {
             "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
         },
+        "private_documents": {
+            "BACKEND": "apps.users.storage.PrivateCloudinaryStorage",
+        },
     }
 
 # Booking auto-cancellation for local development (5 minutes for fast iteration)

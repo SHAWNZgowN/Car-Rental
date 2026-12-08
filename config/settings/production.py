@@ -23,6 +23,9 @@ STORAGES = {
     "default": {
         "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
     },
+    "private_documents": {
+        "BACKEND": "apps.users.storage.PrivateCloudinaryStorage",
+    },
 }
 
 # SSL, HSTS, and Cookie Security

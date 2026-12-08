@@ -172,10 +172,10 @@
                 <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Valid ID (Front)</label>
                 <div class="aspect-[3/2] rounded-xl sm:rounded-2xl overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-dashed border-gray-200 flex items-center justify-center hover:border-blue-300 transition-colors duration-300">
                   {% if profile.valid_id_front %}
-                    <a href="{{ profile.valid_id_front.url }}"
+                    <a href="{% url 'identity_document' profile.id 'valid_id_front' %}"
                        target="_blank"
                        class="w-full h-full relative">
-                      <img src="{{ profile.valid_id_front.url }}"
+                      <img src="{% url 'identity_document' profile.id 'valid_id_front' %}"
                            alt="Valid ID Front"
                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                       <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center">
@@ -201,10 +201,10 @@
                 <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Valid ID (Back)</label>
                 <div class="aspect-[3/2] rounded-xl sm:rounded-2xl overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-dashed border-gray-200 flex items-center justify-center hover:border-blue-300 transition-colors duration-300">
                   {% if profile.valid_id_back %}
-                    <a href="{{ profile.valid_id_back.url }}"
+                    <a href="{% url 'identity_document' profile.id 'valid_id_back' %}"
                        target="_blank"
                        class="w-full h-full relative">
-                      <img src="{{ profile.valid_id_back.url }}"
+                      <img src="{% url 'identity_document' profile.id 'valid_id_back' %}"
                            alt="Valid ID Back"
                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                       <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center">
@@ -230,10 +230,10 @@
                 <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Driver's License (Front)</label>
                 <div class="aspect-[3/2] rounded-xl sm:rounded-2xl overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-dashed border-gray-200 flex items-center justify-center hover:border-blue-300 transition-colors duration-300">
                   {% if profile.drivers_license_front %}
-                    <a href="{{ profile.drivers_license_front.url }}"
+                    <a href="{% url 'identity_document' profile.id 'drivers_license_front' %}"
                        target="_blank"
                        class="w-full h-full relative">
-                      <img src="{{ profile.drivers_license_front.url }}"
+                      <img src="{% url 'identity_document' profile.id 'drivers_license_front' %}"
                            alt="Driver's License Front"
                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                       <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center">
@@ -259,10 +259,10 @@
                 <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Driver's License (Back)</label>
                 <div class="aspect-[3/2] rounded-xl sm:rounded-2xl overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-dashed border-gray-200 flex items-center justify-center hover:border-blue-300 transition-colors duration-300">
                   {% if profile.drivers_license_back %}
-                    <a href="{{ profile.drivers_license_back.url }}"
+                    <a href="{% url 'identity_document' profile.id 'drivers_license_back' %}"
                        target="_blank"
                        class="w-full h-full relative">
-                      <img src="{{ profile.drivers_license_back.url }}"
+                      <img src="{% url 'identity_document' profile.id 'drivers_license_back' %}"
                            alt="Driver's License Back"
                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                       <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center">

@@ -6,10 +6,14 @@ Handles staff login and authentication.
 
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.models import User
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 
 from apps.admin_panel.permissions import in_staff_group
 from config.utils.messages import add_message
+from config.utils.rate_limit import is_rate_limited
+
+INVALID_CREDENTIALS_MSG = "Invalid email or password."
 
 
 def adminLogin(request):
@@ -23,38 +27,27 @@ def staff_login(request):
         email = request.POST.get("email", "").strip()
         password = request.POST.get("password", "")
 
+        if is_rate_limited(request, "staff_login", email):
+            return HttpResponse(
+                "Too many attempts. Please try again later.", status=429
+            )
+
         if not email or not password:
             add_message(request, "Please enter both email and password.", level="error")
             return render(request, "admin_panel/adminLogin.html")
 
-        # Find user by email (case-insensitive)
         qs = User.objects.filter(email__iexact=email)
-        if not qs.exists():
-            add_message(request, "Invalid email or password.", level="error")
-            return render(request, "admin_panel/adminLogin.html")
-
-        # If multiple users share the same email, block and ask to fix
-        if qs.count() > 1:
-            add_message(
-                request,
-                "Multiple accounts use this email. Contact admin.",
-                level="error",
-            )
+        if qs.count() != 1:
+            add_message(request, INVALID_CREDENTIALS_MSG, level="error")
             return render(request, "admin_panel/adminLogin.html")
 
         user = qs.first()
         user_auth = authenticate(request, username=user.username, password=password)
-        if user_auth is None:
-            add_message(request, "Invalid email or password.", level="error")
+        if user_auth is None or not in_staff_group(user_auth):
+            add_message(request, INVALID_CREDENTIALS_MSG, level="error")
             return render(request, "admin_panel/adminLogin.html")
 
-        if not in_staff_group(user_auth):
-            add_message(request, "You do not have Staff access.", level="error")
-            return render(request, "admin_panel/adminLogin.html")
-
-        # All good
         login(request, user_auth)
         return redirect("adminReport")
 
-    # GET
     return render(request, "admin_panel/adminLogin.html")

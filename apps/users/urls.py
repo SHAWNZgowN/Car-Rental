@@ -8,6 +8,7 @@ from .views import (
     mark_customer_notification_read,
     profile_view,
     register,
+    serve_identity_document,
     signIn,
     signUp,
     userLogin,
@@ -20,6 +21,11 @@ urlpatterns = [
     path("signin/", signIn, name="signin"),
     path("about/", about, name="about"),
     path("profile/", profile_view, name="profile"),
+    path(
+        "documents/<int:profile_id>/<str:field_name>/",
+        serve_identity_document,
+        name="identity_document",
+    ),
     # Customer Notification HTMX Endpoints
     path(
         "notifications/partial/",

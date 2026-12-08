@@ -168,7 +168,11 @@ def submit_booking(request, car_id):
         with_driver=submission.with_driver,
     )
     if not document_form.is_valid():
-        add_message(request, document_form.non_field_errors()[0], level="error")
+        first_error = next(
+            (err for errs in document_form.errors.values() for err in errs),
+            "Please upload valid image files for all required documents.",
+        )
+        add_message(request, first_error, level="error")
         return redirect("booking_list")
 
     try:

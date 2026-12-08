@@ -25,4 +25,11 @@ DATABASES = {
     }
 }
 
+STORAGES = {
+    **STORAGES,
+    "private_documents": {
+        "BACKEND": "django.core.files.storage.InMemoryStorage",
+    },
+}
+
 BOOKING_EXPIRY_SECONDS = 300

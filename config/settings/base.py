@@ -31,6 +31,7 @@ LOGIN_URL = "/users/login/"
 
 MEDIA_ROOT = BASE_DIR / "media"
 MEDIA_URL = "/media/"
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
 
 # PayMongo configuration
 PAYMONGO_SECRET_KEY = os.environ.get("PAYMONGO_SECRET_KEY")
@@ -189,6 +190,13 @@ USE_CLOUDINARY = os.environ.get("USE_CLOUDINARY", "False").lower() in ("true", "
 STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "private_documents": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {
+            "location": PRIVATE_MEDIA_ROOT,
+            "base_url": None,
+        },
     },
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",

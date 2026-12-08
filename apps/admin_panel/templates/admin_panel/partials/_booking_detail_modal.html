@@ -203,10 +203,10 @@
             <div class="text-center">
               <p class="text-xs text-gray-600 mb-2 font-medium">Valid ID (Front)</p>
               {% if booking.user.profile.valid_id_front %}
-                <a href="{{ booking.user.profile.valid_id_front.url }}"
+                <a href="{% url 'identity_document' booking.user.profile.id 'valid_id_front' %}"
                    target="_blank"
                    class="block">
-                  <img src="{{ booking.user.profile.valid_id_front.url }}"
+                  <img src="{% url 'identity_document' booking.user.profile.id 'valid_id_front' %}"
                        alt="Valid ID Front"
                        class="w-full h-24 object-cover rounded border-2 border-gray-200 hover:border-blue-500 transition-all cursor-pointer">
                   <span class="text-xs text-blue-600 mt-1 inline-block">
@@ -227,10 +227,10 @@
             <div class="text-center">
               <p class="text-xs text-gray-600 mb-2 font-medium">Valid ID (Back)</p>
               {% if booking.user.profile.valid_id_back %}
-                <a href="{{ booking.user.profile.valid_id_back.url }}"
+                <a href="{% url 'identity_document' booking.user.profile.id 'valid_id_back' %}"
                    target="_blank"
                    class="block">
-                  <img src="{{ booking.user.profile.valid_id_back.url }}"
+                  <img src="{% url 'identity_document' booking.user.profile.id 'valid_id_back' %}"
                        alt="Valid ID Back"
                        class="w-full h-24 object-cover rounded border-2 border-gray-200 hover:border-blue-500 transition-all cursor-pointer">
                   <span class="text-xs text-blue-600 mt-1 inline-block">
@@ -252,10 +252,10 @@
               <div class="text-center">
                 <p class="text-xs text-gray-600 mb-2 font-medium">License (Front)</p>
                 {% if booking.user.profile.drivers_license_front %}
-                  <a href="{{ booking.user.profile.drivers_license_front.url }}"
+                  <a href="{% url 'identity_document' booking.user.profile.id 'drivers_license_front' %}"
                      target="_blank"
                      class="block">
-                    <img src="{{ booking.user.profile.drivers_license_front.url }}"
+                    <img src="{% url 'identity_document' booking.user.profile.id 'drivers_license_front' %}"
                          alt="License Front"
                          class="w-full h-24 object-cover rounded border-2 border-gray-200 hover:border-blue-500 transition-all cursor-pointer">
                     <span class="text-xs text-blue-600 mt-1 inline-block">
@@ -276,10 +276,10 @@
               <div class="text-center">
                 <p class="text-xs text-gray-600 mb-2 font-medium">License (Back)</p>
                 {% if booking.user.profile.drivers_license_back %}
-                  <a href="{{ booking.user.profile.drivers_license_back.url }}"
+                  <a href="{% url 'identity_document' booking.user.profile.id 'drivers_license_back' %}"
                      target="_blank"
                      class="block">
-                    <img src="{{ booking.user.profile.drivers_license_back.url }}"
+                    <img src="{% url 'identity_document' booking.user.profile.id 'drivers_license_back' %}"
                          alt="License Back"
                          class="w-full h-24 object-cover rounded border-2 border-gray-200 hover:border-blue-500 transition-all cursor-pointer">
                     <span class="text-xs text-blue-600 mt-1 inline-block">

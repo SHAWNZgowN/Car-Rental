@@ -3,17 +3,28 @@ Views for the users app.
 """
 
 import json
+import mimetypes
 from functools import wraps
+from pathlib import Path
 
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
-from django.http import HttpResponse
-from django.shortcuts import redirect, render
+from django.db import IntegrityError
+from django.http import (
+    FileResponse,
+    Http404,
+    HttpResponse,
+    HttpResponseForbidden,
+    HttpResponseRedirect,
+)
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.admin_panel.models import Notification
+from apps.admin_panel.permissions import in_staff_group
+from apps.users.models import Profile
 from apps.users.services import (
     authenticate_user_by_email,
     build_profile_context,
@@ -24,6 +35,7 @@ from apps.users.services import (
     validate_registration,
 )
 from config.utils.messages import add_message
+from config.utils.rate_limit import is_rate_limited
 
 
 def rate_limit(key_prefix: str, limit: int = 60, period: int = 60):
@@ -86,16 +98,26 @@ def logout_user(request):
 def register(request):
     """Process user account registration."""
     if request.method == "POST":
-        email = request.POST.get("email")
-        password = request.POST.get("password")
-        confirm_password = request.POST.get("confirm_password")
+        email = request.POST.get("email", "")
+        password = request.POST.get("password", "")
+        confirm_password = request.POST.get("confirm_password", "")
+
+        if is_rate_limited(request, "customer_register", email):
+            return HttpResponse(
+                "Too many attempts. Please try again later.", status=429
+            )
 
         error_message = validate_registration(email, password, confirm_password)
         if error_message:
             add_message(request, error_message, level="error")
             return redirect("signup")
 
-        create_user_account(email, password)
+        try:
+            create_user_account(email, password)
+        except IntegrityError:
+            add_message(request, "Email already registered.", level="error")
+            return redirect("signup")
+
         add_message(
             request,
             "Account created successfully! You can now log in.",
@@ -103,14 +125,19 @@ def register(request):
         )
         return redirect("login")
 
-    return render(request, "users/register.html")
+    return redirect("signup")
 
 
 def signIn(request):
     """Process customer sign-in authentication."""
     if request.method == "POST":
-        email = request.POST.get("email")
-        password = request.POST.get("password")
+        email = request.POST.get("email", "")
+        password = request.POST.get("password", "")
+
+        if is_rate_limited(request, "customer_login", email):
+            return HttpResponse(
+                "Too many attempts. Please try again later.", status=429
+            )
 
         user = authenticate_user_by_email(request, email, password)
         if user is not None:
@@ -120,7 +147,55 @@ def signIn(request):
         add_message(request, "Invalid email or password.", level="error")
         return redirect("login")
 
-    return render(request, "users/login.html")
+    return redirect("login")
+
+
+IDENTITY_DOCUMENT_FIELDS = frozenset(
+    {
+        "valid_id_front",
+        "valid_id_back",
+        "drivers_license_front",
+        "drivers_license_back",
+    }
+)
+
+
+@login_required
+def serve_identity_document(request, profile_id: int, field_name: str):
+    """Serve a private customer identity document only to the owner or authorized staff."""
+    if field_name not in IDENTITY_DOCUMENT_FIELDS:
+        raise Http404
+
+    profile = get_object_or_404(Profile.objects.select_related("user"), pk=profile_id)
+    is_authorized = (
+        profile.user_id == request.user.id
+        or request.user.is_staff
+        or request.user.is_superuser
+        or in_staff_group(request.user)
+    )
+    if not is_authorized:
+        return HttpResponseForbidden(
+            "You do not have permission to access this document."
+        )
+
+    doc_field = getattr(profile, field_name, None)
+    if not doc_field or not doc_field.name:
+        raise Http404
+
+    if hasattr(doc_field.storage, "signed_url"):
+        response = HttpResponseRedirect(doc_field.storage.signed_url(doc_field.name))
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    if not doc_field.storage.exists(doc_field.name):
+        raise Http404
+
+    content_type = mimetypes.guess_type(doc_field.name)[0] or "application/octet-stream"
+    response = FileResponse(doc_field.open("rb"), content_type=content_type)
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Disposition"] = f'inline; filename="{Path(doc_field.name).name}"'
+    return response
 
 
 @login_required

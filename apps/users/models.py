@@ -1,10 +1,24 @@
+import uuid
+from pathlib import Path
+
 from django.contrib.auth.models import User
 from django.db import models
+
+from apps.users.storage import get_private_document_storage
+from apps.users.validators import ALLOWED_IDENTITY_EXTENSIONS
 
 
 def user_directory_path(instance, filename):
     """Generate path for user-uploaded images: 'user_<id>/<filename>'"""
     return f"user_{instance.user.id}/{filename}"
+
+
+def identity_document_path(instance, filename):
+    """Generate a randomized, non-predictable path for sensitive identity documents."""
+    ext = Path(filename or "").suffix.lower()
+    if ext not in ALLOWED_IDENTITY_EXTENSIONS:
+        ext = ".jpg"
+    return f"identity_docs/{uuid.uuid4().hex}{ext}"
 
 
 class ProfileQuerySet(models.QuerySet):
@@ -40,16 +54,28 @@ class Profile(models.Model):
     fb_username = models.CharField(max_length=255, blank=True, null=True)
     phone = models.CharField(max_length=20, blank=True, null=True)
     valid_id_front = models.ImageField(
-        upload_to=user_directory_path, blank=True, null=True
+        upload_to=identity_document_path,
+        storage=get_private_document_storage,
+        blank=True,
+        null=True,
     )
     valid_id_back = models.ImageField(
-        upload_to=user_directory_path, blank=True, null=True
+        upload_to=identity_document_path,
+        storage=get_private_document_storage,
+        blank=True,
+        null=True,
     )
     drivers_license_front = models.ImageField(
-        upload_to=user_directory_path, blank=True, null=True
+        upload_to=identity_document_path,
+        storage=get_private_document_storage,
+        blank=True,
+        null=True,
     )
     drivers_license_back = models.ImageField(
-        upload_to=user_directory_path, blank=True, null=True
+        upload_to=identity_document_path,
+        storage=get_private_document_storage,
+        blank=True,
+        null=True,
     )
     profile_picture = models.ImageField(
         upload_to=user_directory_path, blank=True, null=True
