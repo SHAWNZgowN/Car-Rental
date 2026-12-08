@@ -286,6 +286,14 @@ class Booking(BookingExtensionMixin, models.Model):
         """True if this is a walk-in booking without a user account."""
         return self.user is None
 
+    @property
+    def total_with_penalties(self) -> Decimal:
+        """Exact Decimal sum of booking grand_total and penalty_amount."""
+        return (
+            (self.grand_total or Decimal("0.00"))
+            + (self.penalty_amount or Decimal("0.00"))
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
     def __str__(self):
         customer = self.customer_display_name
         return f"Booking {self.id} - {customer} - {self.car.name}"

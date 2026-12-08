@@ -314,7 +314,7 @@
                                         </div>
                                         <span class="font-bold text-lg text-base-content">Grand Total</span>
                                     </div>
-                                    {% with grand_total=booking.grand_total|add:booking.penalty_amount %}
+                                    {% with grand_total=booking.total_with_penalties %}
                                     <span class="font-bold text-2xl text-success">₱{{ grand_total|floatformat:2|intcomma }}</span>
                                     {% endwith %}
                                 </div>

@@ -1,6 +1,8 @@
 from datetime import datetime
 from decimal import Decimal
 
+from django.db import transaction
+
 from apps.bookings.helpers import (
     assign_car_instance_to_booking,
     generate_receipt_for_booking,
@@ -87,6 +89,7 @@ def get_available_drivers_for_range(start_date=None, end_date=None):
     return Driver.objects.filter(status=Driver.Status.AVAILABLE)
 
 
+@transaction.atomic
 def create_pos_booking_from_payload(data, processed_by):
     guest_name = data.get("guest_name", "").strip()
     guest_contact = data.get("guest_contact", "").strip()
@@ -127,7 +130,7 @@ def create_pos_booking_from_payload(data, processed_by):
         raise ValueError("Invalid date/time format") from exc
 
     try:
-        car = Car.objects.get(pk=car_id)
+        car = Car.objects.select_for_update().get(pk=car_id)
     except Car.DoesNotExist as exc:
         raise ValueError("Selected car not found") from exc
 
@@ -143,9 +146,11 @@ def create_pos_booking_from_payload(data, processed_by):
     driver = None
     if with_driver and driver_id:
         try:
-            driver = Driver.objects.get(pk=driver_id)
-        except Driver.DoesNotExist:
-            driver = None
+            driver = Driver.objects.select_for_update().get(pk=driver_id)
+        except Driver.DoesNotExist as exc:
+            raise ValueError("Selected driver not found") from exc
+        if not driver.is_available_for_dates(pickup_date, return_date):
+            raise ValueError("Selected driver is not available for these dates")
 
     booking = Booking(
         user=None,

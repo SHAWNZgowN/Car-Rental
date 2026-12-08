@@ -61,6 +61,7 @@ def build_booking_receipt_context(booking):
         "booking": booking,
         "payment": payment,
         "total_extension_cost": total_extension_cost,
+        "receipt_grand_total": booking.total_with_penalties,
     }
 
     if getattr(booking, "with_driver", False):

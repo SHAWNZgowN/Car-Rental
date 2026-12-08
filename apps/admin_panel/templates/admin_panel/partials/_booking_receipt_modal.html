@@ -280,7 +280,7 @@
             </div>
             <span class="font-bold text-lg text-gray-900">Grand Total</span>
           </div>
-          {% with grand_total=booking.grand_total|add:booking.penalty_amount %}
+          {% with grand_total=booking.total_with_penalties %}
             <span class="font-bold text-2xl text-emerald-600">₱{{ grand_total|floatformat:2|intcomma }}</span>
           {% endwith %}
         </div>
@@ -420,7 +420,7 @@
 
   <div class="section grand-total">
     <div class="row">
-      <span>GRAND TOTAL:</span><span>₱{{ booking.grand_total|add:booking.penalty_amount|floatformat:2 }}</span>
+      <span>GRAND TOTAL:</span><span>₱{{ booking.total_with_penalties|floatformat:2 }}</span>
     </div>
   </div>
 

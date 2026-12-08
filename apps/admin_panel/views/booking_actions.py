@@ -8,7 +8,6 @@ import json
 import logging
 
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils.decorators import method_decorator
@@ -43,7 +42,6 @@ class ApproveBookingView(View):
     Uses the assign_car_instance_to_booking helper for atomic assignment.
     """
 
-    @transaction.atomic
     def post(self, request, pk):
         booking = get_object_or_404(
             Booking.objects.select_related("car", "car_instance"), pk=pk
@@ -92,7 +90,6 @@ class AssignDriverView(View):
     Does NOT approve the booking.
     """
 
-    @transaction.atomic
     def post(self, request, pk):
         booking = get_object_or_404(
             Booking.objects.select_related("car", "driver", "car_instance"), pk=pk
@@ -127,7 +124,6 @@ class AssignDriverView(View):
 class ApproveBookingWithDriverView(View):
     """Approves a booking AND assigns a driver in one operation."""
 
-    @transaction.atomic
     def post(self, request, pk):
         booking = get_object_or_404(
             Booking.objects.select_related("car", "car_instance"), pk=pk
@@ -156,7 +152,6 @@ class ApproveBookingWithDriverView(View):
 class DeclineBookingView(View):
     """Declines the booking, frees assigned car instance, and saves decline metadata."""
 
-    @transaction.atomic
     def post(self, request, pk):
         booking = get_object_or_404(Booking.objects.select_related("car"), pk=pk)
 
@@ -177,7 +172,11 @@ class DeclineBookingView(View):
             )
             return HttpResponse(status=400)
 
-        decline_booking_workflow(booking, decline_reasons_list, request.user)
+        try:
+            decline_booking_workflow(booking, decline_reasons_list, request.user)
+        except ValueError as exc:
+            add_message(request, str(exc), level="error")
+            return HttpResponse(str(exc), status=400)
 
         add_message(
             request,
@@ -228,7 +227,6 @@ class ConfirmCounterPaymentView(View):
     Generates receipt, assigns car instance, and updates status to PAID.
     """
 
-    @transaction.atomic
     def post(self, request, pk):
         booking = get_object_or_404(Booking, pk=pk)
 

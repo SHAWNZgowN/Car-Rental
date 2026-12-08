@@ -6,7 +6,7 @@ Handles penalty modal, adding penalties, marking as paid, and delinquent handlin
 
 import json
 import logging
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
@@ -51,30 +51,64 @@ def penalty_modal(request, booking_pk):
 @transaction.atomic
 def add_penalty(request, booking_pk):
     """Add penalties to a booking."""
-    booking = get_object_or_404(Booking, pk=booking_pk)
-
-    total_penalty_amount = Decimal("0.00")
-
     penalty_names = request.POST.getlist("penalty_name[]")
     penalty_amounts = request.POST.getlist("penalty_amount[]")
 
-    # Clear existing penalties
-    booking.penalties.all().delete()
-
+    parsed_penalties = []
+    total_penalty_amount = Decimal("0.00")
     for name, amount_str in zip(penalty_names, penalty_amounts, strict=False):
-        if name and amount_str:
-            try:
-                amount = Decimal(amount_str)
-                if amount > 0:
-                    Penalty.objects.create(booking=booking, name=name, amount=amount)
-                    total_penalty_amount += amount
-            except (ValueError, TypeError):
-                add_message(
-                    request,
-                    f"Invalid amount provided for penalty: {name}",
-                    level="error",
-                )
-                return HttpResponse(status=400, content=f"Invalid amount for {name}")
+        name = (name or "").strip()
+        amount_str = (amount_str or "").strip()
+        if not name and not amount_str:
+            continue
+        if not name or not amount_str:
+            add_message(
+                request,
+                "Each penalty requires both a name and an amount.",
+                level="error",
+            )
+            return HttpResponse(status=400, content="Invalid penalty entry.")
+        try:
+            amount = Decimal(amount_str)
+        except (InvalidOperation, ValueError, TypeError):
+            add_message(
+                request,
+                f"Invalid amount provided for penalty: {name}",
+                level="error",
+            )
+            return HttpResponse(status=400, content=f"Invalid amount for {name}")
+        if not amount.is_finite() or amount <= 0:
+            add_message(
+                request,
+                f"Invalid amount provided for penalty: {name}",
+                level="error",
+            )
+            return HttpResponse(status=400, content=f"Invalid amount for {name}")
+        amount = amount.quantize(Decimal("0.01"))
+        parsed_penalties.append((name, amount))
+        total_penalty_amount += amount
+
+    booking = get_object_or_404(Booking.objects.select_for_update(), pk=booking_pk)
+    if booking.status not in {Booking.Status.PAID, Booking.Status.PENALTY}:
+        return HttpResponse(
+            "Cannot record penalty for booking in its current state.", status=400
+        )
+
+    car_instance = (
+        CarInstance.objects.select_for_update().get(pk=booking.car_instance_id)
+        if booking.car_instance_id
+        else None
+    )
+    driver = (
+        Driver.objects.select_for_update().get(pk=booking.driver_id)
+        if booking.driver_id
+        else None
+    )
+
+    # Clear existing penalties only after all inputs and state are validated
+    booking.penalties.all().delete()
+    for name, amount in parsed_penalties:
+        Penalty.objects.create(booking=booking, name=name, amount=amount)
 
     if total_penalty_amount > 0:
         booking.penalty_amount = total_penalty_amount
@@ -85,11 +119,11 @@ def add_penalty(request, booking_pk):
         )
 
         # Set CarInstance to MAINTENANCE
-        if booking.car_instance:
-            booking.car_instance.status = CarInstance.Status.MAINTENANCE
-            booking.car_instance.save(update_fields=["status", "updated_at"])
+        if car_instance:
+            car_instance.status = CarInstance.Status.MAINTENANCE
+            car_instance.save(update_fields=["status", "updated_at"])
             logger.info(
-                f"Set CarInstance {booking.car_instance.plate_number} to MAINTENANCE due to penalty on booking #{booking.pk}"
+                f"Set CarInstance {car_instance.plate_number} to MAINTENANCE due to penalty on booking #{booking.pk}"
             )
 
         # Wake up advance bookings
@@ -101,9 +135,9 @@ def add_penalty(request, booking_pk):
 
         # Free driver
         try:
-            if booking.driver:
-                booking.driver.status = Driver.Status.AVAILABLE
-                booking.driver.save(update_fields=["status"])
+            if driver:
+                driver.status = Driver.Status.AVAILABLE
+                driver.save(update_fields=["status"])
         except Exception as e:
             logger.warning(
                 "Failed to update driver status for booking %s: %s",
@@ -158,14 +192,12 @@ def add_penalty(request, booking_pk):
 @transaction.atomic
 def mark_penalty_paid(request, booking_pk):
     """Mark penalty as paid and complete the booking."""
-    booking = get_object_or_404(
-        Booking.objects.select_related("car_instance"), pk=booking_pk
-    )
+    booking = get_object_or_404(Booking.objects.select_for_update(), pk=booking_pk)
 
     if booking.status != Booking.Status.PENALTY:
         return HttpResponse("Booking does not have an outstanding penalty.", status=400)
 
-    if not booking.car_instance:
+    if not booking.car_instance_id:
         return HttpResponse(
             f"Cannot complete penalty: No car instance assigned to Booking #{booking.pk}.",
             status=400,
@@ -215,37 +247,46 @@ def mark_penalty_paid(request, booking_pk):
 @transaction.atomic
 def mark_delinquent(request, booking_pk):
     """Mark user as delinquent and deactivate their account."""
-    booking = get_object_or_404(
-        Booking.objects.select_related("user", "car_instance"), pk=booking_pk
-    )
+    booking = get_object_or_404(Booking.objects.select_for_update(), pk=booking_pk)
 
     if booking.status != Booking.Status.PENALTY:
         return HttpResponse("Booking does not have an outstanding penalty.", status=400)
 
-    if not booking.car_instance:
+    if not booking.car_instance_id:
         return HttpResponse(
             f"Cannot mark delinquent: No car instance assigned to Booking #{booking.pk}.",
             status=400,
         )
 
+    car_instance = CarInstance.objects.select_for_update().get(
+        pk=booking.car_instance_id
+    )
+
     # Deactivate user account (skip for walk-ins)
     if booking.user:
         user = booking.user
         user.is_active = False
-        user.save()
+        user.save(update_fields=["is_active"])
+        message_prefix = (
+            f"User {user.username} has been marked as delinquent and their account deactivated."
+        )
+    else:
+        message_prefix = (
+            f"Walk-in customer {booking.customer_display_name} has been marked as delinquent."
+        )
 
     booking.status = Booking.Status.COMPLETED
     booking.penalty_status = "paid"
     booking.save(update_fields=["status", "penalty_status", "updated_at"])
 
     # Set car instance to available
-    booking.car_instance.status = CarInstance.Status.AVAILABLE
-    booking.car_instance.save(update_fields=["status"])
+    car_instance.status = CarInstance.Status.AVAILABLE
+    car_instance.save(update_fields=["status", "updated_at"])
 
     add_message(
         request,
-        f"User {user.username} has been marked as delinquent and their account deactivated. "
-        f"Booking #{booking.pk} closed. Car {booking.car_instance.plate_number} is now available.",
+        f"{message_prefix} "
+        f"Booking #{booking.pk} closed. Car {car_instance.plate_number} is now available.",
         level="error",
     )
 

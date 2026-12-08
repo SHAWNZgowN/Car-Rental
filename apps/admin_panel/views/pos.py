@@ -10,7 +10,6 @@ import logging
 from datetime import datetime
 
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.db import transaction
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
@@ -100,7 +99,6 @@ def pos_calculate_price(request):
 @login_required(login_url="staff_login")
 @user_passes_test(in_staff_group, login_url="staff_login")
 @require_POST
-@transaction.atomic
 def pos_create_booking(request):
     """
     Create a walk-in booking from POS interface.

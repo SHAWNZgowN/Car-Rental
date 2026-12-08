@@ -9,11 +9,10 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
-from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from ..models import Booking, BookingExtension
-from ..permissions import can_extend_booking
+from ..permissions import can_extend_booking, can_view_booking
 from ..services.extensions import check_extension_feasibility
 from ..services.paymongo_service import PayMongoError, paymongo
 
@@ -165,14 +164,17 @@ def request_extension(request, booking_id):
 
 
 @login_required
-@csrf_exempt
 @require_POST
 def create_extension_payment_intent(request, extension_id):
     extension = get_object_or_404(
         BookingExtension.objects.select_related("booking__user"),
         pk=extension_id,
-        booking__user=request.user,
     )
+    if not can_view_booking(request.user, extension.booking):
+        return JsonResponse(
+            {"error": "You do not have permission to access this extension."},
+            status=403,
+        )
     try:
         if extension.is_reservation_expired():
             extension.status = BookingExtension.Status.CANCELLED

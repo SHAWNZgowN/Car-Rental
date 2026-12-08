@@ -33,30 +33,37 @@ def start_rental(request, pk):
     Staff: Mark a booking as 'In Use' when customer picks up the car.
     Updates the CarInstance status to IN_USE.
     """
-    booking = get_object_or_404(
-        Booking.objects.select_related("car", "car_instance"), pk=pk
-    )
+    booking = get_object_or_404(Booking.objects.select_for_update(), pk=pk)
 
     if booking.status != Booking.Status.PAID:
         return HttpResponse(
             "Cannot mark as picked up: Booking is not in 'Paid' state.", status=400
         )
 
-    if not booking.car_instance:
+    if not booking.car_instance_id:
         return HttpResponse(
             f"Cannot start rental: No car instance assigned to Booking #{booking.pk}.",
             status=400,
         )
 
-    booking.car_instance.status = CarInstance.Status.IN_USE
-    booking.car_instance.save(update_fields=["status"])
+    car_instance = CarInstance.objects.select_for_update().get(
+        pk=booking.car_instance_id
+    )
+    if car_instance.status != CarInstance.Status.BOOKED:
+        return HttpResponse(
+            "Cannot start rental: Assigned vehicle is not in 'Booked' state.",
+            status=400,
+        )
+
+    car_instance.status = CarInstance.Status.IN_USE
+    car_instance.save(update_fields=["status", "updated_at"])
 
     booking.status = Booking.Status.PAID
     booking.save(update_fields=["status", "updated_at"])
 
     add_message(
         request,
-        f"Booking #{booking.pk} marked as picked up. Car {booking.car_instance.plate_number} is now in use.",
+        f"Booking #{booking.pk} marked as picked up. Car {car_instance.plate_number} is now in use.",
         level="success",
     )
 
@@ -100,15 +107,37 @@ def complete_rental(request, pk):
     Sets the CarInstance status to AVAILABLE or MAINTENANCE based on action.
     """
     action = request.POST.get("action")
-    booking = get_object_or_404(
-        Booking.objects.select_related("car", "car_instance"), pk=pk
-    )
+    if action not in {"ok", "maintenance"}:
+        return HttpResponse("Invalid action.", status=400)
 
-    if not booking.car_instance:
+    booking = get_object_or_404(Booking.objects.select_for_update(), pk=pk)
+
+    if booking.status != Booking.Status.PAID:
+        return HttpResponse(
+            "Cannot complete rental: Booking is not in 'Paid' state.",
+            status=400,
+        )
+
+    if not booking.car_instance_id:
         return HttpResponse(
             f"Cannot complete rental: No car instance assigned to Booking #{booking.pk}.",
             status=400,
         )
+
+    car_instance = CarInstance.objects.select_for_update().get(
+        pk=booking.car_instance_id
+    )
+    if car_instance.status != CarInstance.Status.IN_USE:
+        return HttpResponse(
+            "Cannot complete rental: Assigned vehicle is not currently in use.",
+            status=400,
+        )
+
+    driver = (
+        Driver.objects.select_for_update().get(pk=booking.driver_id)
+        if booking.driver_id
+        else None
+    )
 
     booking.status = Booking.Status.COMPLETED
     booking.save(update_fields=["status", "updated_at"])
@@ -121,11 +150,11 @@ def complete_rental(request, pk):
         )
 
     if action == "ok":
-        booking.car_instance.status = CarInstance.Status.AVAILABLE
-        booking.car_instance.save(update_fields=["status"])
+        car_instance.status = CarInstance.Status.AVAILABLE
+        car_instance.save(update_fields=["status", "updated_at"])
         add_message(
             request,
-            f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} is now available.",
+            f"Booking #{booking.pk} completed. Car {car_instance.plate_number} is now available.",
             level="success",
         )
 
@@ -153,12 +182,12 @@ def complete_rental(request, pk):
                     getattr(booking, "id", None),
                     e,
                 )
-    elif action == "maintenance":
-        booking.car_instance.status = CarInstance.Status.MAINTENANCE
-        booking.car_instance.save(update_fields=["status"])
+    else:
+        car_instance.status = CarInstance.Status.MAINTENANCE
+        car_instance.save(update_fields=["status", "updated_at"])
         add_message(
             request,
-            f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.",
+            f"Booking #{booking.pk} completed. Car {car_instance.plate_number} sent for maintenance.",
             level="success",
         )
 
@@ -185,14 +214,12 @@ def complete_rental(request, pk):
                     getattr(booking, "id", None),
                     e,
                 )
-    else:
-        return HttpResponse("Invalid action.", status=400)
 
     # Free assigned driver
     try:
-        if booking.driver:
-            booking.driver.status = Driver.Status.AVAILABLE
-            booking.driver.save(update_fields=["status"])
+        if driver:
+            driver.status = Driver.Status.AVAILABLE
+            driver.save(update_fields=["status"])
     except Exception as e:
         logger.warning(
             "Failed to update driver status for booking %s: %s",
@@ -211,17 +238,31 @@ def complete_rental(request, pk):
 @transaction.atomic
 def complete_booking_and_maintenance(request, pk):
     """Marks the booking as completed and the assigned CarInstance as under maintenance."""
-    booking = get_object_or_404(Booking.objects.select_related("car_instance"), pk=pk)
+    booking = get_object_or_404(Booking.objects.select_for_update(), pk=pk)
 
-    if not booking.car_instance:
+    if not booking.car_instance_id:
         return JsonResponse(
             {"error": f"No car instance assigned to Booking #{booking.pk}."}, status=400
         )
 
-    if booking.status not in [Booking.Status.PAID]:
+    if booking.status != Booking.Status.PAID:
         return JsonResponse(
-            {"error": "Invalid booking status. Must be PAID or IN_USE."}, status=400
+            {"error": "Invalid booking status. Must be PAID."}, status=400
         )
+
+    car_instance = CarInstance.objects.select_for_update().get(
+        pk=booking.car_instance_id
+    )
+    if car_instance.status != CarInstance.Status.IN_USE:
+        return JsonResponse(
+            {"error": "Assigned vehicle is not currently in use."}, status=400
+        )
+
+    driver = (
+        Driver.objects.select_for_update().get(pk=booking.driver_id)
+        if booking.driver_id
+        else None
+    )
 
     booking.status = Booking.Status.COMPLETED
     booking.save(update_fields=["status", "updated_at"])
@@ -233,12 +274,12 @@ def complete_booking_and_maintenance(request, pk):
             f"Woke up {len(woken_bookings)} advance booking(s) after completing booking #{booking.pk}"
         )
 
-    booking.car_instance.status = CarInstance.Status.MAINTENANCE
-    booking.car_instance.save(update_fields=["status"])
+    car_instance.status = CarInstance.Status.MAINTENANCE
+    car_instance.save(update_fields=["status", "updated_at"])
 
     add_message(
         request,
-        f"Booking #{booking.pk} completed. Car {booking.car_instance.plate_number} sent for maintenance.",
+        f"Booking #{booking.pk} completed. Car {car_instance.plate_number} sent for maintenance.",
         level="success",
     )
 
@@ -269,9 +310,9 @@ def complete_booking_and_maintenance(request, pk):
 
     # Free assigned driver
     try:
-        if booking.driver:
-            booking.driver.status = Driver.Status.AVAILABLE
-            booking.driver.save(update_fields=["status"])
+        if driver:
+            driver.status = Driver.Status.AVAILABLE
+            driver.save(update_fields=["status"])
     except Exception as e:
         logger.warning(
             "Failed to update driver status for booking %s: %s",

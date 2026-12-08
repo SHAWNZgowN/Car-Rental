@@ -26,6 +26,7 @@ def build_booking_receipt_context(booking):
         "booking": booking,
         "payment": booking.payment if hasattr(booking, "payment") else None,
         "total_extension_cost": total_extension_cost,
+        "receipt_grand_total": booking.total_with_penalties,
     }
 
     if booking.with_driver and booking.pickup_date and booking.return_date:

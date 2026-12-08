@@ -418,11 +418,17 @@ class BookingsStandardizationTests(TestCase):
     )
     def test_payment_success_redirect_flow(self, mock_confirm):
         """payment_success view properly confirms and renders success."""
+        payment = Payment.objects.create(
+            booking=self.booking_pending,
+            amount=self.booking_pending.grand_total,
+            payment_intent_id="pi_test_123",
+            status="awaiting_payment_method",
+        )
         mock_confirm.return_value = (
             True,
             "Payment successful!",
             {
-                "payment": Payment(status="succeeded", receipt_number="1234"),
+                "payment": payment,
                 "booking": self.booking_pending,
             },
         )

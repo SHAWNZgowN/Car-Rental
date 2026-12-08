@@ -1,5 +1,6 @@
 import logging
 
+from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
@@ -17,20 +18,32 @@ from apps.rentals.models import CarInstance, Driver
 logger = logging.getLogger(__name__)
 
 
+ALLOWED_DECLINE_STATUSES = {
+    Booking.Status.PENDING,
+    Booking.Status.PENDING_CONFIRMATION,
+    Booking.Status.APPROVED,
+}
+
+
+@transaction.atomic
 def approve_booking_workflow(booking):
+    booking = Booking.objects.select_for_update().select_related("car").get(pk=booking.pk)
     if booking.status != Booking.Status.PENDING:
         raise ValueError("Cannot approve: Booking is not in 'Pending' state.")
 
-    if booking.car_instance:
+    if booking.car_instance_id:
+        car_instance = CarInstance.objects.select_for_update().get(
+            pk=booking.car_instance_id
+        )
         booking.status = Booking.Status.APPROVED
         booking.save(update_fields=["status", "updated_at"])
-        message = f"Booking already has assigned instance {booking.car_instance.plate_number}."
+        message = f"Booking already has assigned instance {car_instance.plate_number}."
     else:
         success, message = assign_car_instance_to_booking(booking)
         if not success:
             raise ValueError(message)
         booking.status = Booking.Status.APPROVED
-        booking.save(update_fields=["status"])
+        booking.save(update_fields=["status", "updated_at"])
 
     base = reverse("booking_list")
     link = f"{base}?tab=recent"
@@ -56,22 +69,25 @@ def get_available_drivers_for_booking(booking):
     )
 
 
+@transaction.atomic
 def assign_driver_workflow(booking, driver_id):
+    booking = Booking.objects.select_for_update().get(pk=booking.pk)
     if booking.status not in [Booking.Status.APPROVED, Booking.Status.PAID]:
         raise ValueError(
             "Cannot change driver: Booking is not in 'Approved' or 'Paid' state."
         )
 
-    if (
-        booking.car_instance
-        and booking.car_instance.status == CarInstance.Status.IN_USE
-    ):
-        raise ValueError("Cannot change driver while vehicle is in use.")
+    if booking.car_instance_id:
+        car_instance = CarInstance.objects.select_for_update().get(
+            pk=booking.car_instance_id
+        )
+        if car_instance.status == CarInstance.Status.IN_USE:
+            raise ValueError("Cannot change driver while vehicle is in use.")
 
     if not driver_id:
         raise ValueError("Driver selection required.")
 
-    driver = Driver.objects.get(pk=driver_id)
+    driver = Driver.objects.select_for_update().get(pk=driver_id)
     if not driver.is_available_for_dates(
         booking.pickup_date,
         booking.return_date,
@@ -79,11 +95,15 @@ def assign_driver_workflow(booking, driver_id):
     ):
         raise ValueError("Driver not available.")
 
-    old_driver = booking.driver
+    old_driver = (
+        Driver.objects.select_for_update().get(pk=booking.driver_id)
+        if booking.driver_id and booking.driver_id != driver.pk
+        else None
+    )
     booking.driver = driver
     booking.save(update_fields=["driver", "updated_at"])
 
-    if old_driver and old_driver.pk != driver.pk:
+    if old_driver:
         try:
             old_driver.status = Driver.Status.AVAILABLE
             old_driver.save(update_fields=["status"])
@@ -104,18 +124,20 @@ def assign_driver_workflow(booking, driver_id):
             e,
         )
 
-    if old_driver and old_driver.pk != driver.pk:
+    if old_driver:
         return f"Driver changed from {old_driver.full_name} to {driver.full_name}."
     return f"Driver {driver.full_name} assigned to booking #{booking.pk}."
 
 
+@transaction.atomic
 def approve_booking_with_driver_workflow(booking, driver_id):
+    booking = Booking.objects.select_for_update().select_related("car").get(pk=booking.pk)
     if booking.status != Booking.Status.PENDING:
         raise ValueError("Cannot approve: Booking is not in 'Pending' state.")
     if not driver_id:
         raise ValueError("Driver selection required.")
 
-    driver = Driver.objects.get(pk=driver_id)
+    driver = Driver.objects.select_for_update().get(pk=driver_id)
     if not driver.is_available_for_dates(
         booking.pickup_date,
         booking.return_date,
@@ -123,12 +145,15 @@ def approve_booking_with_driver_workflow(booking, driver_id):
     ):
         raise ValueError("Driver not available.")
 
-    if not booking.car_instance:
+    if not booking.car_instance_id:
         success, message = assign_car_instance_to_booking(booking)
         if not success:
             raise ValueError(message)
     else:
-        message = f"Already has instance {booking.car_instance.plate_number}."
+        car_instance = CarInstance.objects.select_for_update().get(
+            pk=booking.car_instance_id
+        )
+        message = f"Already has instance {car_instance.plate_number}."
 
     booking.driver = driver
     booking.status = Booking.Status.APPROVED
@@ -160,18 +185,29 @@ def approve_booking_with_driver_workflow(booking, driver_id):
     return f"Booking #{booking.pk} approved with driver {driver.full_name}. {message}"
 
 
+@transaction.atomic
 def decline_booking_workflow(booking, decline_reasons_list, declined_by):
-    if booking.car_instance:
-        booking.car_instance.status = CarInstance.Status.AVAILABLE
-        booking.car_instance.save(update_fields=["status"])
+    booking = Booking.objects.select_for_update().get(pk=booking.pk)
+    if booking.status not in ALLOWED_DECLINE_STATUSES:
+        raise ValueError(
+            f"Cannot decline booking in '{booking.get_status_display()}' state."
+        )
 
-    if booking.blocks_car_instance:
+    if booking.car_instance_id:
+        car_instance = CarInstance.objects.select_for_update().get(
+            pk=booking.car_instance_id
+        )
+        car_instance.status = CarInstance.Status.AVAILABLE
+        car_instance.save(update_fields=["status"])
+
+    if booking.blocks_car_instance_id:
         booking.blocks_car_instance = None
 
-    if booking.driver:
+    if booking.driver_id:
         try:
-            booking.driver.status = Driver.Status.AVAILABLE
-            booking.driver.save(update_fields=["status"])
+            driver = Driver.objects.select_for_update().get(pk=booking.driver_id)
+            driver.status = Driver.Status.AVAILABLE
+            driver.save(update_fields=["status"])
         except Exception as e:
             logger.warning(
                 "Failed to update driver status for booking %s: %s",
@@ -184,7 +220,17 @@ def decline_booking_workflow(booking, decline_reasons_list, declined_by):
     booking.decline_reason = ", ".join(decline_reasons_list)
     booking.declined_by = declined_by
     booking.declined_at = timezone.now()
-    booking.save()
+    booking.save(
+        update_fields=[
+            "status",
+            "decline_reasons",
+            "decline_reason",
+            "declined_by",
+            "declined_at",
+            "blocks_car_instance",
+            "updated_at",
+        ]
+    )
 
     base = reverse("booking_list")
     link = f"{base}?tab=history"
@@ -202,11 +248,21 @@ def decline_booking_workflow(booking, decline_reasons_list, declined_by):
     )
 
 
+@transaction.atomic
 def confirm_counter_payment_workflow(booking):
+    booking = Booking.objects.select_for_update().select_related("car").get(pk=booking.pk)
     if booking.payment_method != Booking.PaymentMethod.COUNTER_PAYMENT:
         raise ValueError("This booking is not a counter payment.")
     if booking.status != Booking.Status.APPROVED:
         raise ValueError("Only approved bookings can be confirmed as paid.")
+
+    if not booking.car_instance_id:
+        success, message = assign_car_instance_to_booking(booking)
+        if not success:
+            raise RuntimeError(
+                f"Payment confirmation failed because vehicle assignment failed: {message}"
+            )
+        logger.info("Assigned car instance for booking %s: %s", booking.pk, message)
 
     payment = generate_receipt_for_booking(booking)
     logger.info(
@@ -214,14 +270,6 @@ def confirm_counter_payment_workflow(booking):
         payment.receipt_number,
         booking.pk,
     )
-
-    if not booking.car_instance:
-        success, message = assign_car_instance_to_booking(booking)
-        if not success:
-            raise RuntimeError(
-                f"Payment confirmed but vehicle assignment failed: {message}"
-            )
-        logger.info("Assigned car instance for booking %s: %s", booking.pk, message)
 
     booking.status = Booking.Status.PAID
     booking.save(update_fields=["status", "updated_at"])

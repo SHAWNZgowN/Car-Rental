@@ -7,6 +7,7 @@ import logging
 from typing import Any
 
 from django.contrib.auth.models import User
+from django.db import transaction
 
 from apps.bookings.models import Booking, BookingExtension, Payment
 from apps.bookings.services.paymongo_gateway import PayMongoGateway
@@ -26,6 +27,12 @@ class BookingPaymentService:
         """Create a payment intent for a Booking and record the Payment model."""
         if booking.payment_method != Booking.PaymentMethod.ONLINE_PAYMENT:
             raise ValueError("Booking is not configured for online payment.")
+        if booking.status != Booking.Status.APPROVED:
+            raise ValueError("Only approved bookings can initiate online payment.")
+        if Payment.objects.filter(
+            booking=booking, status=Payment.PaymentStatus.SUCCEEDED
+        ).exists():
+            raise ValueError("This booking has already been paid.")
 
         amount = int(booking.grand_total * 100)
         if amount <= 0:
@@ -43,15 +50,26 @@ class BookingPaymentService:
             },
         )
 
-        Payment.objects.update_or_create(
-            booking=booking,
-            defaults={
-                "amount": booking.grand_total,
-                "status": intent_result.get("status", "unknown"),
-                "payment_intent_id": intent_result["id"],
-                "raw_response": None,
-            },
-        )
+        with transaction.atomic():
+            locked_booking = Booking.objects.select_for_update().get(pk=booking.pk)
+            if locked_booking.status != Booking.Status.APPROVED:
+                raise ValueError("Only approved bookings can initiate online payment.")
+            if (
+                Payment.objects.select_for_update()
+                .filter(booking=locked_booking, status=Payment.PaymentStatus.SUCCEEDED)
+                .exists()
+            ):
+                raise ValueError("This booking has already been paid.")
+
+            Payment.objects.update_or_create(
+                booking=locked_booking,
+                defaults={
+                    "amount": locked_booking.grand_total,
+                    "status": intent_result.get("status", "unknown"),
+                    "payment_intent_id": intent_result["id"],
+                    "raw_response": None,
+                },
+            )
 
         return {
             "payment_intent_id": intent_result["id"],
@@ -136,82 +154,103 @@ class BookingPaymentService:
         from apps.admin_panel.models import Notification
         from apps.bookings.services.assignment import assign_car_instance_to_booking
 
+        if not Payment.objects.filter(payment_intent_id=payment_intent_id).exists():
+            return (
+                False,
+                "Payment record not found.",
+                {"status": "not_found"},
+            )
+
         intent_result = self.gateway.retrieve_payment_intent(payment_intent_id)
         status = intent_result.get("status")
 
-        payment, created = Payment.objects.update_or_create(
-            payment_intent_id=payment_intent_id,
-            defaults={"status": status},
-        )
-        if created:
-            logger.warning(
-                "Created new Payment record for PI %s during confirmation.",
-                payment_intent_id,
+        with transaction.atomic():
+            payment = (
+                Payment.objects.select_for_update()
+                .filter(payment_intent_id=payment_intent_id)
+                .first()
             )
-
-        booking = getattr(payment, "booking", None)
-
-        if status == "succeeded":
-            if not booking:
+            if payment is None:
                 return (
                     False,
-                    "Payment verification error. Please contact support.",
-                    {"payment": payment, "status": status},
+                    "Payment record not found.",
+                    {"status": "not_found"},
                 )
 
-            if not payment.receipt_number:
-                payment.receipt_number = uuid.uuid4()
-                payment.save(update_fields=["receipt_number", "status"])
+            booking = (
+                Booking.objects.select_for_update().get(pk=payment.booking_id)
+                if payment.booking_id
+                else None
+            )
 
-            if not booking.car_instance:
-                success, message = assign_car_instance_to_booking(booking)
-                if not success:
+            payment.status = status
+            payment.save(update_fields=["status", "updated_at"])
+
+            if status == "succeeded":
+                if not booking:
                     return (
                         False,
-                        f"Payment successful but instance assignment failed: {message}. Please contact support.",
-                        {
-                            "payment": payment,
-                            "booking": booking,
-                            "status": status,
-                            "assignment_failed": True,
-                        },
+                        "Payment verification error. Please contact support.",
+                        {"payment": payment, "status": status},
                     )
 
-            if booking.status != Booking.Status.PAID:
-                booking.status = Booking.Status.PAID
-                booking.save(update_fields=["status"])
+                if not payment.receipt_number:
+                    payment.receipt_number = uuid.uuid4()
+                    payment.save(update_fields=["receipt_number", "status"])
 
-                admins = User.objects.filter(is_staff=True)
-                for admin in admins:
-                    Notification.objects.create(
-                        user=admin,
-                        message=f"Payment for booking #{booking.id} was successful.",
-                        link=f"/admin_panel/adminBookings/?tab=pickups&highlight={booking.id}",
-                    )
+                if not booking.car_instance_id:
+                    success, message = assign_car_instance_to_booking(booking)
+                    if not success:
+                        return (
+                            False,
+                            f"Payment successful but instance assignment failed: {message}. Please contact support.",
+                            {
+                                "payment": payment,
+                                "booking": booking,
+                                "status": status,
+                                "assignment_failed": True,
+                            },
+                        )
 
-            return (
-                True,
-                "Payment successful! Your booking is confirmed.",
-                {"payment": payment, "booking": booking, "status": status},
-            )
+                if booking.status != Booking.Status.PAID:
+                    booking.status = Booking.Status.PAID
+                    booking.save(update_fields=["status"])
 
-        if status in ["processing", "awaiting_payment_method", "awaiting_next_action"]:
+                    admins = User.objects.filter(is_staff=True)
+                    for admin in admins:
+                        Notification.objects.create(
+                            user=admin,
+                            message=f"Payment for booking #{booking.id} was successful.",
+                            link=f"/admin_panel/adminBookings/?tab=pickups&highlight={booking.id}",
+                        )
+
+                return (
+                    True,
+                    "Payment successful! Your booking is confirmed.",
+                    {"payment": payment, "booking": booking, "status": status},
+                )
+
+            if status in [
+                "processing",
+                "awaiting_payment_method",
+                "awaiting_next_action",
+            ]:
+                return (
+                    False,
+                    f"Payment is still processing (status: {status}). Please wait or check back.",
+                    {
+                        "payment": payment,
+                        "booking": booking,
+                        "status": status,
+                        "is_pending": True,
+                    },
+                )
+
             return (
                 False,
-                f"Payment is still processing (status: {status}). Please wait or check back.",
-                {
-                    "payment": payment,
-                    "booking": booking,
-                    "status": status,
-                    "is_pending": True,
-                },
+                f"Payment was not successful (status: {status}).",
+                {"payment": payment, "booking": booking, "status": status},
             )
-
-        return (
-            False,
-            f"Payment was not successful (status: {status}).",
-            {"payment": payment, "booking": booking, "status": status},
-        )
 
     def confirm_extension_payment(
         self, payment_intent_id: str

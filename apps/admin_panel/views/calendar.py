@@ -60,11 +60,7 @@ def calendar_events(request):
         bookings = Booking.objects.for_pickup_calendar(start_date, end_date)
 
         for booking in bookings:
-            customer_name = (
-                f"{booking.user.first_name} {booking.user.last_name}".strip()
-            )
-            if not customer_name:
-                customer_name = booking.user.username
+            customer_name = booking.customer_display_name
 
             time_str = (
                 booking.pickup_time.strftime("%I:%M %p") if booking.pickup_time else ""
@@ -98,11 +94,7 @@ def calendar_events(request):
         bookings = Booking.objects.for_return_calendar(start_date, end_date, today)
 
         for booking in bookings:
-            customer_name = (
-                f"{booking.user.first_name} {booking.user.last_name}".strip()
-            )
-            if not customer_name:
-                customer_name = booking.user.username
+            customer_name = booking.customer_display_name
 
             is_overdue = booking.return_date < today
             event_date = today if is_overdue else booking.return_date
