@@ -17,7 +17,8 @@ def cancel_booking_logic(booking, reason="Auto-cancelled due to payment timeout"
 
     try:
         booking.status = booking.Status.CANCELED
-        booking.save(update_fields=["status", "updated_at"])
+        booking.blocks_car_instance = None  # clear any advance-booking shadow lock
+        booking.save(update_fields=["status", "blocks_car_instance", "updated_at"])
 
         if booking.car_instance:
             booking.car_instance.status = CarInstance.Status.AVAILABLE
@@ -72,7 +73,7 @@ def check_and_cancel_expired_bookings():
     for booking in expired_bookings:
         with transaction.atomic():
             try:
-                booking.refresh_from_db()
+                booking = Booking.objects.select_for_update().get(pk=booking.pk)
                 if booking.status == Booking.Status.APPROVED:
                     if cancel_booking_logic(
                         booking, reason="Payment not received within time limit"

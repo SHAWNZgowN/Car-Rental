@@ -54,16 +54,9 @@ class Driver(models.Model):
 
         from apps.bookings.models import Booking
 
-        overlapping_bookings = Booking.objects.filter(
-            driver=self,
-            status__in=[
-                Booking.Status.APPROVED,
-                Booking.Status.PAID,
-                Booking.Status.PENDING,
-            ],
-            pickup_date__lt=return_date,
-            return_date__gt=pickup_date,
-        )
+        overlapping_bookings = Booking.objects.blocking_overlap(
+            pickup_date, return_date
+        ).filter(driver=self)
 
         if exclude_booking_pk:
             overlapping_bookings = overlapping_bookings.exclude(pk=exclude_booking_pk)
@@ -79,15 +72,9 @@ class Driver(models.Model):
 
         available_drivers = cls.objects.filter(status=cls.Status.AVAILABLE)
 
-        conflicting_bookings = Booking.objects.filter(
-            driver__isnull=False,
-            status__in=[
-                Booking.Status.APPROVED,
-                Booking.Status.PAID,
-            ],
-            pickup_date__lt=return_date,
-            return_date__gt=pickup_date,
-        )
+        conflicting_bookings = Booking.objects.blocking_overlap(
+            pickup_date, return_date
+        ).filter(driver__isnull=False)
 
         if exclude_booking_pk:
             conflicting_bookings = conflicting_bookings.exclude(pk=exclude_booking_pk)
@@ -111,17 +98,9 @@ class Driver(models.Model):
         )
         available_count = available_drivers.count()
 
-        pending_with_driver = Booking.objects.filter(
-            with_driver=True,
-            driver__isnull=True,
-            status__in=[
-                Booking.Status.PENDING,
-                Booking.Status.APPROVED,
-                Booking.Status.PAID,
-            ],
-            pickup_date__lt=return_date,
-            return_date__gt=pickup_date,
-        )
+        pending_with_driver = Booking.objects.blocking_overlap(
+            pickup_date, return_date
+        ).filter(with_driver=True, driver__isnull=True)
 
         if exclude_booking_pk:
             pending_with_driver = pending_with_driver.exclude(pk=exclude_booking_pk)

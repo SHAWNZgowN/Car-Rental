@@ -11,6 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.bookings.services.advance_lifecycle import AdvanceBookingLifecycleService
+from config.utils.availability import turnaround_buffer_days
 
 logger = logging.getLogger(__name__)
 
@@ -40,11 +41,8 @@ class AdvanceBookingService:
                     if active_booking:
                         active_bookings.append(active_booking)
             elif active_booking:
-                turnaround_hours = getattr(
-                    settings, "ADVANCE_BOOKING_TURNAROUND_HOURS", 24
-                )
                 instance_earliest = active_booking.return_date + timedelta(
-                    hours=turnaround_hours
+                    days=turnaround_buffer_days()
                 )
                 if earliest_available is None or instance_earliest < earliest_available:
                     earliest_available = instance_earliest
@@ -57,21 +55,20 @@ class AdvanceBookingService:
         }
 
     @staticmethod
-    def _is_instance_blocked(instance, pickup_date, return_date) -> bool:
-        """Check if an instance is already blocked by another advance booking."""
+    def _is_instance_blocked(
+        instance, pickup_date, return_date, exclude_booking_pk=None
+    ) -> bool:
+        """Check if an instance is held by a shadow lock or assigned booking in the range."""
+        from django.db.models import Q
+
         from apps.bookings.models import Booking
 
-        return Booking.objects.filter(
-            blocks_car_instance=instance,
-            pickup_date__lt=return_date,
-            return_date__gt=pickup_date,
-            status__in=[
-                Booking.Status.PENDING_CONFIRMATION,
-                Booking.Status.PENDING,
-                Booking.Status.APPROVED,
-                Booking.Status.PAID,
-            ],
-        ).exists()
+        blocking = Booking.objects.blocking_overlap(pickup_date, return_date).filter(
+            Q(blocks_car_instance=instance) | Q(car_instance=instance)
+        )
+        if exclude_booking_pk:
+            blocking = blocking.exclude(pk=exclude_booking_pk)
+        return blocking.exists()
 
     @staticmethod
     @transaction.atomic

@@ -213,38 +213,16 @@ class Car(models.Model):
             status=CarInstance.Status.MAINTENANCE
         ).count()
 
-        # Step 2: Count instances blocked by overlapping standard bookings
-        overlapping_standard = Booking.objects.filter(
-            car=self,
-            status__in=[
-                Booking.Status.APPROVED,
-                Booking.Status.PAID,
-                Booking.Status.PENDING,
-            ],
-            pickup_date__lt=return_date,
-            return_date__gt=pickup_date,
+        # Step 2: Count bookings blocking an instance in the range. Single query
+        # so an advance booking matching both car and shadow lock counts once.
+        blocking = Booking.objects.blocking_overlap(pickup_date, return_date).filter(
+            models.Q(car=self) | models.Q(blocks_car_instance__car=self)
         )
-
-        # Step 3: Count instances "shadow-locked" by PENDING_CONFIRMATION advance bookings
-        overlapping_advance = Booking.objects.filter(
-            blocks_car_instance__car=self,
-            status=Booking.Status.PENDING_CONFIRMATION,
-            pickup_date__lt=return_date,
-            return_date__gt=pickup_date,
-        )
-
-        # Step 4: Exclude current booking (for edit scenarios)
         if exclude_booking_pk:
-            overlapping_standard = overlapping_standard.exclude(pk=exclude_booking_pk)
-            overlapping_advance = overlapping_advance.exclude(pk=exclude_booking_pk)
+            blocking = blocking.exclude(pk=exclude_booking_pk)
 
-        # Combine counts (distinct instances)
-        standard_count = overlapping_standard.count()
-        advance_count = overlapping_advance.count()
-        blocked_count = standard_count + advance_count
-
-        # Step 5: Return available count (never negative)
-        return max(0, total_instances - blocked_count)
+        # Step 3: Return available count (never negative)
+        return max(0, total_instances - blocking.distinct().count())
 
     def instance_count(self):
         """Returns the total number of instances for this car type."""

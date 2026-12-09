@@ -1,8 +1,9 @@
 from datetime import timedelta
 
-from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+
+from config.utils.availability import turnaround_buffer_days
 
 from .car import Car
 
@@ -86,37 +87,51 @@ class CarInstance(models.Model):
         """
         from apps.bookings.models import Booking
 
-        # If already available, immediately return True
-        if self.status == self.Status.AVAILABLE:
-            return (True, None)
+        buffer = timedelta(days=turnaround_buffer_days())
 
-        # If in maintenance WITHOUT a pending advance booking conflict, consider it blocked
+        # An overdue penalty rental has not come back yet
+        penalty = (
+            Booking.objects.filter(
+                car_instance=self, status=Booking.Status.PENALTY
+            )
+            .order_by("-return_date")
+            .first()
+        )
+        if penalty:
+            return (False, penalty)
+
         if self.status == self.Status.MAINTENANCE:
             return (False, None)
 
+        if self.status == self.Status.AVAILABLE:
+            # Free now, but an assigned future booking may still occupy the target date
+            conflicting = Booking.objects.filter(
+                car_instance=self,
+                status__in=[
+                    Booking.Status.PENDING,
+                    Booking.Status.APPROVED,
+                    Booking.Status.PAID,
+                ],
+                pickup_date__lte=target_date,
+                return_date__gt=target_date - buffer,
+            ).first()
+            if conflicting:
+                return (False, conflicting)
+            return (True, None)
+
         # For IN_USE or BOOKED, find the active rental
-        active_booking = Booking.objects.filter(
-            car_instance=self,
-            status__in=[Booking.Status.PAID, Booking.Status.APPROVED],
-        ).first()
+        active_booking = (
+            Booking.objects.filter(
+                car_instance=self,
+                status__in=[Booking.Status.PAID, Booking.Status.APPROVED],
+            )
+            .order_by("-return_date")
+            .first()
+        )
 
         if not active_booking:
             # Instance is locked but no active booking found (edge case)
             return (False, None)
 
-        # Get turnaround buffer from settings (default 24 hours)
-        turnaround_hours = getattr(settings, "ADVANCE_BOOKING_TURNAROUND_HOURS", 24)
-        buffer_delta = timedelta(hours=turnaround_hours)
-
-        # Calculate earliest available date
-        earliest_available = active_booking.return_date + buffer_delta
-
-        # Check if target date is after the buffer period
-        if (
-            target_date >= earliest_available.date()
-            if hasattr(earliest_available, "date")
-            else target_date >= earliest_available
-        ):
-            return (True, active_booking)
-
-        return (False, active_booking)
+        earliest_available = active_booking.return_date + buffer
+        return (target_date >= earliest_available, active_booking)

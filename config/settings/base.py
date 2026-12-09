@@ -148,12 +148,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 _allowed_hosts_str = os.environ.get("ALLOWED_HOSTS", "")
-CSRF_TRUSTED_ORIGINS = [
-    "https://*.ngrok-free.app",
-    "https://*.ngrok.io",
-    "https://*.ngrok-free.dev",
-    "https://*.onrender.com",
-]
+CSRF_TRUSTED_ORIGINS = []
 for host in _allowed_hosts_str.split(","):
     host = host.strip()
     if host and host != "*":

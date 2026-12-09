@@ -6,6 +6,8 @@ from datetime import timedelta
 
 from django.conf import settings
 
+from config.utils.availability import turnaround_buffer_days
+
 
 class BookingExtensionMixin:
     """
@@ -38,7 +40,12 @@ class BookingExtensionMixin:
         future_bookings = booking_model.objects.filter(
             user=self.user,
             pickup_date__gt=self.return_date,
-            status__in=[self.Status.PENDING, self.Status.APPROVED, self.Status.PAID],
+            status__in=[
+                self.Status.PENDING_CONFIRMATION,
+                self.Status.PENDING,
+                self.Status.APPROVED,
+                self.Status.PAID,
+            ],
         ).exists()
 
         if future_bookings:
@@ -110,7 +117,12 @@ class BookingExtensionMixin:
         future_user_bookings = booking_model.objects.filter(
             user=self.user,
             pickup_date__gt=self.return_date,
-            status__in=[self.Status.PENDING, self.Status.APPROVED, self.Status.PAID],
+            status__in=[
+                self.Status.PENDING_CONFIRMATION,
+                self.Status.PENDING,
+                self.Status.APPROVED,
+                self.Status.PAID,
+            ],
         ).exists()
 
         if future_user_bookings:
@@ -120,8 +132,7 @@ class BookingExtensionMixin:
             return default_response
 
         # Get buffer settings
-        turnaround_hours = getattr(settings, "ADVANCE_BOOKING_TURNAROUND_HOURS", 24)
-        buffer_days = turnaround_hours // 24
+        buffer_days = turnaround_buffer_days()
 
         # Find blocking bookings (advance bookings shadow locking this instance)
         blocking_bookings = (

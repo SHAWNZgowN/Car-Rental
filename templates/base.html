@@ -13,11 +13,15 @@
 
     <!-- FontAwesome Icons -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-          rel="stylesheet" />
+          rel="stylesheet"
+          integrity="sha384-3B6NwesSXE7YJlcLI9RpRqGf2p/EgVH8BgoKTaUrmKNDkHPStTQ3EyoYjCGXaOTS"
+          crossorigin="anonymous" />
 
     <!-- Flatpickr CSS (Date Picker) -->
     <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+          href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css"
+          integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt"
+          crossorigin="anonymous">
 
     <!-- Alpine.js Cloak - Prevents flash of unstyled content -->
     <style>[x-cloak] { display: none !important; }</style>
@@ -84,13 +88,14 @@
     {% tailwind_css %}
 
     <!-- Flowbite -->
-    <script src="https://unpkg.com/flowbite@latest/dist/flowbite.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"
+            integrity="sha384-1kLJYX46ZnwQlslYwA2oUgv/EzbmdyB4kkcJ7y1lTUYKb8kIKDM0o8JAUE0iBnii"
+            crossorigin="anonymous"></script>
 
     <!-- ApexCharts -->
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-
-    <!-- Flowbite Charts -->
-    <script src="https://cdn.jsdelivr.net/npm/flowbite-charts/dist/flowbite-charts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"
+            integrity="sha384-KNaFJ+EK516RuHsoycvreec5pD7BkTKJEkjMrVSQWu9KGTl7En4dhIDv7t1DFJ+g"
+            crossorigin="anonymous"></script>
 
     <!-- HTMX  -->
     <script src="{% static 'rentals/js/htmx.min.js' %}"></script>
@@ -102,7 +107,9 @@
     <script src="{% static 'rentals/js/print_receipt.js' %}"></script>
 
     <!-- Flatpickr JS (Date Picker) -->
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"
+            integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6"
+            crossorigin="anonymous"></script>
   </head>
 
   <body class="min-h-screen font-sans bg-gray-50/50">

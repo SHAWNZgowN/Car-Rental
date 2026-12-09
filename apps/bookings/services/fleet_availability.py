@@ -6,6 +6,7 @@ from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.bookings.models import Booking
@@ -33,14 +34,15 @@ def build_occupied_dates_payload(request, car) -> dict[str, Any]:
         }
 
     active_bookings = Booking.objects.filter(
+        Q(return_date__gte=today) | Q(status=Booking.Status.PENALTY),
         car=car,
         status__in=[
             Booking.Status.PENDING,
             Booking.Status.APPROVED,
             Booking.Status.PAID,
             Booking.Status.PENDING_CONFIRMATION,
+            Booking.Status.PENALTY,
         ],
-        return_date__gte=today,
     ).order_by("pickup_date")
 
     daily_usage: dict[str, int] = {}
@@ -51,10 +53,12 @@ def build_occupied_dates_payload(request, car) -> dict[str, Any]:
         is_own_booking = (
             request.user.is_authenticated and booking.user_id == request.user.id
         )
+        # An overdue penalty rental is still out: block from today onward
+        effective_return = max(booking.return_date, today)
         end_date_with_buffer = (
-            booking.return_date
+            effective_return
             if is_own_booking
-            else booking.return_date + timedelta(days=buffer_days)
+            else effective_return + timedelta(days=buffer_days)
         )
 
         blocked_ranges.append(
@@ -86,6 +90,7 @@ def build_occupied_dates_payload(request, car) -> dict[str, Any]:
                 Booking.Status.APPROVED,
                 Booking.Status.PAID,
                 Booking.Status.PENDING_CONFIRMATION,
+                Booking.Status.PENALTY,
             ],
             pickup_date__gte=today,
         )

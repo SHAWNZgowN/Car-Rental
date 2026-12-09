@@ -98,8 +98,10 @@ def build_submission(
         user=request.user,
         status__in=[
             Booking.Status.PENDING,
+            Booking.Status.PENDING_CONFIRMATION,
             Booking.Status.APPROVED,
             Booking.Status.PAID,
+            Booking.Status.PENALTY,
         ],
         pickup_date__lt=return_date,
         return_date__gt=pickup_date,

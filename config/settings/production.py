@@ -4,19 +4,55 @@ Production settings for deployment.
 
 import os
 
+import cloudinary
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 from .base import *
 
 DEBUG = False
 
-# Production database from environment DATABASE_URL
+
+def _required_env(name):
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise ImproperlyConfigured(f"{name} environment variable is required in production.")
+    return value
+
+
+# Fail fast on missing secrets/storage/hosts instead of failing at runtime
+SECRET_KEY = _required_env("SECRET_KEY")
+
 DATABASES = {
-    "default": dj_database_url.config(
+    "default": dj_database_url.parse(
+        _required_env("DATABASE_URL"),
         conn_max_age=600,
         conn_health_checks=True,
     )
 }
+
+CLOUDINARY_STORAGE = {
+    "CLOUD_NAME": _required_env("CLOUDINARY_CLOUD_NAME"),
+    "API_KEY": _required_env("CLOUDINARY_API_KEY"),
+    "API_SECRET": _required_env("CLOUDINARY_API_SECRET"),
+}
+cloudinary.config(
+    cloud_name=CLOUDINARY_STORAGE["CLOUD_NAME"],
+    api_key=CLOUDINARY_STORAGE["API_KEY"],
+    api_secret=CLOUDINARY_STORAGE["API_SECRET"],
+    secure=True,
+)
+
+ALLOWED_HOSTS = [h.strip() for h in _required_env("ALLOWED_HOSTS").split(",") if h.strip()]
+if not ALLOWED_HOSTS or any("*" in h for h in ALLOWED_HOSTS):
+    raise ImproperlyConfigured("ALLOWED_HOSTS must list explicit hosts (no wildcards) in production.")
+
+# Only explicit production domains are trusted for CSRF (no ngrok/onrender wildcards)
+CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS] + [
+    o.strip()
+    for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if o.strip() and "*" not in o
+]
 
 STORAGES = {
     **STORAGES,

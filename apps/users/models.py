@@ -164,6 +164,7 @@ class Profile(models.Model):
             user=self.user,
             status__in=[
                 Booking.Status.PENDING,
+                Booking.Status.PENDING_CONFIRMATION,
                 Booking.Status.APPROVED,
                 Booking.Status.PENALTY,
             ],
@@ -182,6 +183,9 @@ class Profile(models.Model):
             user=self.user, status=Booking.Status.PAID
         )
         for pb in paid_bookings:
+            if not pb.car_instance:
+                # Paid but no vehicle assigned yet - still an open booking
+                return False
             if pb.car_instance:
                 instance_status = getattr(pb.car_instance, "status", None)
 

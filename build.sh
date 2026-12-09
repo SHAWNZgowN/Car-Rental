@@ -3,6 +3,9 @@
 
 set -o errexit  # Exit on error
 
+# Run management commands under production settings unless overridden
+export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings.production}"
+
 # Install dependencies
 pip install -r requirements.txt
 

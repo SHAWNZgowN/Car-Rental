@@ -8,6 +8,13 @@ from .base import *
 
 DEBUG = True
 
+# ngrok tunnels are a development-only convenience
+CSRF_TRUSTED_ORIGINS = list(CSRF_TRUSTED_ORIGINS) + [
+    "https://*.ngrok-free.app",
+    "https://*.ngrok.io",
+    "https://*.ngrok-free.dev",
+]
+
 # django_browser_reload is a local development tool only
 if "django_browser_reload" not in INSTALLED_APPS:
     INSTALLED_APPS = list(INSTALLED_APPS) + ["django_browser_reload"]

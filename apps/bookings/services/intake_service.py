@@ -169,11 +169,29 @@ class BookingIntakeService:
                 "Could not lock the target instance for advance booking. Please try again."
             )
 
+        # Re-verify under the row lock: eligibility was computed before locking
+        is_available, active_booking = target_instance.will_be_available_by(
+            submission.pickup_date
+        )
+        if not is_available:
+            raise BookingIntakeError(
+                "Selected vehicle is no longer available for advance booking. Please try different dates."
+            )
+        if AdvanceBookingService._is_instance_blocked(
+            target_instance,
+            submission.pickup_date,
+            submission.return_date,
+            exclude_booking_pk=booking.pk,
+        ):
+            raise BookingIntakeError(
+                "Another booking has already reserved this vehicle slot. Please try different dates."
+            )
+
         grace_hours = getattr(settings, "ADVANCE_BOOKING_GRACE_HOURS", 48)
         booking.blocks_car_instance = target_instance
         booking.grace_period_expires = timezone.now() + timedelta(hours=grace_hours)
-        if eligibility["active_bookings"]:
-            booking.conflicting_with_active_booking = eligibility["active_bookings"][0]
+        if active_booking:
+            booking.conflicting_with_active_booking = active_booking
         booking.save(
             update_fields=[
                 "blocks_car_instance",
@@ -184,9 +202,7 @@ class BookingIntakeService:
         )
         AdvanceBookingRequest.objects.create(
             booking=booking,
-            active_renter_booking=eligibility["active_bookings"][0]
-            if eligibility["active_bookings"]
-            else None,
+            active_renter_booking=active_booking,
             status=AdvanceBookingRequest.Status.PENDING,
         )
 
@@ -199,6 +215,7 @@ class BookingIntakeService:
             for_update=True,
             pickup_date=submission.pickup_date,
             return_date=submission.return_date,
+            exclude_booking_pk=booking.pk,
         )
         if not instance:
             raise BookingIntakeError(

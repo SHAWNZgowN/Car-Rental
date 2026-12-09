@@ -7,6 +7,8 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import models
 
+from config.utils.availability import turnaround_buffer_days
+
 
 class BookingQuerySet(models.QuerySet):
     """
@@ -50,8 +52,30 @@ class BookingQuerySet(models.QuerySet):
             return_date__gt=pickup_date,
         )
 
+    def blocking_overlap(self, pickup_date, return_date):
+        """
+        Bookings that block a car/driver/instance for the range: live bookings
+        overlapping it (including the turnaround buffer) plus any overdue
+        penalty rental, which is still out regardless of dates.
+        """
+        S = self.model.Status
+        buffer = timedelta(days=turnaround_buffer_days())
+        return self.filter(
+            models.Q(
+                status__in=[S.PENDING_CONFIRMATION, S.PENDING, S.APPROVED, S.PAID],
+                pickup_date__lt=return_date + buffer,
+                return_date__gt=pickup_date - buffer,
+            )
+            | models.Q(status=S.PENALTY)
+        )
+
     def find_available_instance(
-        self, car, for_update=False, pickup_date=None, return_date=None
+        self,
+        car,
+        for_update=False,
+        pickup_date=None,
+        return_date=None,
+        exclude_booking_pk=None,
     ):
         """
         Find an available instance for a given car type.
@@ -68,19 +92,20 @@ class BookingQuerySet(models.QuerySet):
         ).order_by("mileage")
 
         if pickup_date and return_date:
-            buffer_days = getattr(
-                settings, "ADVANCE_BOOKING_MAINTENANCE_BUFFER_DAYS", 2
+            # Instances held by a shadow lock or an overlapping assigned booking
+            busy = self.blocking_overlap(pickup_date, return_date)
+            if exclude_booking_pk:
+                busy = busy.exclude(pk=exclude_booking_pk)
+            busy = busy.filter(
+                models.Q(blocks_car_instance__car=car) | models.Q(car_instance__car=car)
             )
-            effective_return_date = return_date + timedelta(days=buffer_days)
-
-            shadow_locked_ids = self.filter(
-                blocks_car_instance__car=car,
-                status=self.model.Status.PENDING_CONFIRMATION,
-                pickup_date__lt=effective_return_date,
-                return_date__gt=pickup_date,
-            ).values_list("blocks_car_instance_id", flat=True)
-
-            qs = qs.exclude(pk__in=shadow_locked_ids)
+            qs = qs.exclude(
+                pk__in=busy.exclude(blocks_car_instance=None).values(
+                    "blocks_car_instance_id"
+                )
+            ).exclude(
+                pk__in=busy.exclude(car_instance=None).values("car_instance_id")
+            )
 
         if for_update:
             qs = qs.select_for_update(skip_locked=True)
@@ -91,17 +116,9 @@ class BookingQuerySet(models.QuerySet):
         self, car, pickup_date, return_date, exclude_booking_pk=None
     ):
         """Return the number of available driver slots for the given dates."""
-        overlapping_driver_bookings = self.filter(
-            car=car,
-            with_driver=True,
-            status__in=[
-                self.model.Status.PENDING,
-                self.model.Status.APPROVED,
-                self.model.Status.PAID,
-            ],
-            pickup_date__lt=return_date,
-            return_date__gt=pickup_date,
-        )
+        overlapping_driver_bookings = self.blocking_overlap(
+            pickup_date, return_date
+        ).filter(car=car, with_driver=True)
 
         if exclude_booking_pk:
             overlapping_driver_bookings = overlapping_driver_bookings.exclude(

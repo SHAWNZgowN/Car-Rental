@@ -7,6 +7,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 
 from apps.rentals.models import Car
+from config.utils.availability import turnaround_buffer_days
 
 from ..models import Booking
 from ..services.booking_intake import build_occupied_dates_payload
@@ -64,8 +65,7 @@ def get_extension_limit(request, booking_id):
                 }
             )
 
-        turnaround_hours = getattr(settings, "ADVANCE_BOOKING_TURNAROUND_HOURS", 24)
-        buffer_days = turnaround_hours // 24
+        buffer_days = turnaround_buffer_days()
 
         blocking_bookings = (
             Booking.objects.filter(
