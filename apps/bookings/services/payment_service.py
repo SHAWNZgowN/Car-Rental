@@ -145,136 +145,140 @@ class BookingPaymentService:
         self.gateway.verify_webhook_signature(payload, signature_header, webhook_secret)
         return json.loads(payload.decode("utf-8"))
 
-    def confirm_booking_payment(
-        self, payment_intent_id: str
+    @staticmethod
+    def _check_amount_currency(
+        expected_total, amount: int | None, currency: str | None, verify_amount: bool, pi_id: str
+    ) -> str | None:
+        expected = int((expected_total * 100).to_integral_value())
+        if (verify_amount or amount is not None) and (amount is None or int(amount) != expected):
+            logger.warning("Payment amount mismatch for PI %s: got %s, expected %s", pi_id, amount, expected)
+            return "Payment amount mismatch."
+        if (verify_amount or currency is not None) and (currency or "").upper() != "PHP":
+            logger.warning("Payment currency mismatch for PI %s: got %s", pi_id, currency)
+            return "Payment currency mismatch."
+        return None
+
+    def fulfill_booking_payment(
+        self,
+        payment_intent_id: str,
+        *,
+        status: str,
+        amount: int | None = None,
+        currency: str | None = None,
+        verify_amount: bool = False,
     ) -> tuple[bool, str, dict[str, Any]]:
-        """Verify and finalize a booking payment from payment intent status."""
+        """Atomically verify and fulfill a booking payment (shared by redirect and webhook)."""
         import uuid
 
         from apps.admin_panel.models import Notification
         from apps.bookings.services.assignment import assign_car_instance_to_booking
 
-        if not Payment.objects.filter(payment_intent_id=payment_intent_id).exists():
-            return (
-                False,
-                "Payment record not found.",
-                {"status": "not_found"},
-            )
-
-        intent_result = self.gateway.retrieve_payment_intent(payment_intent_id)
-        status = intent_result.get("status")
-
         with transaction.atomic():
-            payment = (
-                Payment.objects.select_for_update()
-                .filter(payment_intent_id=payment_intent_id)
-                .first()
-            )
+            payment = Payment.objects.select_for_update().filter(payment_intent_id=payment_intent_id).first()
             if payment is None:
-                return (
-                    False,
-                    "Payment record not found.",
-                    {"status": "not_found"},
-                )
+                return False, "Payment record not found.", {"status": "not_found"}
 
-            booking = (
-                Booking.objects.select_for_update().get(pk=payment.booking_id)
-                if payment.booking_id
-                else None
-            )
+            booking = Booking.objects.select_for_update().get(pk=payment.booking_id) if payment.booking_id else None
 
-            payment.status = status
-            payment.save(update_fields=["status", "updated_at"])
+            if payment.status == Payment.PaymentStatus.SUCCEEDED or (booking and booking.status == Booking.Status.PAID):
+                return True, "Payment successful! Your booking is confirmed.", {"payment": payment, "booking": booking, "status": payment.status}
 
             if status == "succeeded":
                 if not booking:
-                    return (
-                        False,
-                        "Payment verification error. Please contact support.",
-                        {"payment": payment, "status": status},
-                    )
+                    return False, "Payment verification error. Please contact support.", {"payment": payment, "status": status}
+                if booking.status != Booking.Status.APPROVED:
+                    logger.warning("Rejecting payment fulfillment for booking #%s in non-payable status %s", booking.id, booking.status)
+                    return False, "Booking is not in a payable state.", {"payment": payment, "booking": booking, "status": status}
 
+                mismatch = self._check_amount_currency(booking.grand_total, amount, currency, verify_amount, payment_intent_id)
+                if mismatch:
+                    return False, mismatch, {"payment": payment, "booking": booking, "status": status}
+
+                payment.status = Payment.PaymentStatus.SUCCEEDED
                 if not payment.receipt_number:
                     payment.receipt_number = uuid.uuid4()
-                    payment.save(update_fields=["receipt_number", "status"])
+                payment.save(update_fields=["receipt_number", "status", "updated_at"])
 
                 if not booking.car_instance_id:
                     success, message = assign_car_instance_to_booking(booking)
                     if not success:
-                        return (
-                            False,
-                            f"Payment successful but instance assignment failed: {message}. Please contact support.",
-                            {
-                                "payment": payment,
-                                "booking": booking,
-                                "status": status,
-                                "assignment_failed": True,
-                            },
-                        )
+                        return False, f"Payment successful but instance assignment failed: {message}. Please contact support.", {
+                            "payment": payment, "booking": booking, "status": status, "assignment_failed": True,
+                        }
 
-                if booking.status != Booking.Status.PAID:
-                    booking.status = Booking.Status.PAID
-                    booking.save(update_fields=["status"])
+                booking.status = Booking.Status.PAID
+                booking.save(update_fields=["status", "updated_at"])
 
-                    admins = User.objects.filter(is_staff=True)
-                    for admin in admins:
-                        Notification.objects.create(
-                            user=admin,
-                            message=f"Payment for booking #{booking.id} was successful.",
-                            link=f"/admin_panel/adminBookings/?tab=pickups&highlight={booking.id}",
-                        )
+                for admin in User.objects.filter(is_staff=True):
+                    Notification.objects.create(
+                        user=admin,
+                        notification_type="booking_paid",
+                        message=f"Payment for booking #{booking.id} was successful.",
+                        link=f"/admin_panel/adminBookings/?tab=pickups&highlight={booking.id}",
+                    )
+                return True, "Payment successful! Your booking is confirmed.", {"payment": payment, "booking": booking, "status": status}
 
-                return (
-                    True,
-                    "Payment successful! Your booking is confirmed.",
-                    {"payment": payment, "booking": booking, "status": status},
-                )
+            payment.status = status
+            payment.save(update_fields=["status", "updated_at"])
 
-            if status in [
-                "processing",
-                "awaiting_payment_method",
-                "awaiting_next_action",
-            ]:
-                return (
-                    False,
-                    f"Payment is still processing (status: {status}). Please wait or check back.",
-                    {
-                        "payment": payment,
-                        "booking": booking,
-                        "status": status,
-                        "is_pending": True,
-                    },
-                )
+            if status in ["processing", "awaiting_payment_method", "awaiting_next_action"]:
+                return False, f"Payment is still processing (status: {status}). Please wait or check back.", {
+                    "payment": payment, "booking": booking, "status": status, "is_pending": True,
+                }
+            return False, f"Payment was not successful (status: {status}).", {"payment": payment, "booking": booking, "status": status}
 
-            return (
-                False,
-                f"Payment was not successful (status: {status}).",
-                {"payment": payment, "booking": booking, "status": status},
-            )
+    def confirm_booking_payment(self, payment_intent_id: str) -> tuple[bool, str, dict[str, Any]]:
+        """Verify and finalize a booking payment from payment intent status."""
+        if not Payment.objects.filter(payment_intent_id=payment_intent_id).exists():
+            return False, "Payment record not found.", {"status": "not_found"}
 
-    def confirm_extension_payment(
-        self, payment_intent_id: str
+        intent_result = self.gateway.retrieve_payment_intent(payment_intent_id)
+        return self.fulfill_booking_payment(
+            payment_intent_id,
+            status=intent_result.get("status", "unknown"),
+            amount=intent_result.get("amount"),
+            currency=intent_result.get("currency"),
+        )
+
+    def fulfill_extension_payment(
+        self,
+        payment_intent_id: str,
+        *,
+        amount: int | None = None,
+        currency: str | None = None,
+        verify_amount: bool = False,
     ) -> tuple[bool, str, BookingExtension | None]:
-        """Verify and finalize a booking extension payment."""
+        """Verify amount/currency/status and finalize a booking extension payment."""
         from apps.bookings.services.extensions import finalize_extension
 
-        extension = BookingExtension.objects.select_related("booking").get(
-            payment_intent_id=payment_intent_id
-        )
+        extension = BookingExtension.objects.select_related("booking").filter(payment_intent_id=payment_intent_id).first()
+        if not extension:
+            return False, "Extension record not found.", None
+        if extension.status == BookingExtension.Status.PAID:
+            return True, "Extension payment already confirmed!", extension
+        if extension.status != BookingExtension.Status.RESERVED:
+            logger.warning("Rejecting extension fulfillment for #%s in non-payable status %s", extension.id, extension.status)
+            return False, "Extension is not in a payable state.", extension
+
+        mismatch = self._check_amount_currency(extension.total, amount, currency, verify_amount, payment_intent_id)
+        if mismatch:
+            return False, mismatch, extension
+
+        finalized = finalize_extension(extension.id, payment_intent_id)
+        return True, f"Booking extended successfully! New return date: {finalized.new_return_date.strftime('%B %d, %Y')}", finalized
+
+    def confirm_extension_payment(self, payment_intent_id: str) -> tuple[bool, str, BookingExtension | None]:
+        """Verify and finalize a booking extension payment."""
+        extension = BookingExtension.objects.select_related("booking").get(payment_intent_id=payment_intent_id)
         if extension.status == BookingExtension.Status.PAID:
             return True, "Extension payment already confirmed!", extension
 
         intent_result = self.gateway.retrieve_payment_intent(payment_intent_id)
         status = intent_result.get("status")
         if status == "succeeded":
-            finalized = finalize_extension(extension.id, payment_intent_id)
-            return (
-                True,
-                f"Booking extended successfully! New return date: {finalized.new_return_date.strftime('%B %d, %Y')}",
-                finalized,
+            return self.fulfill_extension_payment(
+                payment_intent_id,
+                amount=intent_result.get("amount"),
+                currency=intent_result.get("currency"),
             )
-        return (
-            False,
-            f"Payment status is '{status}'. Please wait for confirmation.",
-            extension,
-        )
+        return False, f"Payment status is '{status}'. Please wait for confirmation.", extension

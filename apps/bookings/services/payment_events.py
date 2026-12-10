@@ -1,87 +1,82 @@
 """PayMongo webhook event handlers."""
 
 import logging
-import uuid
 
-from django.contrib.auth.models import User
 from django.db import transaction
-from django.urls import reverse
 
-from apps.admin_panel.models import Notification
 from apps.bookings.models import Booking, BookingExtension, Payment
-from apps.bookings.services.extensions import finalize_extension
+from apps.bookings.services.paymongo_service import booking_payment_service
 
 logger = logging.getLogger(__name__)
 
 
 def handle_payment_paid(payment_intent_id: str, payment_attributes: dict):
-    """Handle a successful payment webhook event."""
+    """Handle a successful payment webhook event via unified fulfillment."""
     logger.info("Processing payment.paid for PI: %s", payment_intent_id)
+    amount = payment_attributes.get("amount")
+    currency = payment_attributes.get("currency")
 
-    try:
-        payment = Payment.objects.select_related("booking").get(
-            payment_intent_id=payment_intent_id
+    if Payment.objects.filter(payment_intent_id=payment_intent_id).exists():
+        booking_payment_service.fulfill_booking_payment(
+            payment_intent_id,
+            status="succeeded",
+            amount=amount,
+            currency=currency,
+            verify_amount=True,
         )
-
-        if payment.status == Payment.PaymentStatus.SUCCEEDED:
-            logger.info("Payment %s already succeeded, skipping", payment.id)
-            return
-
-        with transaction.atomic():
-            payment.status = Payment.PaymentStatus.SUCCEEDED
-            payment.receipt_number = uuid.uuid4()
-            payment.save(update_fields=["status", "receipt_number", "updated_at"])
-
-            booking = payment.booking
-            if booking.status != Booking.Status.PAID:
-                booking.status = Booking.Status.PAID
-                booking.save(update_fields=["status", "updated_at"])
-
-                admin_users = User.objects.filter(is_staff=True)
-                for admin in admin_users:
-                    Notification.objects.create(
-                        user=admin,
-                        notification_type="booking_paid",
-                        message=f"Payment confirmed for Booking #{booking.id} (via webhook)",
-                        link=reverse("adminBookings"),
-                    )
-
-                logger.info("Booking %s updated to PAID via webhook", booking.id)
-
         return
-    except Payment.DoesNotExist:
-        pass
 
-    try:
-        extension = BookingExtension.objects.get(payment_intent_id=payment_intent_id)
-        if extension.status == BookingExtension.Status.PAID:
-            logger.info("Extension %s already paid, skipping", extension.id)
-            return
+    if BookingExtension.objects.filter(payment_intent_id=payment_intent_id).exists():
+        booking_payment_service.fulfill_extension_payment(
+            payment_intent_id,
+            amount=amount,
+            currency=currency,
+            verify_amount=True,
+        )
+        return
 
-        finalize_extension(extension.id, payment_intent_id)
-        logger.info("Extension %s finalized via webhook", extension.id)
-    except BookingExtension.DoesNotExist:
-        logger.warning("No Payment or Extension found for PI: %s", payment_intent_id)
+    logger.warning("No Payment or Extension found for PI: %s", payment_intent_id)
 
 
 def handle_payment_failed(payment_intent_id: str, payment_attributes: dict):
-    """Handle a failed payment webhook event."""
+    """Handle a failed payment webhook event without downgrading terminal paid states."""
     logger.info("Processing payment.failed for PI: %s", payment_intent_id)
 
-    try:
-        payment = Payment.objects.get(payment_intent_id=payment_intent_id)
-        if payment.status != Payment.PaymentStatus.FAILED:
-            payment.status = Payment.PaymentStatus.FAILED
-            payment.save(update_fields=["status", "updated_at"])
-            logger.info("Payment %s marked as FAILED via webhook", payment.id)
-    except Payment.DoesNotExist:
-        logger.warning("No Payment found for failed PI: %s", payment_intent_id)
+    with transaction.atomic():
+        payment = (
+            Payment.objects.select_for_update()
+            .select_related("booking")
+            .filter(payment_intent_id=payment_intent_id)
+            .first()
+        )
+        if payment:
+            if (
+                payment.status == Payment.PaymentStatus.SUCCEEDED
+                or (payment.booking_id and payment.booking.status == Booking.Status.PAID)
+            ):
+                logger.info(
+                    "Ignoring payment.failed for already succeeded Payment %s",
+                    payment.id,
+                )
+            elif payment.status != Payment.PaymentStatus.FAILED:
+                payment.status = Payment.PaymentStatus.FAILED
+                payment.save(update_fields=["status", "updated_at"])
+                logger.info("Payment %s marked as FAILED via webhook", payment.id)
+        else:
+            logger.warning("No Payment found for failed PI: %s", payment_intent_id)
 
-    try:
-        extension = BookingExtension.objects.get(payment_intent_id=payment_intent_id)
-        if extension.status != BookingExtension.Status.FAILED:
-            extension.status = BookingExtension.Status.FAILED
-            extension.save(update_fields=["status", "updated_at"])
-            logger.info("Extension %s marked as FAILED via webhook", extension.id)
-    except BookingExtension.DoesNotExist:
-        pass
+        extension = (
+            BookingExtension.objects.select_for_update()
+            .filter(payment_intent_id=payment_intent_id)
+            .first()
+        )
+        if extension:
+            if extension.status == BookingExtension.Status.PAID:
+                logger.info(
+                    "Ignoring payment.failed for already paid Extension %s",
+                    extension.id,
+                )
+            elif extension.status != BookingExtension.Status.FAILED:
+                extension.status = BookingExtension.Status.FAILED
+                extension.save(update_fields=["status", "updated_at"])
+                logger.info("Extension %s marked as FAILED via webhook", extension.id)

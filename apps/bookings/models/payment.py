@@ -32,3 +32,15 @@ class Payment(models.Model):
 
     def __str__(self):
         return f"Payment for Booking #{self.booking_id} - {self.status} - {self.payment_intent_id}"
+
+
+class PayMongoWebhookEvent(models.Model):
+    """Persisted webhook event IDs for replay deduplication."""
+
+    event_id = models.CharField(max_length=100, unique=True)
+    event_type = models.CharField(max_length=100, blank=True, default="")
+    payment_intent_id = models.CharField(max_length=100, blank=True, default="")
+    processed_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.event_id} ({self.event_type})"

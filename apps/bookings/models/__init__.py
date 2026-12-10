@@ -6,7 +6,7 @@ from .advance import AdvanceBookingRequest
 from .booking import Booking
 from .extension import BookingExtension
 from .location import PickupLocation
-from .payment import Payment
+from .payment import Payment, PayMongoWebhookEvent
 from .penalty import Penalty
 from .querysets import BookingManager, BookingQuerySet
 
@@ -22,6 +22,7 @@ __all__ = [
     "BookingPayment",
     "BookingPenalty",
     "BookingQuerySet",
+    "PayMongoWebhookEvent",
     "Payment",
     "Penalty",
     "PickupLocation",

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import time
 from typing import Any
 
 import requests
@@ -196,14 +197,34 @@ class PayMongoGateway:
     def verify_webhook_signature(
         self, payload: bytes, signature_header: str, webhook_secret: str
     ) -> bool:
+        if not webhook_secret or not webhook_secret.strip():
+            raise PayMongoError(
+                "Webhook secret is not configured", code="missing_webhook_secret"
+            )
+
         parts = {}
         for part in signature_header.split(","):
             key, _, value = part.partition("=")
-            parts[key] = value
+            parts[key.strip()] = value.strip()
 
         timestamp = parts.get("t")
-        signature = parts.get("li") or parts.get("te")
-        if not timestamp or not signature:
+        try:
+            ts_int = int(timestamp or "")
+        except ValueError as exc:
+            raise PayMongoError(
+                "Invalid webhook timestamp", code="invalid_timestamp"
+            ) from exc
+
+        tolerance = getattr(settings, "PAYMONGO_WEBHOOK_TOLERANCE_SECONDS", 300)
+        if abs(int(time.time()) - ts_int) > tolerance:
+            raise PayMongoError(
+                "Webhook timestamp outside tolerance window", code="stale_timestamp"
+            )
+
+        secret_key = getattr(settings, "PAYMONGO_SECRET_KEY", None) or self.secret_key or ""
+        is_live = bool(getattr(settings, "PAYMONGO_LIVE_MODE", False)) or secret_key.startswith("sk_live_")
+        signature = parts.get("li") if is_live else parts.get("te")
+        if not signature:
             raise PayMongoError(
                 "Invalid webhook signature format", code="invalid_signature"
             )
