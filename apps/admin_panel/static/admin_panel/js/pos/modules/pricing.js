@@ -4,7 +4,8 @@ export class PricingCalculator {
     this.breakdownContainer = document.getElementById('pos-pricing-breakdown');
   }
 
-  calculate(state) {
+  async calculate(state) {
+    if (!this.breakdownContainer) return;
     if (!state.selectedCar || !state.dates.start || !state.dates.end) {
       this.breakdownContainer.innerHTML = 'Pricing will appear here...';
       return;
@@ -13,33 +14,21 @@ export class PricingCalculator {
     this.breakdownContainer.innerHTML =
       '<span class="loading loading-spinner text-blue-500"></span> Calculating...';
 
-    // Simulate network delay for effect (Mocking the HTMX call here for the JS preview)
-    // In reality, this would trigger an htmx.ajax call
+    const withDriver = document.getElementById('pos-with-driver-toggle')?.checked || false;
+    const params = new URLSearchParams({
+      car_id: state.selectedCar.id,
+      start_date: state.dates.start,
+      end_date: state.dates.end,
+      with_driver: withDriver ? 'true' : 'false',
+    });
 
-    setTimeout(() => {
-      const start = new Date(state.dates.start);
-      const end = new Date(state.dates.end);
-      const diffTime = Math.abs(end - start);
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      const rate = parseFloat(state.selectedCar.rate);
-      const total = diffDays * rate;
-
-      this.breakdownContainer.innerHTML = `
-                <div class="w-full space-y-2 text-sm text-gray-600">
-                    <div class="flex justify-between">
-                        <span>Rate per day</span>
-                        <span>₱${rate.toLocaleString()}</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span>Duration</span>
-                        <span>${diffDays} Days</span>
-                    </div>
-                    <div class="border-t border-gray-200 pt-2 flex justify-between font-bold text-lg text-gray-900">
-                        <span>Total Due</span>
-                        <span>₱${total.toLocaleString()}</span>
-                    </div>
-                </div>
-            `;
-    }, 600);
+    try {
+      const response = await fetch(`/admin_panel/pos/calculate/?${params.toString()}`);
+      if (!response.ok) throw new Error('Failed to calculate pricing');
+      this.breakdownContainer.innerHTML = await response.text();
+    } catch {
+      this.breakdownContainer.innerHTML =
+        '<span class="text-red-400">Unable to calculate pricing</span>';
+    }
   }
 }

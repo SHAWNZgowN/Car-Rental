@@ -4,11 +4,11 @@ Admin Panel Reports Views
 Handles report dashboard, revenue data, and reports panel.
 """
 
-from datetime import date
+from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.paginator import Paginator
-from django.db.models import F, Q, Sum
+from django.db.models import Case, DecimalField, F, Q, Sum, Value, When
 from django.db.models.functions import ExtractMonth, ExtractYear
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -25,6 +25,15 @@ from apps.bookings.models import Booking
 from apps.rentals.models import Car
 
 
+def _paid_revenue_expression():
+    """Sum grand_total plus penalty_amount only when the penalty is actually paid."""
+    return F("grand_total") + Case(
+        When(penalty_status="paid", then=F("penalty_amount")),
+        default=Value(Decimal("0.00")),
+        output_field=DecimalField(max_digits=12, decimal_places=2),
+    )
+
+
 def _payment_status_safe(b):
     """Helper to safely get payment status from booking."""
     p = getattr(b, "payment", None)
@@ -35,19 +44,21 @@ def _payment_status_safe(b):
 @user_passes_test(in_staff_group, login_url="staff_login")
 def adminReport(request):
     """Main admin report dashboard with stats."""
-    current_year = date.today().year
-    current_month = date.today().month
+    today = timezone.localdate()
+    current_year = today.year
+    current_month = today.month
 
     # Sales filter: PAID, COMPLETED, or PENALTY with penalty_status='paid'
     sales_filter = Q(status__in=["paid", "completed"]) | Q(
         status="penalty", penalty_status="paid"
     )
+    revenue_expr = _paid_revenue_expression()
 
     total_sales_year = (
         Booking.objects.filter(
             sales_filter,
             created_at__year=current_year,
-        ).aggregate(total=Sum(F("grand_total") + F("penalty_amount")))["total"]
+        ).aggregate(total=Sum(revenue_expr))["total"]
         or 0
     )
 
@@ -56,7 +67,7 @@ def adminReport(request):
             sales_filter,
             created_at__year=current_year,
             created_at__month=current_month,
-        ).aggregate(total=Sum(F("grand_total") + F("penalty_amount")))["total"]
+        ).aggregate(total=Sum(revenue_expr))["total"]
         or 0
     )
 
@@ -98,13 +109,19 @@ def revenue_data(request):
     sales_filter = Q(status__in=["paid", "completed"]) | Q(
         status="penalty", penalty_status="paid"
     )
+    revenue_expr = _paid_revenue_expression()
 
-    # Monthly data
+    try:
+        selected_year = int(request.GET.get("year") or timezone.localdate().year)
+    except ValueError:
+        selected_year = timezone.localdate().year
+
+    # Monthly data scoped to a single year
     monthly_qs = (
-        Booking.objects.filter(sales_filter)
+        Booking.objects.filter(sales_filter, created_at__year=selected_year)
         .annotate(month=ExtractMonth("created_at"))
         .values("month")
-        .annotate(total=Sum(F("grand_total") + F("penalty_amount")))
+        .annotate(total=Sum(revenue_expr))
         .order_by("month")
     )
     monthly_data = [0] * 12
@@ -116,13 +133,14 @@ def revenue_data(request):
         Booking.objects.filter(sales_filter)
         .annotate(year=ExtractYear("created_at"))
         .values("year")
-        .annotate(total=Sum(F("grand_total") + F("penalty_amount")))
+        .annotate(total=Sum(revenue_expr))
         .order_by("year")
     )
     yearly_data = [{"year": y["year"], "total": float(y["total"])} for y in yearly_qs]
 
     return JsonResponse(
         {
+            "year": selected_year,
             "monthly": monthly_data,
             "yearly": yearly_data,
         }

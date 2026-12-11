@@ -3,6 +3,8 @@ import csv
 from django.contrib import admin
 from django.http import HttpResponse
 
+from apps.admin_panel.services.exports import sanitize_spreadsheet_cell
+
 DEFAULT_ACTIONS = [
     "approve_bookings",
     "mark_as_completed",
@@ -55,8 +57,8 @@ def export_selected(modeladmin, request, queryset):
         writer.writerow(
             [
                 obj.id,
-                customer,
-                str(obj.car),
+                sanitize_spreadsheet_cell(customer),
+                sanitize_spreadsheet_cell(str(obj.car)),
                 obj.pickup_date,
                 obj.return_date,
                 obj.status,

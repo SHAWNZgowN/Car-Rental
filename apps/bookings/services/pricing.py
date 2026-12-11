@@ -2,7 +2,7 @@
 
 import logging
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.utils import timezone
 
@@ -60,7 +60,9 @@ class BookingPricingService:
             except ValueError:
                 weekday_days = 1
 
-        total_price = car.price * Decimal(number_of_days)
+        total_price = (car.price * Decimal(number_of_days)).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
 
         driver_fee = Decimal("0.00")
         driver_weekday_rate = (
@@ -75,13 +77,16 @@ class BookingPricingService:
         )
 
         if with_driver:
-            driver_fee = (Decimal(weekday_days) * driver_weekday_rate) + (
-                Decimal(weekend_days) * driver_weekend_rate
-            )
+            driver_fee = (
+                (Decimal(weekday_days) * driver_weekday_rate)
+                + (Decimal(weekend_days) * driver_weekend_rate)
+            ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
         base_for_fee = total_price + driver_fee
         convenience_fee = (
-            (base_for_fee * cls.ONLINE_CONVENIENCE_FEE_RATE).quantize(Decimal("0.01"))
+            (base_for_fee * cls.ONLINE_CONVENIENCE_FEE_RATE).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
             if payment_method == "online payment"
             else Decimal("0.00")
         )
@@ -95,7 +100,9 @@ class BookingPricingService:
             "driver_weekday_rate": driver_weekday_rate,
             "driver_weekend_rate": driver_weekend_rate,
             "convenience_fee": convenience_fee,
-            "grand_total": total_price + driver_fee + convenience_fee,
+            "grand_total": (total_price + driver_fee + convenience_fee).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            ),
         }
 
     @classmethod
@@ -108,13 +115,13 @@ class BookingPricingService:
             and booking.pickup_date
             and booking.return_date
         ):
-            current_date = booking.pickup_date
-            while current_date < booking.return_date:
+            num_days = max(booking.number_of_days or (booking.return_date - booking.pickup_date).days, 1)
+            for i in range(num_days):
+                current_date = booking.pickup_date + timedelta(days=i)
                 if current_date.weekday() < 5:
                     weekday_days += 1
                 else:
                     weekend_days += 1
-                current_date += timedelta(days=1)
 
         car = getattr(booking, "car", None)
         driver_weekday_rate = (

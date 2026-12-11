@@ -5,6 +5,14 @@ from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def sanitize_spreadsheet_cell(value):
+    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+        return f"'{value}"
+    return value
+
 
 def build_booking_reports_workbook(bookings):
     wb = Workbook()
@@ -48,8 +56,8 @@ def build_booking_reports_workbook(bookings):
 
         ws.append(
             [
-                customer_name,
-                booking.car.name,
+                sanitize_spreadsheet_cell(customer_name),
+                sanitize_spreadsheet_cell(booking.car.name),
                 float(booking.grand_total),
                 penalty_amt,
                 booking.get_status_display(),

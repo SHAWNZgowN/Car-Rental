@@ -138,7 +138,13 @@ def apply_admin_car_filters(
 def apply_report_filters(queryset: QuerySet, filters: dict[str, Any]) -> QuerySet:
     """Apply reporting filters to bookings queryset."""
     status_filter = filters.get("status_filter", "all")
-    if status_filter == "all":
+    if status_filter == "completed":
+        queryset = queryset.filter(status=Booking.Status.COMPLETED)
+    elif status_filter == "paid":
+        queryset = queryset.filter(status=Booking.Status.PAID)
+    elif status_filter == "penalty":
+        queryset = queryset.filter(status=Booking.Status.PENALTY)
+    else:
         queryset = queryset.filter(
             status__in=[
                 Booking.Status.PAID,
@@ -146,14 +152,8 @@ def apply_report_filters(queryset: QuerySet, filters: dict[str, Any]) -> QuerySe
                 Booking.Status.PENALTY,
             ]
         )
-    elif status_filter == "completed":
-        queryset = queryset.filter(status=Booking.Status.COMPLETED)
-    elif status_filter == "paid":
-        queryset = queryset.filter(status=Booking.Status.PAID)
-    elif status_filter == "penalty":
-        queryset = queryset.filter(status=Booking.Status.PENALTY)
 
-    now = timezone.now()
+    now = timezone.localtime(timezone.now())
     start_date = filters.get("start_date")
     end_date = filters.get("end_date")
     date_range = filters.get("date_range", "all")
@@ -171,7 +171,9 @@ def apply_report_filters(queryset: QuerySet, filters: dict[str, Any]) -> QuerySe
     elif date_range == "today":
         queryset = queryset.filter(created_at__date=now.date())
     elif date_range == "week":
-        week_start = now - timedelta(days=now.weekday())
+        week_start = (now - timedelta(days=now.weekday())).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
         queryset = queryset.filter(created_at__gte=week_start)
     elif date_range == "month":
         queryset = queryset.filter(

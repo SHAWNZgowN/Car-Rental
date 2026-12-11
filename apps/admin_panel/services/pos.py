@@ -1,13 +1,14 @@
 from datetime import datetime
-from decimal import Decimal
 
 from django.db import transaction
+from django.utils import timezone
 
 from apps.bookings.helpers import (
     assign_car_instance_to_booking,
     generate_receipt_for_booking,
 )
 from apps.bookings.models import Booking, PickupLocation
+from apps.bookings.services.pricing import BookingPricingService
 from apps.rentals.models import Car, Driver
 
 
@@ -55,30 +56,25 @@ def get_available_cars_for_range(start_date, end_date):
 
 
 def build_pos_pricing_context(car, start_date, end_date, with_driver):
-    num_days = (end_date - start_date).days
-    if num_days <= 0:
-        num_days = 1
-
-    daily_rate = car.price
-    subtotal = daily_rate * num_days
-
-    driver_fee = Decimal("0.00")
-    if with_driver and car.driver_available:
-        driver_rate = car.driver_price_per_day or Decimal("1500.00")
-        driver_fee = driver_rate * num_days
-
-    convenience_fee = Decimal("0.00")
-    grand_total = subtotal + driver_fee + convenience_fee
+    pricing = BookingPricingService.calculate_costs(
+        car,
+        {
+            "pickup_date": start_date.isoformat(),
+            "return_date": end_date.isoformat(),
+            "with_driver": with_driver,
+            "payment_method": Booking.PaymentMethod.COUNTER_PAYMENT,
+        },
+    )
 
     return {
         "pricing_ready": True,
         "car": car,
-        "num_days": num_days,
-        "daily_rate": daily_rate,
-        "subtotal": subtotal,
-        "driver_fee": driver_fee,
-        "convenience_fee": convenience_fee,
-        "grand_total": grand_total,
+        "num_days": pricing["number_of_days"],
+        "daily_rate": car.price,
+        "subtotal": pricing["total_price"],
+        "driver_fee": pricing["driver_fee"],
+        "convenience_fee": pricing["convenience_fee"],
+        "grand_total": pricing["grand_total"],
         "with_driver": with_driver,
     }
 
@@ -133,6 +129,9 @@ def create_pos_booking_from_payload(data, processed_by):
         car = Car.objects.select_for_update().get(pk=car_id)
     except Car.DoesNotExist as exc:
         raise ValueError("Selected car not found") from exc
+
+    if pickup_date < timezone.localdate():
+        raise ValueError("Pickup date cannot be in the past")
 
     if return_date < pickup_date:
         raise ValueError("Return date must be on or after pickup date")

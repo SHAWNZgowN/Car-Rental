@@ -22,13 +22,15 @@ export class POSManager {
     this.guestForm = new GuestForm(this);
     this.carSelector = new CarSelector(this);
     this.pricing = new PricingCalculator(this);
-    this.pricing = new PricingCalculator(this);
     this.receipt = new ReceiptHandler(this);
     this.datePicker = new POSDatePicker(this);
   }
 
   initEventListeners() {
-    // Global event listeners if needed
+    const driverToggle = document.getElementById('pos-with-driver-toggle');
+    if (driverToggle) {
+      driverToggle.addEventListener('change', () => this.pricing.calculate(this.state));
+    }
   }
 
   // Called by CarSelector when a car is clicked
@@ -41,6 +43,7 @@ export class POSManager {
     this.state.dates = { start, end };
     this.carSelector.checkAvailability(start, end);
     this.updateSummary();
+    this.pricing.calculate(this.state);
   }
 
   // Called when car selection changes
