@@ -24,6 +24,8 @@ ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*").split(",")
 # Trust proxy headers so Django knows original request is HTTPS
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 USE_X_FORWARDED_HOST = True
+# Number of trusted reverse proxies appending to X-Forwarded-For (0 = ignore header, use REMOTE_ADDR)
+TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "0"))
 
 SITE_ID = 1
 

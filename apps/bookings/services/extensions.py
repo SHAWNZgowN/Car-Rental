@@ -125,51 +125,73 @@ def check_extension_feasibility(booking, new_return_date):
     return True, None
 
 
-def finalize_extension(extension_id, payment_intent_id):
-    """Apply a paid extension to a booking atomically.
+def try_finalize_extension(extension_id, payment_intent_id):
+    """Apply a paid extension atomically without raising on business-rule rejections.
 
-    Rejected extensions persist their CANCELLED/FAILED status: the status write
-    commits when the atomic block exits normally, and the error is raised after.
+    Returns (ok, message, extension). Expected rejections (expired reservation,
+    availability conflict, already-cancelled) persist CANCELLED/FAILED cleanly
+    inside the current transaction without triggering an outer rollback.
     """
+    booking_id = (
+        BookingExtension.objects.filter(pk=extension_id)
+        .values_list("booking_id", flat=True)
+        .first()
+    )
     with transaction.atomic():
+        booking = (
+            Booking.objects.select_for_update().get(pk=booking_id)
+            if booking_id is not None
+            else None
+        )
         extension = BookingExtension.objects.select_for_update().get(pk=extension_id)
 
         if extension.status == BookingExtension.Status.PAID:
             logger.info(
                 "Extension #%s already marked as PAID (idempotent)", extension_id
             )
-            return extension
+            return True, "Extension payment already confirmed!", extension
 
         if extension.status in (
             BookingExtension.Status.CANCELLED,
             BookingExtension.Status.FAILED,
         ):
-            raise ValueError(
-                f"Cannot finalize a {extension.get_status_display().lower()} extension."
+            return (
+                False,
+                f"Cannot finalize a {extension.get_status_display().lower()} extension.",
+                extension,
             )
 
-        failure = None
         if extension.is_reservation_expired():
             extension.status = BookingExtension.Status.CANCELLED
-            failure = "Extension reservation has expired."
-        else:
-            booking = Booking.objects.select_for_update().get(pk=extension.booking_id)
-            if booking.car_instance_id:
-                CarInstance.objects.select_for_update().get(pk=booking.car_instance_id)
-            allowed, reason = check_extension_feasibility(
-                booking, extension.new_return_date
-            )
-            if not allowed:
-                extension.status = BookingExtension.Status.FAILED
-                failure = f"Extension conflict: {reason}"
-
-        if failure:
             extension.save(update_fields=["status", "updated_at"])
-            logger.error("Extension #%s rejected: %s", extension_id, failure)
-        else:
-            return _apply_extension(extension, booking, payment_intent_id)
+            logger.error("Extension #%s rejected: reservation expired", extension_id)
+            return False, "Extension reservation has expired.", extension
 
-    raise ValueError(failure)
+        if booking.car_instance_id:
+            CarInstance.objects.select_for_update().get(pk=booking.car_instance_id)
+        allowed, reason = check_extension_feasibility(
+            booking, extension.new_return_date
+        )
+        if not allowed:
+            extension.status = BookingExtension.Status.FAILED
+            extension.save(update_fields=["status", "updated_at"])
+            logger.error("Extension #%s rejected: %s", extension_id, reason)
+            return False, f"Extension conflict: {reason}", extension
+
+        finalized = _apply_extension(extension, booking, payment_intent_id)
+        return (
+            True,
+            f"Booking extended successfully! New return date: {finalized.new_return_date.strftime('%B %d, %Y')}",
+            finalized,
+        )
+
+
+def finalize_extension(extension_id, payment_intent_id):
+    """Apply a paid extension atomically, raising ValueError on rejection."""
+    ok, message, extension = try_finalize_extension(extension_id, payment_intent_id)
+    if not ok:
+        raise ValueError(message)
+    return extension
 
 
 def _apply_extension(extension, booking, payment_intent_id):

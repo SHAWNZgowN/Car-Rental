@@ -17,7 +17,7 @@ from apps.rentals.models import CarInstance
 from ..models import Booking, BookingExtension
 from ..permissions import can_extend_booking, can_view_booking
 from ..services.extensions import check_extension_feasibility
-from ..services.paymongo_service import PayMongoError, paymongo
+from ..services.paymongo_service import PayMongoError, booking_payment_service
 
 logger = logging.getLogger(__name__)
 
@@ -200,44 +200,23 @@ def create_extension_payment_intent(request, extension_id):
             status=403,
         )
     try:
-        if extension.is_reservation_expired():
-            extension.status = BookingExtension.Status.CANCELLED
-            extension.save(update_fields=["status", "updated_at"])
-            return JsonResponse(
-                {"error": "Reservation expired. Please request extension again."},
-                status=400,
-            )
-
-        if extension.status != BookingExtension.Status.RESERVED:
-            return JsonResponse({"error": "Invalid extension status."}, status=400)
-
-        intent_result = paymongo.create_payment_intent(
-            amount=int(extension.total * 100),
-            description=f"Booking Extension #{extension.id} - {extension.number_of_days} days",
-            payment_methods=["gcash", "paymaya", "card"],
-            statement_descriptor="Car Rental Extension",
-            metadata={
-                "extension_id": str(extension.id),
-                "booking_id": str(extension.booking.id),
-                "user_id": str(request.user.id),
-            },
+        result = booking_payment_service.create_extension_payment_intent(
+            extension, request.user
         )
-
-        extension.payment_intent_id = intent_result["id"]
-        extension.save(update_fields=["payment_intent_id", "updated_at"])
-
         logger.info(
-            "Payment intent %s created for Extension #%s",
-            intent_result["id"],
+            "Payment intent %s ready for Extension #%s",
+            result["payment_intent_id"],
             extension.id,
         )
         return JsonResponse(
             {
                 "success": True,
-                "client_key": intent_result["client_key"],
-                "payment_intent_id": intent_result["id"],
+                "client_key": result["client_key"],
+                "payment_intent_id": result["payment_intent_id"],
             }
         )
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
     except PayMongoError as exc:
         logger.error("PayMongo extension payment intent error: %s", exc)
         return JsonResponse(

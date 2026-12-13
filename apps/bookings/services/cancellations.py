@@ -8,46 +8,83 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 
-def cancel_booking_logic(booking, reason="Auto-cancelled due to payment timeout"):
-    """Shared cancellation logic for a booking."""
+def _cancel_booking_locked(booking_id: int, *, notification_message: str) -> tuple[bool, str]:
+    """Lock Booking -> CarInstance -> Driver atomically and cancel if still cancellable."""
     from django.contrib.auth.models import User
 
     from apps.admin_panel.models import Notification
+    from apps.bookings.models import Booking
     from apps.rentals.models import CarInstance, Driver
 
-    try:
-        booking.status = booking.Status.CANCELED
-        booking.blocks_car_instance = None  # clear any advance-booking shadow lock
-        booking.save(update_fields=["status", "blocks_car_instance", "updated_at"])
+    cancellable = (
+        Booking.Status.PENDING,
+        Booking.Status.APPROVED,
+        Booking.Status.PENDING_CONFIRMATION,
+    )
 
-        if booking.car_instance:
-            booking.car_instance.status = CarInstance.Status.AVAILABLE
-            booking.car_instance.save(update_fields=["status", "updated_at"])
+    with transaction.atomic():
+        locked_booking = Booking.objects.select_for_update().filter(pk=booking_id).first()
+        if locked_booking is None:
+            return False, "Booking not found."
+
+        if locked_booking.status not in cancellable:
+            return (
+                False,
+                f"Booking #{locked_booking.id} cannot be cancelled because its status is '{locked_booking.get_status_display()}'.",
+            )
+
+        locked_instance = (
+            CarInstance.objects.select_for_update().filter(pk=locked_booking.car_instance_id).first()
+            if locked_booking.car_instance_id
+            else None
+        )
+        locked_driver = (
+            Driver.objects.select_for_update().filter(pk=locked_booking.driver_id).first()
+            if locked_booking.driver_id
+            else None
+        )
+
+        locked_booking.status = Booking.Status.CANCELED
+        locked_booking.blocks_car_instance = None
+        locked_booking.save(update_fields=["status", "blocks_car_instance", "updated_at"])
+
+        if locked_instance is not None and locked_instance.status != CarInstance.Status.IN_USE:
+            locked_instance.status = CarInstance.Status.AVAILABLE
+            locked_instance.save(update_fields=["status", "updated_at"])
             logger.info(
                 "Freed CarInstance %s from cancelled booking %s",
-                booking.car_instance.plate_number,
-                booking.id,
+                locked_instance.plate_number,
+                locked_booking.id,
             )
 
-        if booking.driver:
-            try:
-                booking.driver.status = Driver.Status.AVAILABLE
-                booking.driver.save(update_fields=["status", "updated_at"])
-            except Exception:
-                logger.exception(
-                    "Failed to free driver for cancelled booking %s", booking.id
+        if locked_driver is not None:
+            locked_driver.status = Driver.Status.AVAILABLE
+            locked_driver.save(update_fields=["status", "updated_at"])
+
+        Notification.objects.bulk_create(
+            [
+                Notification(
+                    user=admin,
+                    message=notification_message,
+                    link=f"/admin_panel/adminBookings/?tab=bookings&status=canceled&highlight={locked_booking.id}",
                 )
+                for admin in User.objects.filter(is_staff=True)
+            ]
+        )
 
-        admins = User.objects.filter(is_staff=True)
-        for admin in admins:
-            Notification.objects.create(
-                user=admin,
-                message=f"Booking #{booking.id} was auto-cancelled: {reason}",
-                link=f"/admin_panel/adminBookings/?tab=bookings&status=canceled&highlight={booking.id}",
-            )
+    return True, "Booking has been successfully cancelled."
 
-        logger.info("Successfully cancelled booking %s: %s", booking.id, reason)
-        return True
+
+def cancel_booking_logic(booking, reason="Auto-cancelled due to payment timeout"):
+    """Shared cancellation logic for a booking (locks Booking -> CarInstance -> Driver)."""
+    try:
+        ok, _msg = _cancel_booking_locked(
+            booking.pk,
+            notification_message=f"Booking #{booking.id} was auto-cancelled: {reason}",
+        )
+        if ok:
+            logger.info("Successfully cancelled booking %s: %s", booking.id, reason)
+        return ok
     except Exception:
         logger.exception("Error in cancel_booking_logic for booking %s", booking.id)
         return False
@@ -59,28 +96,28 @@ def check_and_cancel_expired_bookings():
 
     from django.conf import settings
 
-    from apps.bookings.models import Booking
+    from apps.bookings.models import Booking, Payment
 
     expiry_seconds = getattr(settings, "BOOKING_EXPIRY_SECONDS", 60)
     expiry_threshold = timezone.now() - timedelta(seconds=expiry_seconds)
 
-    expired_bookings = Booking.objects.filter(
-        status=Booking.Status.APPROVED,
-        updated_at__lt=expiry_threshold,
-    ).select_related("car_instance")
+    expired_ids = list(
+        Booking.objects.filter(
+            status=Booking.Status.APPROVED,
+            updated_at__lt=expiry_threshold,
+        )
+        .exclude(payment__status=Payment.PaymentStatus.SUCCEEDED)
+        .values_list("pk", flat=True)
+    )
 
     cancelled_count = 0
-    for booking in expired_bookings:
-        with transaction.atomic():
-            try:
-                booking = Booking.objects.select_for_update().get(pk=booking.pk)
-                if booking.status == Booking.Status.APPROVED:
-                    if cancel_booking_logic(
-                        booking, reason="Payment not received within time limit"
-                    ):
-                        cancelled_count += 1
-            except Booking.DoesNotExist:
-                continue
+    for booking_id in expired_ids:
+        ok, _msg = _cancel_booking_locked(
+            booking_id,
+            notification_message=f"Booking #{booking_id} was auto-cancelled: Payment not received within time limit",
+        )
+        if ok:
+            cancelled_count += 1
 
     if cancelled_count > 0:
         logger.info("Auto-cancelled %s expired booking(s)", cancelled_count)
@@ -90,68 +127,19 @@ def check_and_cancel_expired_bookings():
 
 def cancel_customer_booking(booking, user=None):
     """
-    Cancel an eligible customer booking, release resources and shadow locks,
-    and notify administrative staff. Returns (success: bool, message: str).
+    Cancel an eligible customer booking atomically under row locks, release resources
+    and shadow locks, and notify staff. Returns (success: bool, message: str).
     """
-    from django.contrib.auth.models import User
-
-    from apps.admin_panel.models import Notification
-    from apps.rentals.models import CarInstance, Driver
-
-    if booking.status not in [
-        booking.Status.PENDING,
-        booking.Status.APPROVED,
-        booking.Status.PENDING_CONFIRMATION,
-    ]:
-        return (
-            False,
-            f"Booking #{booking.id} cannot be cancelled because its status is '{booking.get_status_display()}'.",
-        )
-
+    username = (
+        user.username
+        if user
+        else (booking.user.username if booking.user else "Customer")
+    )
     try:
-        with transaction.atomic():
-            booking.status = booking.Status.CANCELED
-            booking.save(update_fields=["status", "updated_at"])
-
-            if booking.blocks_car_instance:
-                booking.blocks_car_instance = None
-                booking.save(update_fields=["blocks_car_instance"])
-                logger.info(
-                    "Cleared shadow lock for cancelled advance booking #%s", booking.id
-                )
-
-            admins = User.objects.filter(is_staff=True)
-            username = (
-                user.username
-                if user
-                else (booking.user.username if booking.user else "Customer")
-            )
-            for admin in admins:
-                Notification.objects.create(
-                    user=admin,
-                    message=f"Booking #{booking.id} was cancelled by {username}.",
-                    link=f"/admin_panel/adminBookings/?tab=bookings&status=canceled&highlight={booking.id}",
-                )
-
-            if booking.car_instance:
-                booking.car_instance.status = CarInstance.Status.AVAILABLE
-                booking.car_instance.save(update_fields=["status", "updated_at"])
-                logger.info(
-                    "Freed CarInstance %s from cancelled booking %s",
-                    booking.car_instance.plate_number,
-                    booking.id,
-                )
-
-            if booking.driver:
-                try:
-                    booking.driver.status = Driver.Status.AVAILABLE
-                    booking.driver.save(update_fields=["status", "updated_at"])
-                except Exception:
-                    logger.exception(
-                        "Failed to free driver for cancelled booking %s", booking.id
-                    )
-
-        return True, "Booking has been successfully cancelled."
+        return _cancel_booking_locked(
+            booking.pk,
+            notification_message=f"Booking #{booking.id} was cancelled by {username}.",
+        )
     except Exception:
         logger.exception("Error cancelling booking %s", booking.id)
         return (

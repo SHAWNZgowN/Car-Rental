@@ -251,3 +251,79 @@ class PaymentSecurityAndReceiptTests(TestCase):
         self.assertEqual(admin_resp.status_code, 200)
         self.assertContains(admin_resp, "1,335.25")
         self.assertNotContains(admin_resp, "1,334.00")
+
+    def test_redirect_confirmations_strictly_reject_missing_or_mismatched_amount_and_currency(self):
+        expected_booking = int((self.booking.grand_total * 100).to_integral_value())
+        bad_cases = [
+            {"status": "succeeded", "amount": None, "currency": "PHP"},
+            {"status": "succeeded", "amount": 100, "currency": "PHP"},
+            {"status": "succeeded", "amount": expected_booking, "currency": None},
+            {"status": "succeeded", "amount": expected_booking, "currency": "USD"},
+        ]
+        for case in bad_cases:
+            with self.subTest(target="booking", case=case):
+                mock_gw = Mock()
+                mock_gw.retrieve_payment_intent.return_value = case
+                ok, _msg, _res = BookingPaymentService(gateway=mock_gw).confirm_booking_payment(
+                    "pi_booking_1"
+                )
+                self.assertFalse(ok)
+                self.booking.refresh_from_db()
+                self.assertEqual(self.booking.status, Booking.Status.APPROVED)
+
+        expected_ext = int((self.extension.total * 100).to_integral_value())
+        ext_bad_cases = [
+            {"status": "succeeded", "amount": None, "currency": "PHP"},
+            {"status": "succeeded", "amount": 100, "currency": "PHP"},
+            {"status": "succeeded", "amount": expected_ext, "currency": None},
+            {"status": "succeeded", "amount": expected_ext, "currency": "USD"},
+        ]
+        for case in ext_bad_cases:
+            with self.subTest(target="extension", case=case):
+                mock_gw = Mock()
+                mock_gw.retrieve_payment_intent.return_value = case
+                ok, _msg, _ext = BookingPaymentService(gateway=mock_gw).confirm_extension_payment(
+                    "pi_ext_1"
+                )
+                self.assertFalse(ok)
+                self.extension.refresh_from_db()
+                self.assertEqual(self.extension.status, BookingExtension.Status.RESERVED)
+
+    def test_already_paid_booking_redirect_short_circuits_without_gateway_call(self):
+        self.booking.status = Booking.Status.PAID
+        self.booking.save(update_fields=["status"])
+        self.payment.status = Payment.PaymentStatus.SUCCEEDED
+        self.payment.receipt_number = uuid.uuid4()
+        self.payment.save(update_fields=["status", "receipt_number"])
+
+        mock_gw = Mock()
+        ok, _msg, res = BookingPaymentService(gateway=mock_gw).confirm_booking_payment(
+            "pi_booking_1"
+        )
+        self.assertTrue(ok)
+        self.assertEqual(res["booking"].pk, self.booking.pk)
+        mock_gw.retrieve_payment_intent.assert_not_called()
+
+    def test_paymongo_gateway_uses_thread_local_sessions_and_tighter_timeouts(self):
+        import threading
+
+        from apps.bookings.services.paymongo_gateway import PayMongoGateway
+
+        gw = PayMongoGateway(secret_key="sk_test_123")
+        main_session_id = id(gw.session)
+        other_ids = []
+
+        def worker():
+            other_ids.append(id(gw.session))
+
+        t = threading.Thread(target=worker)
+        t.start()
+        t.join()
+        self.assertEqual(len(other_ids), 1)
+        self.assertNotEqual(main_session_id, other_ids[0])
+
+        mock_resp = Mock(ok=True, status_code=200)
+        mock_resp.json.return_value = {"data": {"id": "pi_1", "attributes": {}}}
+        with patch.object(gw.session, "request", return_value=mock_resp) as mock_req:
+            gw._make_request("GET", "/payment_intents/pi_1")
+        self.assertEqual(mock_req.call_args.kwargs["timeout"], (5, 15))

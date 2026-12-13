@@ -114,3 +114,26 @@ LOGGING = {
 
 # Production booking expiry: 24 hours to give customers time to pay
 BOOKING_EXPIRY_SECONDS = 86400
+
+# Reverse proxy hop count (defaults to 1 behind Render/reverse proxy)
+TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "1"))
+
+# Shared Redis cache & cached_db sessions when REDIS_URL is configured
+REDIS_URL = os.environ.get("REDIS_URL", "").strip()
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+        }
+    }
+    SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
+    SESSION_CACHE_ALIAS = "default"
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "car-rental-default",
+        }
+    }
+    SESSION_ENGINE = "django.contrib.sessions.backends.db"

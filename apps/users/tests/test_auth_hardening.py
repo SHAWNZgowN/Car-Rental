@@ -187,3 +187,75 @@ class AuthHardeningTests(TestCase):
         self.assertEqual(self._messages(resp_wrong_pw), ["Invalid email or password."])
         self.assertEqual(self._messages(resp_customer), ["Invalid email or password."])
         self.assertNotIn(b"You do not have Staff access.", resp_customer.content)
+
+    def test_proxy_ip_extraction_ignores_spoofed_leftmost_x_forwarded_for(self):
+        from django.test import RequestFactory, override_settings
+
+        from config.utils.rate_limit import get_client_ip
+
+        rf = RequestFactory()
+        req = rf.post(
+            reverse("signin"),
+            REMOTE_ADDR="10.0.0.5",
+            HTTP_X_FORWARDED_FOR="1.1.1.1, 2.2.2.2, 198.51.100.10, 10.0.0.1",
+        )
+
+        with override_settings(TRUSTED_PROXY_COUNT=0):
+            self.assertEqual(get_client_ip(req), "10.0.0.5")
+        with override_settings(TRUSTED_PROXY_COUNT=1):
+            self.assertEqual(get_client_ip(req), "10.0.0.1")
+        with override_settings(TRUSTED_PROXY_COUNT=2):
+            self.assertEqual(get_client_ip(req), "198.51.100.10")
+
+        # Rotating spoofed leftmost X-Forwarded-For cannot bypass IP rate limit
+        url = reverse("signin")
+        with override_settings(TRUSTED_PROXY_COUNT=1):
+            cache.clear()
+            for i in range(5):
+                resp = self.client.post(
+                    url,
+                    {"email": "spoofed@example.com", "password": "wrong"},
+                    REMOTE_ADDR="10.0.0.5",
+                    HTTP_X_FORWARDED_FOR=f"1.2.3.{i}, 198.51.100.42",
+                )
+                self.assertNotEqual(resp.status_code, 429)
+            blocked = self.client.post(
+                url,
+                {"email": "spoofed@example.com", "password": "wrong"},
+                REMOTE_ADDR="10.0.0.5",
+                HTTP_X_FORWARDED_FOR="9.9.9.9, 198.51.100.42",
+            )
+            self.assertEqual(blocked.status_code, 429)
+
+    def test_single_ip_cannot_globally_lock_out_legitimate_user_account(self):
+        User.objects.create_user(
+            username="victim@example.com",
+            email="victim@example.com",
+            password=self.strong_pw,
+        )
+        url = reverse("signin")
+        cache.clear()
+
+        # Attacker IP exhausts account attempts
+        for _ in range(5):
+            resp = self.client.post(
+                url,
+                {"email": "victim@example.com", "password": "wrong"},
+                REMOTE_ADDR="198.51.100.99",
+            )
+            self.assertNotEqual(resp.status_code, 429)
+        attacker_blocked = self.client.post(
+            url,
+            {"email": "victim@example.com", "password": "wrong"},
+            REMOTE_ADDR="198.51.100.99",
+        )
+        self.assertEqual(attacker_blocked.status_code, 429)
+
+        # Legitimate user from another IP can still sign in
+        legit = self.client.post(
+            url,
+            {"email": "victim@example.com", "password": self.strong_pw},
+            REMOTE_ADDR="203.0.113.55",
+        )
+        self.assertEqual(legit.status_code, 302)
+        self.assertEqual(legit["Location"], reverse("home"))

@@ -79,6 +79,24 @@ class EnvironmentSettingsInvariantsTests(SimpleTestCase):
         self.assertTrue(prod.SECURE_HSTS_PRELOAD)
         self.assertIn("console", prod.LOGGING["handlers"])
         self.assertEqual(prod.BOOKING_EXPIRY_SECONDS, 86400)
+        self.assertEqual(prod.TRUSTED_PROXY_COUNT, 1)
+        self.assertEqual(
+            prod.CACHES["default"]["BACKEND"],
+            "django.core.cache.backends.locmem.LocMemCache",
+        )
+        self.assertEqual(prod.SESSION_ENGINE, "django.contrib.sessions.backends.db")
+
+    def test_production_redis_cache_and_cached_db_sessions_when_redis_url_set(self):
+        prod = load_production({**PROD_ENV, "REDIS_URL": "redis://localhost:6379/1"})
+        self.assertEqual(
+            prod.CACHES["default"]["BACKEND"],
+            "django.core.cache.backends.redis.RedisCache",
+        )
+        self.assertEqual(prod.CACHES["default"]["LOCATION"], "redis://localhost:6379/1")
+        self.assertEqual(
+            prod.SESSION_ENGINE, "django.contrib.sessions.backends.cached_db"
+        )
+        self.assertEqual(prod.SESSION_CACHE_ALIAS, "default")
 
     def test_test_invariants(self):
         test = importlib.import_module("config.settings.test")

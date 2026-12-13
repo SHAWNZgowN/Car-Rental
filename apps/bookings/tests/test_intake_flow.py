@@ -294,3 +294,121 @@ class BookingIntakeFlowTests(TestCase):
         payload = response.json()
         self.assertTrue(payload["success"])
         self.assertIn(self.pickup_date.isoformat(), payload["blocked_dates"])
+
+    def test_direct_intake_posts_block_unverified_repeat_and_penalized_customers(self):
+        # 1. Unverified repeat customer (has COMPLETED booking, profile still UNVERIFIED)
+        Booking.objects.create(
+            user=self.user,
+            car=self.car,
+            pickup_date=timezone.localdate() - timedelta(days=5),
+            return_date=timezone.localdate() - timedelta(days=3),
+            pickup_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
+            daily_rate=self.car.price,
+            number_of_days=2,
+            status=Booking.Status.COMPLETED,
+        )
+        # Ensure profile remains UNVERIFIED (bypassing any completion signal)
+        self.user.profile.status = Profile.Status.UNVERIFIED
+        self.user.profile.save(update_fields=["status"])
+        self.client.force_login(self.user)
+        self.seed_submit_session()
+
+        r1 = self.post_step_one()
+        self.assertRedirects(r1, reverse("booking_list"))
+
+        r2 = self.client.post(
+            reverse("booking_step_2"),
+            {
+                "first_name": "Juan",
+                "last_name": "Dela Cruz",
+                "fb_username": "juan.delacruz",
+                "phone": "09171234567",
+            },
+        )
+        self.assertRedirects(r2, reverse("booking_list"))
+
+        r3 = self.client.post(
+            reverse("submit_booking", kwargs={"car_id": self.car.id}),
+            self.upload_payload(),
+        )
+        self.assertRedirects(r3, reverse("booking_list"))
+        self.assertEqual(Booking.objects.filter(user=self.user).count(), 1)
+
+        # 2. Penalized customer (even if verified) is blocked across all intake POSTs
+        CarInstance.objects.create(
+            car=self.car,
+            plate_number="XYZ9876",
+            mileage=10000,
+            status=CarInstance.Status.AVAILABLE,
+        )
+        self.user.profile.status = Profile.Status.VERIFIED
+        self.user.profile.save(update_fields=["status"])
+        Booking.objects.create(
+            user=self.user,
+            car=self.car,
+            pickup_date=timezone.localdate() - timedelta(days=2),
+            return_date=timezone.localdate() - timedelta(days=1),
+            pickup_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
+            daily_rate=self.car.price,
+            number_of_days=1,
+            status=Booking.Status.PENALTY,
+        )
+        self.assertRedirects(self.post_step_one(), reverse("booking_list"))
+        self.assertRedirects(
+            self.client.post(
+                reverse("submit_booking", kwargs={"car_id": self.car.id}),
+                self.upload_payload(),
+            ),
+            reverse("booking_list"),
+        )
+        self.assertEqual(Booking.objects.filter(user=self.user).count(), 2)
+
+    def test_submit_booking_rejects_session_selected_car_mismatch(self):
+        other_car = Car.objects.create(
+            name="Honda Civic",
+            brand=Car.Brand.HONDA,
+            category=Car.Category.SEDAN,
+            fuel_type=Car.FuelType.GASOLINE,
+            transmission=Car.Transmission.AUTOMATIC,
+            mileage=5000,
+            seats=5,
+            price=Decimal("3000.00"),
+        )
+        CarInstance.objects.create(
+            car=other_car,
+            plate_number="OTH999",
+            mileage=5000,
+            status=CarInstance.Status.AVAILABLE,
+        )
+        self.client.force_login(self.user)
+        self.seed_submit_session()
+
+        resp = self.client.post(
+            reverse("submit_booking", kwargs={"car_id": other_car.id}),
+            self.upload_payload(),
+        )
+        self.assertRedirects(resp, reverse("home"))
+        self.assertFalse(Booking.objects.filter(user=self.user).exists())
+
+    def test_submit_booking_unexpected_error_hides_raw_exception_text(self):
+        from unittest.mock import patch
+
+        self.client.force_login(self.user)
+        self.seed_submit_session()
+
+        with patch(
+            "apps.bookings.services.intake_service.Booking.objects.create",
+            side_effect=RuntimeError("RAW_SQL_INTERNAL_SECRET"),
+        ):
+            resp = self.client.post(
+                reverse("submit_booking", kwargs={"car_id": self.car.id}),
+                self.upload_payload(),
+            )
+        self.assertRedirects(resp, reverse("home"))
+        msgs = [m.message for m in get_messages(resp.wsgi_request)]
+        self.assertTrue(msgs)
+        self.assertFalse(any("RAW_SQL_INTERNAL_SECRET" in m for m in msgs))

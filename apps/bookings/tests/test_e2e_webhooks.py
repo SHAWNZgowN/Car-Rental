@@ -341,3 +341,218 @@ class PayMongoWebhookSimulationTests(TestCase):
         self.assertFalse(
             PayMongoWebhookEvent.objects.filter(event_id="evt_err_500").exists()
         )
+
+    def test_assignment_failure_does_not_issue_receipt_or_leave_auto_cancellable_and_never_falsely_confirms(
+        self,
+    ):
+        from apps.bookings.services.cancellations import (
+            check_and_cancel_expired_bookings,
+        )
+        from apps.bookings.services.paymongo_service import booking_payment_service
+
+        # Make the only instance unavailable so assignment fails
+        self.instance.status = CarInstance.Status.MAINTENANCE
+        self.instance.save(update_fields=["status"])
+
+        booking, payment = self._create_booking_with_payment("pi_no_car_1")
+        expected_centavos = int((booking.grand_total * 100).to_integral_value())
+        payload = self._paid_payload("evt_no_car_1", "pi_no_car_1", amount=expected_centavos)
+        sig = self._generate_signature(json.dumps(payload).encode("utf-8"))
+
+        resp = self._post_webhook(payload, sig)
+        self.assertEqual(resp.status_code, 200)
+
+        booking.refresh_from_db()
+        payment.refresh_from_db()
+        self.assertEqual(booking.status, Booking.Status.PAID)
+        self.assertIsNone(booking.car_instance_id)
+        self.assertIsNone(payment.receipt_number)
+        self.assertTrue(
+            Notification.objects.filter(
+                user=self.staff,
+                notification_type=Notification.NotificationType.PAYMENT_FAILED,
+                related_booking_id=booking.id,
+            ).exists()
+        )
+
+        # Must NOT be auto-cancelled as an expired APPROVED booking
+        with patch(
+            "django.utils.timezone.now",
+            return_value=timezone.now() + timedelta(days=2),
+        ):
+            self.assertEqual(check_and_cancel_expired_bookings(), 0)
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, Booking.Status.PAID)
+
+        # Subsequent fulfillment call must NEVER falsely confirm while car_instance is unassigned
+        ok, _msg, result = booking_payment_service.fulfill_booking_payment(
+            "pi_no_car_1",
+            status="succeeded",
+            amount=expected_centavos,
+            currency="PHP",
+            verify_amount=True,
+        )
+        self.assertFalse(ok)
+        self.assertTrue(result.get("assignment_failed"))
+
+    def test_webhook_expired_and_conflicting_extensions_persist_status_dedup_and_return_200(
+        self,
+    ):
+        self.instance.status = CarInstance.Status.IN_USE
+        self.instance.save(update_fields=["status"])
+        booking, _ = self._create_booking_with_payment(
+            "pi_ext_base", status=Booking.Status.PAID, assign_instance=True
+        )
+        original_return = booking.return_date
+
+        # 1. Expired extension reservation -> persists CANCELLED + dedup + alerts staff + HTTP 200
+        expired_ext = BookingExtension.objects.create(
+            booking=booking,
+            previous_return_date=booking.return_date,
+            new_return_date=booking.return_date + timedelta(days=2),
+            number_of_days=2,
+            subtotal=Decimal("4000.00"),
+            convenience_fee=Decimal("104.00"),
+            total=Decimal("4104.00"),
+            status=BookingExtension.Status.RESERVED,
+            reserved_until=timezone.now() - timedelta(minutes=5),
+            payment_intent_id="pi_ext_expired",
+        )
+        p_exp = self._paid_payload("evt_ext_expired", "pi_ext_expired", amount=410400)
+        sig_exp = self._generate_signature(json.dumps(p_exp).encode("utf-8"))
+        self.assertEqual(self._post_webhook(p_exp, sig_exp).status_code, 200)
+
+        expired_ext.refresh_from_db()
+        self.assertEqual(expired_ext.status, BookingExtension.Status.CANCELLED)
+        self.assertTrue(PayMongoWebhookEvent.objects.filter(event_id="evt_ext_expired").exists())
+        self.assertTrue(
+            Notification.objects.filter(
+                user=self.staff,
+                notification_type=Notification.NotificationType.PAYMENT_FAILED,
+                related_booking_id=booking.id,
+            ).exists()
+        )
+
+        # 2. Conflicting extension -> persists FAILED + dedup + alerts staff + HTTP 200
+        other_user = User.objects.create_user(username="other_ext_wh", password="pass")
+        Booking.objects.create(
+            user=other_user,
+            car=self.car,
+            blocks_car_instance=self.instance,
+            pickup_date=booking.return_date + timedelta(days=1),
+            return_date=booking.return_date + timedelta(days=4),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
+            daily_rate=Decimal("2000.00"),
+            number_of_days=3,
+            status=Booking.Status.PENDING_CONFIRMATION,
+        )
+        conflict_ext = BookingExtension.objects.create(
+            booking=booking,
+            previous_return_date=booking.return_date,
+            new_return_date=booking.return_date + timedelta(days=2),
+            number_of_days=2,
+            subtotal=Decimal("4000.00"),
+            convenience_fee=Decimal("104.00"),
+            total=Decimal("4104.00"),
+            status=BookingExtension.Status.RESERVED,
+            reserved_until=timezone.now() + timedelta(minutes=15),
+            payment_intent_id="pi_ext_conflict",
+        )
+        p_conf = self._paid_payload("evt_ext_conflict", "pi_ext_conflict", amount=410400)
+        sig_conf = self._generate_signature(json.dumps(p_conf).encode("utf-8"))
+        self.assertEqual(self._post_webhook(p_conf, sig_conf).status_code, 200)
+
+        conflict_ext.refresh_from_db()
+        booking.refresh_from_db()
+        self.assertEqual(conflict_ext.status, BookingExtension.Status.FAILED)
+        self.assertEqual(booking.return_date, original_return)
+        self.assertTrue(PayMongoWebhookEvent.objects.filter(event_id="evt_ext_conflict").exists())
+
+    @patch("apps.bookings.services.paymongo_service.paymongo.retrieve_payment_intent")
+    @patch("apps.bookings.services.paymongo_service.paymongo.create_payment_intent")
+    def test_intent_reuse_prevents_orphaned_webhooks_for_booking_and_extension(
+        self, mock_create, mock_retrieve
+    ):
+        self.client.force_login(self.customer)
+        booking = Booking.objects.create(
+            user=self.customer,
+            car=self.car,
+            pickup_date=timezone.localdate() + timedelta(days=1),
+            return_date=timezone.localdate() + timedelta(days=3),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
+            daily_rate=Decimal("2000.00"),
+            number_of_days=2,
+            status=Booking.Status.APPROVED,
+        )
+        expected_centavos = int((booking.grand_total * 100).to_integral_value())
+        mock_create.return_value = {
+            "id": "pi_reuse_booking_1",
+            "client_key": "ck_reuse_1",
+            "status": "awaiting_payment_method",
+            "amount": expected_centavos,
+            "currency": "PHP",
+            "next_action": None,
+        }
+        mock_retrieve.return_value = {
+            "id": "pi_reuse_booking_1",
+            "client_key": "ck_reuse_1",
+            "status": "awaiting_payment_method",
+            "amount": expected_centavos,
+            "currency": "PHP",
+            "next_action": None,
+        }
+
+        r1 = self.client.post(reverse("create_payment_intent", args=[booking.id]))
+        r2 = self.client.post(reverse("create_payment_intent", args=[booking.id]))
+        self.assertEqual(r1.status_code, 200)
+        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(r1.json()["payment_intent_id"], "pi_reuse_booking_1")
+        self.assertEqual(r2.json()["payment_intent_id"], "pi_reuse_booking_1")
+        self.assertEqual(mock_create.call_count, 1)
+
+        # Webhook for the original intent still matches and fulfills the booking
+        payload = self._paid_payload("evt_reuse_b1", "pi_reuse_booking_1", amount=expected_centavos)
+        sig = self._generate_signature(json.dumps(payload).encode("utf-8"))
+        self.assertEqual(self._post_webhook(payload, sig).status_code, 200)
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, Booking.Status.PAID)
+
+        # Extension intent reuse
+        self.instance.status = CarInstance.Status.IN_USE
+        self.instance.save(update_fields=["status"])
+        ext = BookingExtension.objects.create(
+            booking=booking,
+            previous_return_date=booking.return_date,
+            new_return_date=booking.return_date + timedelta(days=1),
+            number_of_days=1,
+            subtotal=Decimal("2000.00"),
+            convenience_fee=Decimal("52.00"),
+            total=Decimal("2052.00"),
+            status=BookingExtension.Status.RESERVED,
+            reserved_until=timezone.now() + timedelta(minutes=15),
+        )
+        mock_create.reset_mock()
+        mock_create.return_value = {
+            "id": "pi_reuse_ext_1",
+            "client_key": "ck_ext_1",
+            "status": "awaiting_payment_method",
+            "amount": 205200,
+            "currency": "PHP",
+            "next_action": None,
+        }
+        mock_retrieve.return_value = mock_create.return_value
+
+        re1 = self.client.post(reverse("create_extension_payment_intent", args=[ext.id]))
+        re2 = self.client.post(reverse("create_extension_payment_intent", args=[ext.id]))
+        self.assertEqual(re1.status_code, 200)
+        self.assertEqual(re2.status_code, 200)
+        self.assertEqual(re2.json()["payment_intent_id"], "pi_reuse_ext_1")
+        self.assertEqual(mock_create.call_count, 1)
+
+        ext_payload = self._paid_payload("evt_reuse_ext_1", "pi_reuse_ext_1", amount=205200)
+        ext_sig = self._generate_signature(json.dumps(ext_payload).encode("utf-8"))
+        self.assertEqual(self._post_webhook(ext_payload, ext_sig).status_code, 200)
+        ext.refresh_from_db()
+        self.assertEqual(ext.status, BookingExtension.Status.PAID)

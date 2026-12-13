@@ -1,7 +1,9 @@
 import logging
 
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from apps.rentals.models import Car
@@ -29,6 +31,7 @@ from ..services.booking_intake import (
     store_personal_info_session,
     store_verified_personal_info_session,
 )
+from ..services.intake_submission import lock_and_verify_customer_eligibility
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +64,13 @@ def booking_step_1(request, car_id):
             build_step_one_context(request, car),
         )
 
+    try:
+        with transaction.atomic():
+            lock_and_verify_customer_eligibility(request.user)
+    except BookingIntakeError as exc:
+        add_message(request, exc.message, level=exc.level)
+        return redirect(exc.redirect_name)
+
     form = BookingDetailsForm(request.POST)
     if not form.is_valid():
         for _, errors in form.errors.items():
@@ -72,6 +82,17 @@ def booking_step_1(request, car_id):
             step_state=build_step_one_state(request.POST),
         )
         return render(request, "bookings/partials/booking_step_1.html", context)
+
+    try:
+        with transaction.atomic():
+            lock_and_verify_customer_eligibility(
+                request.user,
+                pickup_date=form.cleaned_data["pickup_date"],
+                return_date=form.cleaned_data["return_date"],
+            )
+    except BookingIntakeError as exc:
+        add_message(request, exc.message, level=exc.level)
+        return redirect(exc.redirect_name)
 
     evaluation = evaluate_step_one_submission(request.user, car, form.cleaned_data)
     for level, message in evaluation.messages:
@@ -125,6 +146,18 @@ def booking_step_2(request):
             "bookings/partials/booking_step_2.html",
             build_step_two_context(request, car),
         )
+
+    details = request.session.get("booking_details", {})
+    try:
+        with transaction.atomic():
+            lock_and_verify_customer_eligibility(
+                request.user,
+                pickup_date=parse_date(details.get("pickup_date", "") or ""),
+                return_date=parse_date(details.get("return_date", "") or ""),
+            )
+    except BookingIntakeError as exc:
+        add_message(request, exc.message, level=exc.level)
+        return redirect(exc.redirect_name)
 
     form = BookingPersonalInfoForm(request.POST)
     if not form.is_valid():

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import threading
 import time
 from typing import Any
 
@@ -38,19 +39,28 @@ class PayMongoGateway:
     """Low-level HTTP gateway client interacting with PayMongo REST API."""
 
     BASE_URL = "https://api.paymongo.com/v1"
+    DEFAULT_TIMEOUT = (5, 15)
 
     def __init__(self, secret_key: str | None = None):
         self.secret_key = secret_key or getattr(settings, "PAYMONGO_SECRET_KEY", None)
         if not self.secret_key:
             logger.warning("PayMongo secret key not configured!")
 
-        self.session = requests.Session()
-        self.session.headers.update(
-            {
-                "Accept": "application/json",
-                "Content-Type": "application/json",
-            }
-        )
+        self._local = threading.local()
+
+    @property
+    def session(self) -> requests.Session:
+        sess = getattr(self._local, "session", None)
+        if sess is None:
+            sess = requests.Session()
+            sess.headers.update(
+                {
+                    "Accept": "application/json",
+                    "Content-Type": "application/json",
+                }
+            )
+            self._local.session = sess
+        return sess
 
     @property
     def auth(self) -> tuple[str, str]:
@@ -74,7 +84,7 @@ class PayMongoGateway:
                 json=payload,
                 params=params,
                 auth=self.auth,
-                timeout=30,
+                timeout=getattr(settings, "PAYMONGO_REQUEST_TIMEOUT", self.DEFAULT_TIMEOUT),
             )
             response_data = response.json()
             logger.debug(

@@ -139,3 +139,98 @@ class ConcurrencyTests(TransactionTestCase):
 
         self.assertEqual(booking1.car_instance, self.instance)
         self.assertEqual(booking2.car_instance, self.instance)
+
+    def test_concurrent_intake_submissions_block_duplicate_booking_under_profile_lock(self):
+        import threading
+        from types import SimpleNamespace
+
+        from django.db import connections
+
+        from apps.bookings.services.intake_service import (
+            BookingIntakeError,
+            BookingIntakeService,
+        )
+        from apps.bookings.services.intake_submission import BookingSubmission
+
+        # Two available car instances so only the Profile row lock prevents double-booking
+        CarInstance.objects.create(
+            car=self.car,
+            plate_number="DEF5678",
+            mileage=12000,
+            status=CarInstance.Status.AVAILABLE,
+        )
+        pickup = date.today() + timedelta(days=3)
+        ret = pickup + timedelta(days=2)
+        submission = BookingSubmission(
+            booking_details={},
+            personal_info={
+                "first_name": "Juan",
+                "last_name": "Dela Cruz",
+                "fb_username": "juan.dc",
+                "phone": "09171234567",
+            },
+            pickup_date=pickup,
+            return_date=ret,
+            pickup_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
+            with_driver=False,
+            is_advance_booking=False,
+        )
+        barrier = threading.Barrier(2)
+        outcomes = []
+
+        def worker():
+            try:
+                barrier.wait(timeout=5)
+                req = SimpleNamespace(user=self.user1, FILES={})
+                BookingIntakeService.create_booking_from_submission(
+                    req, self.car, submission
+                )
+                outcomes.append("created")
+            except BookingIntakeError:
+                outcomes.append("blocked")
+            finally:
+                connections.close_all()
+
+        threads = [threading.Thread(target=worker) for _ in range(2)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=10)
+
+        self.assertEqual(sorted(outcomes), ["blocked", "created"])
+        self.assertEqual(Booking.objects.filter(user=self.user1).count(), 1)
+
+    def test_cancel_customer_booking_rejects_booking_transitioned_to_paid(self):
+        from apps.bookings.services.cancellations import cancel_customer_booking
+
+        self.instance.status = CarInstance.Status.BOOKED
+        self.instance.save(update_fields=["status"])
+        booking = Booking.objects.create(
+            user=self.user1,
+            car=self.car,
+            car_instance=self.instance,
+            pickup_date=date.today() + timedelta(days=1),
+            return_date=date.today() + timedelta(days=3),
+            pickup_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
+            daily_rate=Decimal("2500.00"),
+            number_of_days=2,
+            status=Booking.Status.APPROVED,
+        )
+
+        # Simulate concurrent payment + rental start after the caller fetched `booking`
+        Booking.objects.filter(pk=booking.pk).update(status=Booking.Status.PAID)
+        CarInstance.objects.filter(pk=self.instance.pk).update(
+            status=CarInstance.Status.IN_USE
+        )
+
+        # Pass the stale in-memory APPROVED booking object
+        ok, _msg = cancel_customer_booking(booking, user=self.user1)
+        self.assertFalse(ok)
+        booking.refresh_from_db()
+        self.instance.refresh_from_db()
+        self.assertEqual(booking.status, Booking.Status.PAID)
+        self.assertEqual(self.instance.status, CarInstance.Status.IN_USE)

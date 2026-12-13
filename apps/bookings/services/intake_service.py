@@ -31,6 +31,7 @@ from apps.bookings.services.intake_evaluator import (
 from apps.bookings.services.intake_submission import (
     BookingIntakeError,
     BookingSubmission,
+    lock_and_verify_customer_eligibility,
 )
 from apps.bookings.services.intake_submission import (
     build_submission as assemble_submission,
@@ -100,6 +101,11 @@ class BookingIntakeService:
         """Atomically persist booking, associate customer profile, and assign car instance."""
         try:
             with transaction.atomic():
+                lock_and_verify_customer_eligibility(
+                    request.user,
+                    pickup_date=submission.pickup_date,
+                    return_date=submission.return_date,
+                )
                 CustomerIntakeService.update_customer_profile(
                     request.user,
                     submission.personal_info,
@@ -138,11 +144,9 @@ class BookingIntakeService:
         except BookingIntakeError:
             raise
         except Exception as exc:
-            logger.error(
-                "Error creating booking from submission: %s", exc, exc_info=True
-            )
+            logger.exception("Error creating booking from submission")
             raise BookingIntakeError(
-                f"An unexpected error occurred while saving your booking: {exc}. Please try again."
+                "An unexpected error occurred while saving your booking. Please try again."
             ) from exc
 
     @classmethod
