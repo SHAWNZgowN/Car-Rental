@@ -6,7 +6,10 @@ from datetime import timedelta
 from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
+import cloudinary
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
@@ -19,6 +22,7 @@ from PIL import Image
 
 from apps.bookings.models import Booking, PickupLocation
 from apps.rentals.models import Car, CarInstance
+from apps.users.storage import PrivateCloudinaryStorage
 
 User = get_user_model()
 
@@ -211,3 +215,39 @@ class DocumentUploadAndAccessSecurityTests(TestCase):
             kwargs={"profile_id": self.owner.profile.id, "field_name": "profile_picture"},
         )
         self.assertEqual(self.client.get(bad_field_url).status_code, 404)
+
+    def test_private_cloudinary_signed_url_expiry_delete_and_fail_closed_url(self):
+        cloudinary.config(
+            cloud_name="test-cloud",
+            api_key="test-key",
+            api_secret="test-secret",
+            secure=True,
+        )
+        storage = PrivateCloudinaryStorage()
+
+        with patch("apps.users.storage.time.time", return_value=1800000000):
+            short_url = storage.signed_url("identity_docs/sample.png", expires_in=60)
+            long_url = storage.signed_url("identity_docs/sample.png", expires_in=600)
+
+        self.assertNotEqual(short_url, long_url)
+        q_short = parse_qs(urlsplit(short_url).query)
+        q_long = parse_qs(urlsplit(long_url).query)
+        self.assertEqual(q_short.get("type"), ["authenticated"])
+        self.assertEqual(q_long.get("type"), ["authenticated"])
+        self.assertEqual(q_short.get("expires_at"), ["1800000060"])
+        self.assertEqual(q_long.get("expires_at"), ["1800000600"])
+        self.assertNotEqual(q_short.get("signature"), q_long.get("signature"))
+
+        with patch(
+            "apps.users.storage.cloudinary.uploader.destroy",
+            return_value={"result": "ok"},
+        ) as mock_destroy:
+            self.assertTrue(storage.delete("identity_docs/sample.png"))
+            mock_destroy.assert_called_once()
+            _, kwargs = mock_destroy.call_args
+            self.assertEqual(kwargs.get("type"), "authenticated")
+            self.assertTrue(kwargs.get("invalidate"))
+            self.assertEqual(kwargs.get("resource_type"), "image")
+
+        with self.assertRaises(ValueError):
+            storage.url("identity_docs/sample.png")

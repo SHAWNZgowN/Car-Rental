@@ -332,3 +332,72 @@ class PosReportingExportTests(TestCase):
         self.assertIn("'+1+2", csv_customers)
         self.assertIn("'=CMD|'/C calc'!A0 User", csv_customers)
         self.assertTrue(all(c.startswith("'") for c in csv_cars))
+
+    def test_xlsx_and_csv_exports_neutralize_leading_whitespace_and_newlines(self):
+        from pathlib import Path
+
+        from config.utils.sanitizers import sanitize_spreadsheet_cell
+
+        for raw in (
+            " =1+1",
+            "   +CMD|' /C calc'!A0",
+            " -2+3",
+            " @SUM(1,2)",
+            "\n=1+1",
+            "\r\n+1+1",
+            "\nHello",
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(sanitize_spreadsheet_cell(raw), f"'{raw}")
+        self.assertEqual(sanitize_spreadsheet_cell("Toyota Vios"), "Toyota Vios")
+
+        pickup = date.today() + timedelta(days=2)
+        ws_booking = Booking.objects.create(
+            user=None,
+            guest_name=" =1+1",
+            guest_contact="09172222222",
+            car=self.car,
+            pickup_date=pickup,
+            return_date=pickup + timedelta(days=1),
+            pickup_time=time(9, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.COUNTER_PAYMENT,
+            daily_rate=Decimal("2000.00"),
+            number_of_days=1,
+            status=Booking.Status.PAID,
+        )
+        nl_booking = Booking.objects.create(
+            user=None,
+            guest_name="\n+2+2",
+            guest_contact="09173333333",
+            car=self.car,
+            pickup_date=pickup,
+            return_date=pickup + timedelta(days=1),
+            pickup_time=time(9, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.COUNTER_PAYMENT,
+            daily_rate=Decimal("2000.00"),
+            number_of_days=1,
+            status=Booking.Status.PAID,
+        )
+
+        xlsx_resp = self.client.get(reverse("export_bookings_xlsx"))
+        self.assertEqual(xlsx_resp.status_code, 200)
+        wb = load_workbook(BytesIO(xlsx_resp.content))
+        rows = list(wb.active.iter_rows(min_row=2, values_only=True))
+        customer_cells = {r[0] for r in rows}
+        self.assertIn("' =1+1", customer_cells)
+        self.assertIn("'\n+2+2", customer_cells)
+
+        req = RequestFactory().get("/")
+        csv_resp = export_selected(
+            None, req, Booking.objects.filter(pk__in=[ws_booking.pk, nl_booking.pk])
+        )
+        parsed = list(csv.reader(StringIO(csv_resp.content.decode("utf-8"))))
+        csv_customers = {row[1] for row in parsed[1:]}
+        self.assertEqual(csv_customers, {"' =1+1", "'\n+2+2"})
+
+        actions_src = (
+            Path(__file__).resolve().parents[2] / "bookings" / "admin" / "actions.py"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("apps.admin_panel", actions_src)

@@ -4,7 +4,6 @@ QuerySets and Managers for the bookings app.
 
 from datetime import timedelta
 
-from django.conf import settings
 from django.db import models
 
 from config.utils.availability import turnaround_buffer_days

@@ -29,6 +29,7 @@ STORAGES = {
     **STORAGES,
     "private_documents": {
         "BACKEND": "django.core.files.storage.InMemoryStorage",
+        "OPTIONS": {"base_url": None},
     },
 }
 

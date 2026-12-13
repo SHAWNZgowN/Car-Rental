@@ -3,7 +3,7 @@ import csv
 from django.contrib import admin
 from django.http import HttpResponse
 
-from apps.admin_panel.services.exports import sanitize_spreadsheet_cell
+from config.utils.sanitizers import sanitize_spreadsheet_cell
 
 DEFAULT_ACTIONS = [
     "approve_bookings",

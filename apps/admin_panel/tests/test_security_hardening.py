@@ -71,12 +71,27 @@ class AdminSecurityHardeningTests(TestCase):
             "//evil.example.com/steal",
             "javascript:alert(1)",
             "/definitely-not-a-valid-route/",
+            reverse("home"),
+            reverse("profile"),
+            reverse("adminReport"),
+            reverse("pos_create_booking"),
+            "/admin/",
         ]
         for bad in bad_urls:
             with self.subTest(confirm_url=bad):
                 resp = self.client.get(modal_url, {"confirm_url": bad})
                 self.assertEqual(resp.status_code, 400)
                 self.assertNotIn(b"hx-post=", resp.content)
+
+    def test_confirmation_modal_redirects_anonymous_to_real_login_url(self):
+        from urllib.parse import urlsplit
+
+        from django.urls import resolve
+
+        resp = self.client.get(reverse("confirmation_modal"))
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(resp["Location"].startswith(reverse("login")))
+        self.assertEqual(resolve(urlsplit(resp["Location"]).path).url_name, "login")
 
     def test_confirmation_modal_allows_valid_same_origin_path_and_allowlisted_icon(self):
         self.client.force_login(self.staff_user)
@@ -160,3 +175,74 @@ class AdminSecurityHardeningTests(TestCase):
         self.assertEqual(report_resp.status_code, 200)
         self.assertNotIn(b"toast.innerHTML", report_resp.content)
         self.assertIn(b"msgSpan.textContent", report_resp.content)
+
+    def test_walk_in_facebook_links_block_javascript_uris_and_normalize_usernames(self):
+        import json
+        from datetime import date, timedelta
+
+        car = Car.objects.create(
+            name="WalkIn Car",
+            brand=Car.Brand.TOYOTA,
+            category=Car.Category.SEDAN,
+            fuel_type=Car.FuelType.GASOLINE,
+            transmission=Car.Transmission.AUTOMATIC,
+            mileage=10000,
+            seats=5,
+            price=1000,
+        )
+        self.client.force_login(self.staff_user)
+
+        for bad_fb in ("javascript:alert(1)", "java\nscript:alert(1)", "data:text/html,1"):
+            booking = Booking.objects.create(
+                user=None,
+                guest_name="Walk In",
+                guest_contact="09170000000",
+                guest_facebook=bad_fb,
+                car=car,
+                pickup_date=date.today() + timedelta(days=1),
+                return_date=date.today() + timedelta(days=2),
+                number_of_days=1,
+                daily_rate=1000,
+                payment_method=Booking.PaymentMethod.COUNTER_PAYMENT,
+                status=Booking.Status.PAID,
+                grand_total=1000,
+            )
+            resp = self.client.get(reverse("booking_detail_modal", args=[booking.pk]))
+            self.assertEqual(resp.status_code, 200)
+            self.assertNotIn(b"javascript:", resp.content.lower())
+            self.assertNotIn(b"data:text/html", resp.content.lower())
+
+        safe_booking = Booking.objects.create(
+            user=None,
+            guest_name="Safe Walk In",
+            guest_contact="09170000001",
+            guest_facebook="juan.delacruz",
+            car=car,
+            pickup_date=date.today() + timedelta(days=1),
+            return_date=date.today() + timedelta(days=2),
+            number_of_days=1,
+            daily_rate=1000,
+            payment_method=Booking.PaymentMethod.COUNTER_PAYMENT,
+            status=Booking.Status.PAID,
+            grand_total=1000,
+        )
+        safe_resp = self.client.get(
+            reverse("booking_detail_modal", args=[safe_booking.pk])
+        )
+        self.assertContains(safe_resp, 'href="https://facebook.com/juan.delacruz"')
+
+        pos_resp = self.client.post(
+            reverse("pos_create_booking"),
+            data=json.dumps(
+                {
+                    "guest_name": "Evil Guest",
+                    "guest_contact": "09170000002",
+                    "guest_facebook": "javascript:alert(1)",
+                    "car_id": car.id,
+                    "start_date": (date.today() + timedelta(days=1)).isoformat(),
+                    "end_date": (date.today() + timedelta(days=2)).isoformat(),
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(pos_resp.status_code, 400)

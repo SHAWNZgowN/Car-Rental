@@ -153,6 +153,20 @@ class ProductionFailFastTests(SimpleTestCase):
                 self.assertIn('integrity="sha384-', tag)
                 self.assertIn('crossorigin="anonymous"', tag)
 
+    def test_admin_report_fullcalendar_cdn_pinned_with_sri(self):
+        html = (
+            ROOT
+            / "apps"
+            / "admin_panel"
+            / "templates"
+            / "admin_panel"
+            / "adminReport.html"
+        ).read_text(encoding="utf-8")
+        tags = re.findall(r"<script\b[^>]*fullcalendar[^>]*>", html)
+        self.assertEqual(len(tags), 1)
+        self.assertIn('integrity="sha384-', tags[0])
+        self.assertIn('crossorigin="anonymous"', tags[0])
+
 
 class EntryPointSettingsDefaultsTests(SimpleTestCase):
     """Seam 3: manage.py defaults to development; wsgi.py/asgi.py default to production."""

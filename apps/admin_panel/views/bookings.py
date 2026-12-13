@@ -18,6 +18,7 @@ from apps.admin_panel.filters import AdminBookingFilter
 from apps.admin_panel.permissions import in_staff_group
 from apps.bookings.helpers import check_and_cancel_expired_bookings
 from apps.bookings.models import Booking
+from config.utils.sanitizers import normalize_facebook_url
 
 staff_required = [
     login_required(login_url="staff_login"),
@@ -101,7 +102,10 @@ class BookingDetailModalView(View):
         return render(
             request,
             "admin_panel/partials/_booking_detail_modal.html",
-            {"booking": booking},
+            {
+                "booking": booking,
+                "guest_facebook_url": normalize_facebook_url(booking.guest_facebook),
+            },
         )
 
 

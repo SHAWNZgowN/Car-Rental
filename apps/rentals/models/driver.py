@@ -1,4 +1,18 @@
+import uuid
+from pathlib import Path
+
 from django.db import models
+
+from apps.users.storage import get_private_document_storage
+from apps.users.validators import ALLOWED_IDENTITY_EXTENSIONS
+
+
+def driver_license_path(instance, filename):
+    """Generate a randomized, non-predictable path for private driver license images."""
+    ext = Path(filename or "").suffix.lower()
+    if ext not in ALLOWED_IDENTITY_EXTENSIONS:
+        ext = ".jpg"
+    return f"driver_licenses/{uuid.uuid4().hex}{ext}"
 
 
 class Driver(models.Model):
@@ -16,11 +30,13 @@ class Driver(models.Model):
     last_name = models.CharField(max_length=100)
     phone_number = models.CharField(max_length=20)
     license_front = models.ImageField(
-        upload_to="drivers/licenses/",
+        upload_to=driver_license_path,
+        storage=get_private_document_storage,
         help_text="Front image of driver's license",
     )
     license_back = models.ImageField(
-        upload_to="drivers/licenses/",
+        upload_to=driver_license_path,
+        storage=get_private_document_storage,
         help_text="Back image of driver's license",
     )
     status = models.CharField(

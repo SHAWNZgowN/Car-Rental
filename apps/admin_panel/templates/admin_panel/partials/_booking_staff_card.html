@@ -237,7 +237,7 @@
                 <div>
                   <p class="text-sm text-gray-500 mb-2">Front</p>
                   {% if booking.driver.license_front %}
-                    <img src="{{ booking.driver.license_front.url }}"
+                    <img src="{% url 'driver_license_document' booking.driver.id 'license_front' %}"
                          alt="License Front"
                          class="w-full rounded-lg border shadow-sm">
                   {% else %}
@@ -249,7 +249,7 @@
                 <div>
                   <p class="text-sm text-gray-500 mb-2">Back</p>
                   {% if booking.driver.license_back %}
-                    <img src="{{ booking.driver.license_back.url }}"
+                    <img src="{% url 'driver_license_document' booking.driver.id 'license_back' %}"
                          alt="License Back"
                          class="w-full rounded-lg border shadow-sm">
                   {% else %}

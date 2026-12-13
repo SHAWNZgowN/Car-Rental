@@ -358,6 +358,50 @@ class BookingsStandardizationTests(TestCase):
         instance.refresh_from_db()
         self.assertEqual(instance.status, CarInstance.Status.AVAILABLE)
 
+    def test_cancel_booking_ui_wires_confirmation_modal_and_htmx_redirect(self):
+        """My Bookings Cancel buttons pass confirmUrl to confirmation_modal and HTMX POST returns HX-Redirect."""
+        for status in (
+            Booking.Status.PENDING,
+            Booking.Status.APPROVED,
+            Booking.Status.PENDING_CONFIRMATION,
+        ):
+            booking = Booking.objects.create(
+                user=self.user,
+                car=self.car,
+                pickup_date=self.booking_pending.pickup_date,
+                return_date=self.booking_pending.return_date,
+                pickup_location=self.pickup_location,
+                payment_method=Booking.PaymentMethod.COUNTER_PAYMENT,
+                daily_rate=Decimal("2000.00"),
+                number_of_days=2,
+                total_price=Decimal("4000.00"),
+                grand_total=Decimal("4000.00"),
+                status=status,
+            )
+            cancel_url = reverse("cancel_booking", kwargs={"booking_id": booking.id})
+            tab = (
+                "advance"
+                if status == Booking.Status.PENDING_CONFIRMATION
+                else "recent"
+            )
+            with self.subTest(status=status):
+                list_resp = self.client.get(reverse("booking_list"), {"tab": tab})
+                self.assertEqual(list_resp.status_code, 200)
+                self.assertContains(list_resp, f'confirmUrl: "{cancel_url}"')
+                self.assertNotContains(list_resp, "onConfirm:")
+
+                modal_resp = self.client.get(
+                    reverse("confirmation_modal"), {"confirm_url": cancel_url}
+                )
+                self.assertEqual(modal_resp.status_code, 200)
+                self.assertContains(modal_resp, f'hx-post="{cancel_url}"')
+
+                cancel_resp = self.client.post(cancel_url, HTTP_HX_REQUEST="true")
+                self.assertEqual(cancel_resp.status_code, 200)
+                self.assertEqual(cancel_resp["HX-Redirect"], reverse("booking_list"))
+                booking.refresh_from_db()
+                self.assertEqual(booking.status, Booking.Status.CANCELED)
+
     def test_view_booking_receipt(self):
         """Receipt view renders receipt template when payment receipt exists."""
         payment = Payment.objects.create(

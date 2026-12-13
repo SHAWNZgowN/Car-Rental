@@ -107,6 +107,42 @@ class BookingAdminSecurityAndQualityTests(SimpleTestCase):
         self.assertIn("Declined by:</strong> N/A", html)
         self.assertIn("Date:</strong> N/A", html)
 
+    def test_car_display_escapes_html_and_braces_in_plate_number(self):
+        booking = Mock(
+            car=Mock(id=7, brand="toyota", name="Vios"),
+            car_instance=Mock(plate_number='<img src=x onerror=alert(1)>{0}'),
+        )
+        html = str(self.admin.car_display(booking))
+        self.assertNotIn("<img", html)
+        self.assertIn("&lt;img src=x onerror=alert(1)&gt;{0}", html)
+
+    def test_customer_display_and_user_booking_stats_render_safely(self):
+        from django.contrib.auth.models import User
+
+        from apps.users.admin import UserAdmin
+
+        booking = Mock(
+            user=Mock(
+                id=3,
+                username="cust",
+                email="cust@example.com",
+                get_full_name=Mock(return_value="<b>Cust</b>"),
+                profile=Mock(status="Verified"),
+            )
+        )
+        html = str(self.admin.customer_display(booking))
+        self.assertNotIn("<b>Cust</b>", html)
+        self.assertIn("&lt;b&gt;Cust&lt;/b&gt;", html)
+
+        user_admin = UserAdmin(User, self.site)
+        stats_html = str(
+            user_admin.booking_stats(
+                Mock(total_bookings=5, completed_bookings=3, active_bookings=2)
+            )
+        )
+        self.assertIn("2 Active", stats_html)
+        self.assertIn("3/5 completed", stats_html)
+
     # -------------------------------------------------------------------------
     # 2. Admin Action Permissions Verification
     # -------------------------------------------------------------------------

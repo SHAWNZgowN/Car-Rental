@@ -4,15 +4,20 @@ Views for the rentals app.
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 
-from apps.rentals.models import Car
+from apps.admin_panel.permissions import in_staff_group
+from apps.bookings.models import Booking
+from apps.rentals.models import Car, Driver
 from apps.rentals.services import (
     CarCatalogService,
     build_booking_entry_context,
     user_can_start_booking,
 )
+from apps.users.storage import build_private_document_response
+
+DRIVER_LICENSE_FIELDS = frozenset({"license_front", "license_back"})
 
 
 def about(request: HttpRequest) -> HttpResponse:
@@ -65,3 +70,28 @@ def book_car(request: HttpRequest, car_id: int) -> HttpResponse:
 
     context = build_booking_entry_context(request, car)
     return render(request, "bookings/bookings.html", context)
+
+
+@login_required
+def serve_driver_license(
+    request: HttpRequest, driver_id: int, field_name: str
+) -> HttpResponse:
+    """Serve a private driver's license image only to staff or assigned booking customers."""
+    if field_name not in DRIVER_LICENSE_FIELDS:
+        raise Http404
+
+    driver = get_object_or_404(Driver, pk=driver_id)
+    is_authorized = (
+        request.user.is_staff
+        or request.user.is_superuser
+        or in_staff_group(request.user)
+        or Booking.objects.filter(user=request.user, driver=driver)
+        .exclude(status__in=[Booking.Status.CANCELED, Booking.Status.DECLINED])
+        .exists()
+    )
+    if not is_authorized:
+        return HttpResponseForbidden(
+            "You do not have permission to access this document."
+        )
+
+    return build_private_document_response(getattr(driver, field_name, None))

@@ -4,8 +4,8 @@ import logging
 from datetime import timedelta
 from decimal import Decimal
 
-from django.contrib.auth.models import User
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 

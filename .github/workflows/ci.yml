@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: car_rental_db_test
+          POSTGRES_USER: shawn
+          POSTGRES_PASSWORD: "151815"
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_USER: shawn
+      DB_PASSWORD: "151815"
+      TEST_DB_NAME: car_rental_db_test
+      SECRET_KEY: ci-test-secret-key
+      DATABASE_URL: postgresql://shawn:151815@127.0.0.1:5432/car_rental_db_test
+      CLOUDINARY_CLOUD_NAME: ci_cloud
+      CLOUDINARY_API_KEY: ci_key
+      CLOUDINARY_API_SECRET: ci_secret
+      ALLOWED_HOSTS: localhost,127.0.0.1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt ruff djlint
+
+      - name: Python lint (ruff)
+        run: ruff check .
+
+      - name: Template lint (djlint)
+        run: djlint --lint templates apps
+
+      - name: Migration sync check
+        run: python manage.py makemigrations --check --dry-run --settings=config.settings.test
+
+      - name: Run Django test suite
+        run: python manage.py test --settings=config.settings.test

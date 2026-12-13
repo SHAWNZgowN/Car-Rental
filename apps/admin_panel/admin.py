@@ -67,7 +67,11 @@ class NotificationAdmin(admin.ModelAdmin):
     def title_display(self, obj):
         title = obj.title or obj.get_notification_type_display()
         icon_html = (
-            f'<i class="fa {obj.icon}" style="color: {obj.color}; margin-right: 8px;"></i>'
+            format_html(
+                '<i class="fa {}" style="color: {}; margin-right: 8px;"></i>',
+                obj.icon,
+                obj.color,
+            )
             if obj.icon
             else ""
         )

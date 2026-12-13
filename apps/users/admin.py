@@ -93,14 +93,25 @@ class UserAdmin(BaseUserAdmin):
         if total == 0:
             return format_html('<span style="color: #9ca3af;">No bookings</span>')
 
-        html = (
-            f'<span title="Total: {total}, Completed: {completed}, Active: {active}">'
+        active_badge = (
+            format_html(
+                '<span style="background-color: #3b82f6; color: white; padding: 2px 6px; '
+                'border-radius: 4px; font-size: 10px; margin-right: 4px;">{} Active</span>',
+                active,
+            )
+            if active > 0
+            else ""
         )
-        if active > 0:
-            html += f'<span style="background-color: #3b82f6; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-right: 4px;">{active} Active</span>'
-        html += f'<span style="color: #6b7280;">{completed}/{total} completed</span>'
-        html += "</span>"
-        return format_html(html)
+        return format_html(
+            '<span title="Total: {}, Completed: {}, Active: {}">{}'
+            '<span style="color: #6b7280;">{}/{} completed</span></span>',
+            total,
+            completed,
+            active,
+            active_badge,
+            completed,
+            total,
+        )
 
 
 # Unregister the default User admin and register our custom one

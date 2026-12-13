@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.admin_panel.filters import (
     AdminBookingFilter,
@@ -134,7 +135,7 @@ class AdminPanelStandardizationTests(TestCase):
 
     def test_admin_panel_filters_module(self):
         """Verify filtering functions in admin_panel/filters.py."""
-        today = date.today()
+        today = timezone.localdate()
         base_qs = Booking.objects.for_admin()
 
         # AdminBookingFilter.filter_tab for 'bookings'
@@ -151,11 +152,32 @@ class AdminPanelStandardizationTests(TestCase):
         created_today_qs = apply_created_period_filter(base_qs, "today", today)
         self.assertIn(self.booking, created_today_qs)
 
-        # Scheduled period filtering
-        scheduled_qs = apply_scheduled_period_filter(
-            base_qs, "week", today, "pickup_date"
+        # Scheduled period filtering (deterministic across all weekdays including Sat/Sun)
+        friday = date(2026, 6, 12)
+        next_monday = date(2026, 6, 15)
+        self.booking.pickup_date = friday
+        self.booking.return_date = date(2026, 6, 14)
+        self.booking.save(update_fields=["pickup_date", "return_date"])
+        next_week_booking = Booking.objects.create(
+            user=self.customer,
+            car=self.car,
+            pickup_date=next_monday,
+            return_date=date(2026, 6, 17),
+            pickup_location=self.pickup_location,
+            payment_method=Booking.PaymentMethod.COUNTER_PAYMENT,
+            daily_rate=Decimal("3500.00"),
+            number_of_days=2,
+            total_price=Decimal("7000.00"),
+            grand_total=Decimal("7000.00"),
+            status=Booking.Status.PENDING,
         )
-        self.assertIn(self.booking, scheduled_qs)
+        for ref_day in (date(2026, 6, 10), date(2026, 6, 13), date(2026, 6, 14)):
+            with self.subTest(ref_day=ref_day):
+                scheduled_qs = apply_scheduled_period_filter(
+                    base_qs, "week", ref_day, "pickup_date"
+                )
+                self.assertIn(self.booking, scheduled_qs)
+                self.assertNotIn(next_week_booking, scheduled_qs)
 
         # Car filters
         car_qs = apply_admin_car_filters(

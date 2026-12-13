@@ -143,10 +143,10 @@
                 <a href="tel:{{ booking.guest_contact }}"
                    class="text-blue-600 hover:underline">{{ booking.guest_contact }}</a>
               </div>
-              {% if booking.guest_facebook %}
+              {% if guest_facebook_url %}
                 <div class="flex items-center text-sm">
                   <i class="fab fa-facebook w-5 text-gray-400"></i>
-                  <a href="{{ booking.guest_facebook }}"
+                  <a href="{{ guest_facebook_url }}"
                      target="_blank"
                      rel="noopener noreferrer"
                      class="text-blue-600 hover:underline">Facebook Profile</a>

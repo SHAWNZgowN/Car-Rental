@@ -10,6 +10,7 @@ from apps.bookings.helpers import (
 from apps.bookings.models import Booking, PickupLocation
 from apps.bookings.services.pricing import BookingPricingService
 from apps.rentals.models import Car, Driver
+from config.utils.sanitizers import normalize_facebook_url
 
 
 def build_pos_page_context():
@@ -90,7 +91,12 @@ def create_pos_booking_from_payload(data, processed_by):
     guest_name = data.get("guest_name", "").strip()
     guest_contact = data.get("guest_contact", "").strip()
     guest_license = data.get("guest_license", "").strip()
-    guest_facebook = data.get("guest_facebook", "").strip()
+    guest_facebook_raw = data.get("guest_facebook", "").strip()
+    guest_facebook = None
+    if guest_facebook_raw:
+        guest_facebook = normalize_facebook_url(guest_facebook_raw)
+        if not guest_facebook:
+            raise ValueError("Invalid Facebook link or username")
 
     car_id = data.get("car_id")
     start_date_str = data.get("start_date")

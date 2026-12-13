@@ -155,14 +155,16 @@ class BookingAdmin(admin.ModelAdmin):
                 == "Verified"
             )
             verification = (
-                ' <span style="color: #10b981;">✓</span>' if is_verified else ""
+                format_html(' <span style="color: #10b981;">{}</span>', "✓")
+                if is_verified
+                else ""
             )
             return format_html(
                 '<a href="/admin/auth/user/{}/change/" style="font-weight: 500;">{}</a>'
                 '{}<br><small style="color: #6b7280;">{}</small>',
                 obj.user.id,
                 full_name,
-                format_html(verification),
+                verification,
                 obj.user.email,
             )
         return format_html(
@@ -176,7 +178,10 @@ class BookingAdmin(admin.ModelAdmin):
     @admin.display(description="Vehicle", ordering="car__name")
     def car_display(self, obj):
         plate = (
-            f'<br><small style="color: #6b7280; font-family: monospace;">{obj.car_instance.plate_number}</small>'
+            format_html(
+                '<br><small style="color: #6b7280; font-family: monospace;">{}</small>',
+                obj.car_instance.plate_number,
+            )
             if obj.car_instance
             else ""
         )
@@ -185,7 +190,7 @@ class BookingAdmin(admin.ModelAdmin):
             obj.car.id,
             obj.car.brand.title(),
             obj.car.name,
-            format_html(plate),
+            plate,
         )
 
     @admin.display(description="Period", ordering="pickup_date")

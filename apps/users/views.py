@@ -3,20 +3,16 @@ Views for the users app.
 """
 
 import json
-import mimetypes
 from functools import wraps
-from pathlib import Path
 
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.db import IntegrityError
 from django.http import (
-    FileResponse,
     Http404,
     HttpResponse,
     HttpResponseForbidden,
-    HttpResponseRedirect,
 )
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -34,6 +30,7 @@ from apps.users.services import (
     mark_customer_notification_read_for_user,
     validate_registration,
 )
+from apps.users.storage import build_private_document_response
 from config.utils.messages import add_message
 from config.utils.rate_limit import is_rate_limited
 
@@ -179,23 +176,7 @@ def serve_identity_document(request, profile_id: int, field_name: str):
         )
 
     doc_field = getattr(profile, field_name, None)
-    if not doc_field or not doc_field.name:
-        raise Http404
-
-    if hasattr(doc_field.storage, "signed_url"):
-        response = HttpResponseRedirect(doc_field.storage.signed_url(doc_field.name))
-        response["Cache-Control"] = "private, no-store"
-        return response
-
-    if not doc_field.storage.exists(doc_field.name):
-        raise Http404
-
-    content_type = mimetypes.guess_type(doc_field.name)[0] or "application/octet-stream"
-    response = FileResponse(doc_field.open("rb"), content_type=content_type)
-    response["Cache-Control"] = "private, no-store"
-    response["X-Content-Type-Options"] = "nosniff"
-    response["Content-Disposition"] = f'inline; filename="{Path(doc_field.name).name}"'
-    return response
+    return build_private_document_response(doc_field)
 
 
 @login_required

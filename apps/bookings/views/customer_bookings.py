@@ -6,7 +6,9 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from config.utils.messages import add_message
@@ -84,6 +86,14 @@ def booking_list(request):
     )
 
 
+def _redirect_booking_list(request):
+    if getattr(request, "htmx", False) or request.headers.get("HX-Request") == "true":
+        response = HttpResponse(status=200)
+        response["HX-Redirect"] = reverse("booking_list")
+        return response
+    return redirect("booking_list")
+
+
 @login_required
 @require_POST
 def cancel_booking(request, booking_id):
@@ -92,7 +102,7 @@ def cancel_booking(request, booking_id):
     can_cancel, err_msg = can_cancel_booking(request.user, booking)
     if not can_cancel:
         add_message(request, err_msg, level="error")
-        return redirect("booking_list")
+        return _redirect_booking_list(request)
 
     try:
         success, message = cancel_customer_booking(booking, user=request.user)
@@ -106,4 +116,4 @@ def cancel_booking(request, booking_id):
             level="error",
         )
 
-    return redirect("booking_list")
+    return _redirect_booking_list(request)

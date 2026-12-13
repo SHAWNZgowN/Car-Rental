@@ -1,10 +1,10 @@
-import os
 import subprocess
 import sys
 from pathlib import Path
 
 from django.conf import settings
-from django.test import SimpleTestCase
+from django.core.management import call_command
+from django.test import SimpleTestCase, TestCase
 
 
 class ArchitectureLayoutAuditTests(SimpleTestCase):
@@ -53,35 +53,25 @@ class ArchitectureLayoutAuditTests(SimpleTestCase):
         )
 
 
-class DatabaseMigrationIntegrityTests(SimpleTestCase):
-    """Verify database migrations integrity in an isolated execution."""
-
-    def _get_dev_env(self):
-        env = dict(os.environ)
-        env["DJANGO_SETTINGS_MODULE"] = "config.settings.development"
-        return env
+class DatabaseMigrationIntegrityTests(TestCase):
+    """Verify database migrations integrity without depending on local dev DB state."""
 
     def test_database_migrations_check(self):
-        """Run python manage.py migrate --check to ensure no pending migrations."""
-        result = subprocess.run(
-            [sys.executable, "manage.py", "migrate", "--check"],
-            cwd=settings.BASE_DIR,
-            env=self._get_dev_env(),
-            capture_output=True,
-            text=True,
-        )
-        self.assertEqual(
-            result.returncode,
-            0,
-            f"migrate --check failed:\nSTDOUT: {result.stdout}\nSTDERR: {result.stderr}",
-        )
+        """Ensure all migrations are cleanly applied on the active test database."""
+        call_command("migrate", "--check", verbosity=0)
 
     def test_no_uncreated_migrations(self):
         """Run python manage.py makemigrations --check --dry-run to ensure schema is in sync."""
         result = subprocess.run(
-            [sys.executable, "manage.py", "makemigrations", "--check", "--dry-run"],
+            [
+                sys.executable,
+                "manage.py",
+                "makemigrations",
+                "--check",
+                "--dry-run",
+                "--settings=config.settings.test",
+            ],
             cwd=settings.BASE_DIR,
-            env=self._get_dev_env(),
             capture_output=True,
             text=True,
         )

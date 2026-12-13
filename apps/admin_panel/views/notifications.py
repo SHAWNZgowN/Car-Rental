@@ -71,6 +71,14 @@ ALLOWED_CONFIRMATION_ICONS = frozenset(
     }
 )
 ALLOWED_MODAL_TYPES = frozenset({"danger", "warning", "info"})
+ALLOWED_CONFIRM_URL_PREFIXES = (
+    "/admin_panel/adminBookings/",
+    "/admin_panel/bookings/",
+    "/admin_panel/cars/",
+    "/admin_panel/notifications/",
+    "/bookings/cancel/",
+    "/accounts/logout/",
+)
 
 
 def _is_valid_confirm_url(url: str) -> bool:
@@ -78,14 +86,17 @@ def _is_valid_confirm_url(url: str) -> bool:
         return False
     if not url_has_allowed_host_and_scheme(url, allowed_hosts=None):
         return False
+    path = urlsplit(url).path
+    if ".." in path.split("/") or not path.startswith(ALLOWED_CONFIRM_URL_PREFIXES):
+        return False
     try:
-        resolve(urlsplit(url).path)
+        resolve(path)
     except Resolver404:
         return False
     return True
 
 
-@login_required(login_url="signIn")
+@login_required(login_url="login")
 def confirmation_modal(request):
     """
     Return confirmation modal content with dynamic context.
