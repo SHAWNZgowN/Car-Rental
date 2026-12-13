@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from django.db import transaction
+from django.db.models import Count, Q
 from django.utils import timezone
 
 from apps.bookings.helpers import (
@@ -9,7 +10,7 @@ from apps.bookings.helpers import (
 )
 from apps.bookings.models import Booking, PickupLocation
 from apps.bookings.services.pricing import BookingPricingService
-from apps.rentals.models import Car, Driver
+from apps.rentals.models import Car, CarInstance, Driver
 from config.utils.sanitizers import normalize_facebook_url
 
 
@@ -22,36 +23,53 @@ def build_pos_page_context():
 
 
 def get_available_cars_for_range(start_date, end_date):
-    available_cars = []
+    blocking = list(
+        Booking.objects.blocking_overlap(start_date, end_date).values(
+            "car_id", "car_instance_id", "blocks_car_instance_id"
+        )
+    )
+    held_instance_ids = {
+        b["car_instance_id"] for b in blocking if b["car_instance_id"]
+    } | {
+        b["blocks_car_instance_id"] for b in blocking if b["blocks_car_instance_id"]
+    }
+    unassigned_blocking_by_car: dict[int, int] = {}
+    for b in blocking:
+        if not b["car_instance_id"] and not b["blocks_car_instance_id"]:
+            unassigned_blocking_by_car[b["car_id"]] = (
+                unassigned_blocking_by_car.get(b["car_id"], 0) + 1
+            )
 
-    for car in Car.objects.all().prefetch_related("instances"):
-        for instance in car.instances.all():
-            if instance.status == "available":
-                conflicting = Booking.objects.filter(
-                    car_instance=instance,
-                    status__in=[Booking.Status.APPROVED, Booking.Status.PAID],
-                    pickup_date__lte=end_date,
-                    return_date__gte=start_date,
-                ).exists()
-                if not conflicting:
-                    available_cars.append(
-                        {
-                            "id": car.id,
-                            "name": car.name,
-                            "category_display": (
-                                car.get_category_display()
-                                if hasattr(car, "get_category_display")
-                                else car.category
-                            ),
-                            "image_url": (
-                                car.image.url
-                                if car.image
-                                else "/static/images/placeholder-car.jpg"
-                            ),
-                            "daily_rate": car.price,
-                        }
-                    )
-                    break
+    cars = Car.objects.annotate(
+        free_instances=Count(
+            "instances",
+            filter=Q(instances__status=CarInstance.Status.AVAILABLE)
+            & ~Q(instances__pk__in=held_instance_ids),
+            distinct=True,
+        )
+    ).filter(free_instances__gt=0)
+
+    available_cars = []
+    for car in cars:
+        if car.free_instances - unassigned_blocking_by_car.get(car.id, 0) <= 0:
+            continue
+        available_cars.append(
+            {
+                "id": car.id,
+                "name": car.name,
+                "category_display": (
+                    car.get_category_display()
+                    if hasattr(car, "get_category_display")
+                    else car.category
+                ),
+                "image_url": (
+                    car.image.url
+                    if car.image
+                    else "/static/images/placeholder-car.jpg"
+                ),
+                "daily_rate": car.price,
+            }
+        )
 
     return available_cars
 
@@ -148,15 +166,6 @@ def create_pos_booking_from_payload(data, processed_by):
 
     pickup_location = PickupLocation.get_rental_office()
 
-    driver = None
-    if with_driver and driver_id:
-        try:
-            driver = Driver.objects.select_for_update().get(pk=driver_id)
-        except Driver.DoesNotExist as exc:
-            raise ValueError("Selected driver not found") from exc
-        if not driver.is_available_for_dates(pickup_date, return_date):
-            raise ValueError("Selected driver is not available for these dates")
-
     booking = Booking(
         user=None,
         car=car,
@@ -166,7 +175,7 @@ def create_pos_booking_from_payload(data, processed_by):
         pickup_location=pickup_location,
         payment_method=Booking.PaymentMethod.COUNTER_PAYMENT,
         with_driver=with_driver,
-        driver=driver,
+        driver=None,
         daily_rate=car.price,
         number_of_days=num_days,
         status=Booking.Status.APPROVED,
@@ -182,7 +191,18 @@ def create_pos_booking_from_payload(data, processed_by):
     if not success:
         raise ValueError(f"Failed to assign vehicle: {message}")
 
-    if driver:
+    driver = None
+    if with_driver and driver_id:
+        try:
+            driver = Driver.objects.select_for_update().get(pk=driver_id)
+        except Driver.DoesNotExist as exc:
+            raise ValueError("Selected driver not found") from exc
+        if not driver.is_available_for_dates(
+            pickup_date, return_date, exclude_booking_pk=booking.pk
+        ):
+            raise ValueError("Selected driver is not available for these dates")
+        booking.driver = driver
+        booking.save(update_fields=["driver", "updated_at"])
         driver.status = Driver.Status.UNAVAILABLE
         driver.save(update_fields=["status"])
 

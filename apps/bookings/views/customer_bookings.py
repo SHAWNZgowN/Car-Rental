@@ -18,7 +18,7 @@ from ..models import Booking, BookingExtension
 from ..permissions import can_cancel_booking
 from ..services.cancellations import (
     cancel_customer_booking,
-    check_and_cancel_expired_bookings,
+    check_and_cancel_expired_bookings_throttled,
 )
 from .checkout import checkout, locate_return, view_booking_receipt
 from .customer_modals import (
@@ -42,7 +42,7 @@ __all__ = [
 @login_required
 def booking_list(request):
     """Display the logged-in user's bookings with tab filtering and pagination."""
-    check_and_cancel_expired_bookings()
+    check_and_cancel_expired_bookings_throttled()
     tab = request.GET.get("tab", "recent")
 
     base_queryset = (

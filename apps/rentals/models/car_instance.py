@@ -94,7 +94,7 @@ class CarInstance(models.Model):
             Booking.objects.filter(
                 car_instance=self, status=Booking.Status.PENALTY
             )
-            .order_by("-return_date")
+            .order_by("-return_date", "-pk")
             .first()
         )
         if penalty:
@@ -104,28 +104,37 @@ class CarInstance(models.Model):
             return (False, None)
 
         if self.status == self.Status.AVAILABLE:
-            # Free now, but an assigned future booking may still occupy the target date
-            conflicting = Booking.objects.filter(
-                car_instance=self,
-                status__in=[
-                    Booking.Status.PENDING,
-                    Booking.Status.APPROVED,
-                    Booking.Status.PAID,
-                ],
-                pickup_date__lte=target_date,
-                return_date__gt=target_date - buffer,
-            ).first()
+            # Free now, but an assigned or shadow-locked future booking may still occupy target_date
+            conflicting = (
+                Booking.objects.filter(
+                    models.Q(car_instance=self) | models.Q(blocks_car_instance=self),
+                    status__in=[
+                        Booking.Status.PENDING,
+                        Booking.Status.PENDING_CONFIRMATION,
+                        Booking.Status.APPROVED,
+                        Booking.Status.PAID,
+                    ],
+                    pickup_date__lte=target_date,
+                    return_date__gt=target_date - buffer,
+                )
+                .order_by("-return_date", "-pk")
+                .first()
+            )
             if conflicting:
                 return (False, conflicting)
             return (True, None)
 
-        # For IN_USE or BOOKED, find the active rental
+        # For IN_USE or BOOKED, find the active/pending rental deterministically
         active_booking = (
             Booking.objects.filter(
                 car_instance=self,
-                status__in=[Booking.Status.PAID, Booking.Status.APPROVED],
+                status__in=[
+                    Booking.Status.PAID,
+                    Booking.Status.APPROVED,
+                    Booking.Status.PENDING,
+                ],
             )
-            .order_by("-return_date")
+            .order_by("-return_date", "-pk")
             .first()
         )
 

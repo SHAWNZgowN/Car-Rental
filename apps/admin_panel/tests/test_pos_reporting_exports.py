@@ -401,3 +401,65 @@ class PosReportingExportTests(TestCase):
             Path(__file__).resolve().parents[2] / "bookings" / "admin" / "actions.py"
         ).read_text(encoding="utf-8")
         self.assertNotIn("apps.admin_panel", actions_src)
+
+    def test_pos_available_cars_excludes_penalty_pending_shadow_locks_and_buffers(self):
+        from apps.admin_panel.services.pos import get_available_cars_for_range
+
+        today = date.today()
+        start = today + timedelta(days=10)
+        end = today + timedelta(days=12)
+
+        # Baseline: car is available
+        self.assertEqual([c["id"] for c in get_available_cars_for_range(start, end)], [self.car.id])
+
+        # 1. Overdue PENALTY blocks any future range
+        pen = Booking.objects.create(
+            user=self.customer,
+            car=self.car,
+            car_instance=self.instance,
+            pickup_date=today - timedelta(days=5),
+            return_date=today - timedelta(days=3),
+            pickup_time=time(9, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.COUNTER_PAYMENT,
+            daily_rate=Decimal("2000.00"),
+            number_of_days=2,
+            status=Booking.Status.PENALTY,
+        )
+        self.assertEqual(get_available_cars_for_range(start, end), [])
+        pen.delete()
+
+        # 2. PENDING_CONFIRMATION shadow lock blocks overlapping range
+        shadow = Booking.objects.create(
+            user=self.customer,
+            car=self.car,
+            blocks_car_instance=self.instance,
+            pickup_date=start,
+            return_date=end,
+            pickup_time=time(9, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.COUNTER_PAYMENT,
+            daily_rate=Decimal("2000.00"),
+            number_of_days=2,
+            status=Booking.Status.PENDING_CONFIRMATION,
+        )
+        self.assertEqual(get_available_cars_for_range(start, end), [])
+        shadow.delete()
+
+        # 3. PENDING booking + turnaround buffer blocks adjacent range
+        pending = Booking.objects.create(
+            user=self.customer,
+            car=self.car,
+            car_instance=self.instance,
+            pickup_date=today + timedelta(days=7),
+            return_date=today + timedelta(days=9),
+            pickup_time=time(9, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.COUNTER_PAYMENT,
+            daily_rate=Decimal("2000.00"),
+            number_of_days=2,
+            status=Booking.Status.PENDING,
+        )
+        # 1 day after return_date=day 9 is inside 48h (2-day) turnaround buffer
+        self.assertEqual(get_available_cars_for_range(start, end), [])
+        pending.delete()

@@ -37,6 +37,7 @@ from apps.bookings.services.intake_submission import (
     build_submission as assemble_submission,
 )
 from apps.rentals.models import Car, CarInstance
+from apps.users.models import Profile
 
 logger = logging.getLogger(__name__)
 
@@ -98,8 +99,21 @@ class BookingIntakeService:
     def create_booking_from_submission(
         cls, request, car: Car, submission: BookingSubmission
     ) -> Booking:
-        """Atomically persist booking, associate customer profile, and assign car instance."""
+        """Upload identity documents outside DB locks, then atomically persist booking."""
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        if not profile.can_book(target_pickup_date=submission.pickup_date):
+            raise BookingIntakeError(
+                "You cannot make a new booking at this time. "
+                "Please complete your existing booking or verify your account.",
+                redirect_name="booking_list",
+            )
+
+        uploaded_paths: dict[str, str] = {}
         try:
+            uploaded_paths = CustomerIntakeService.upload_identity_documents(
+                request.FILES,
+                with_driver=submission.with_driver,
+            )
             with transaction.atomic():
                 lock_and_verify_customer_eligibility(
                     request.user,
@@ -109,8 +123,9 @@ class BookingIntakeService:
                 CustomerIntakeService.update_customer_profile(
                     request.user,
                     submission.personal_info,
-                    request.FILES,
+                    {},
                     with_driver=submission.with_driver,
+                    preuploaded_paths=uploaded_paths,
                 )
 
                 status = (
@@ -142,8 +157,10 @@ class BookingIntakeService:
                 cls._create_admin_notifications(booking)
                 return booking
         except BookingIntakeError:
+            CustomerIntakeService.cleanup_uploaded_documents(uploaded_paths)
             raise
         except Exception as exc:
+            CustomerIntakeService.cleanup_uploaded_documents(uploaded_paths)
             logger.exception("Error creating booking from submission")
             raise BookingIntakeError(
                 "An unexpected error occurred while saving your booking. Please try again."
@@ -233,13 +250,16 @@ class BookingIntakeService:
 
     @classmethod
     def _create_admin_notifications(cls, booking: Booking) -> None:
-        admins = User.objects.filter(is_staff=True)
-        for admin in admins:
-            Notification.objects.create(
-                user=admin,
-                message=f"New booking #{booking.id} from {booking.user.username} requires approval.",
-                link=f"/admin_panel/adminBookings/?tab=bookings&highlight={booking.id}",
-            )
+        Notification.objects.bulk_create(
+            [
+                Notification(
+                    user=admin,
+                    message=f"New booking #{booking.id} from {booking.user.username} requires approval.",
+                    link=f"/admin_panel/adminBookings/?tab=bookings&highlight={booking.id}",
+                )
+                for admin in User.objects.filter(is_staff=True)
+            ]
+        )
 
 
 __all__ = [

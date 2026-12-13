@@ -16,7 +16,7 @@ from django.views import View
 
 from apps.admin_panel.filters import AdminBookingFilter
 from apps.admin_panel.permissions import in_staff_group
-from apps.bookings.helpers import check_and_cancel_expired_bookings
+from apps.bookings.helpers import check_and_cancel_expired_bookings_throttled
 from apps.bookings.models import Booking
 from config.utils.sanitizers import normalize_facebook_url
 
@@ -46,7 +46,7 @@ class BookingListPartialView(View):
 
     def get(self, request, tab):
         if tab == "bookings":
-            check_and_cancel_expired_bookings()
+            check_and_cancel_expired_bookings_throttled()
 
         if tab == "accounts":
             users = (
@@ -83,7 +83,7 @@ class BookingListPartialView(View):
         page_obj = paginator.get_page(page_number)
         context["bookings"] = page_obj
 
-        if page_number and int(page_number) > 1:
+        if page_number and page_obj.number > 1:
             return render(
                 request, "admin_panel/partials/_booking_card_list.html", context
             )

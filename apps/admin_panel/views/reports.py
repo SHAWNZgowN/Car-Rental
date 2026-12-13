@@ -200,7 +200,12 @@ def print_report_view(request):
     bookings_list = list(bookings)
     total_records = len(bookings_list)
     total_grand_total = sum(b.grand_total or 0 for b in bookings_list)
-    total_penalties = sum(b.penalty_total or 0 for b in bookings_list)
+    total_penalties = sum(
+        (b.penalty_total if b.penalty_total is not None else b.penalty_amount)
+        or Decimal("0.00")
+        for b in bookings_list
+        if b.penalty_status == "paid"
+    )
     combined_total = total_grand_total + total_penalties
 
     context = {

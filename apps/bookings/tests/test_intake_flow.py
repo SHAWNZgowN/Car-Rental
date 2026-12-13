@@ -412,3 +412,90 @@ class BookingIntakeFlowTests(TestCase):
         msgs = [m.message for m in get_messages(resp.wsgi_request)]
         self.assertTrue(msgs)
         self.assertFalse(any("RAW_SQL_INTERNAL_SECRET" in m for m in msgs))
+
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT, STORAGES=TEST_STORAGES)
+class IdentityDocumentUploadTransactionTests(
+    __import__("django.test", fromlist=["TransactionTestCase"]).TransactionTestCase
+):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="upload_tx@example.com",
+            email="upload_tx@example.com",
+            password="pass",
+            first_name="Upload",
+            last_name="Tester",
+        )
+        self.location = PickupLocation.objects.create(
+            name="Upload Office", latitude=14.5995, longitude=120.9842
+        )
+        self.car = Car.objects.create(
+            name="Upload Vios",
+            brand=Car.Brand.TOYOTA,
+            category=Car.Category.SEDAN,
+            fuel_type=Car.FuelType.GASOLINE,
+            transmission=Car.Transmission.AUTOMATIC,
+            mileage=10000,
+            seats=5,
+            price=Decimal("2500.00"),
+        )
+        self.instance = CarInstance.objects.create(
+            car=self.car,
+            plate_number="UPL-001",
+            mileage=10000,
+            status=CarInstance.Status.AVAILABLE,
+        )
+        self.pickup_date = timezone.localdate() + timedelta(days=3)
+        self.return_date = self.pickup_date + timedelta(days=2)
+
+    def test_identity_documents_upload_outside_atomic_transaction(self):
+        from unittest.mock import patch
+
+        from django.db import connection
+
+        self.client.force_login(self.user)
+        session = self.client.session
+        session["selected_car"] = {"id": self.car.id}
+        session["booking_details"] = {
+            "pickup_date": self.pickup_date.isoformat(),
+            "return_date": self.return_date.isoformat(),
+            "pickup_time": "10:00 AM",
+            "pickup_time_24hr": "10:00",
+            "pickup_location": self.location.name,
+            "payment_method": Booking.PaymentMethod.ONLINE_PAYMENT,
+            "with_driver": False,
+            "is_advance_booking": False,
+        }
+        session["personal_info"] = {
+            "first_name": "Upload",
+            "last_name": "Tester",
+            "fb_username": "upload.tester",
+            "phone": "09171234567",
+        }
+        session.save()
+
+        storage = Profile._meta.get_field("valid_id_front").storage
+        original_save = storage.save
+        atomic_states = []
+
+        def tracked_save(name, content, *args, **kwargs):
+            atomic_states.append(connection.in_atomic_block)
+            return original_save(name, content, *args, **kwargs)
+
+        with patch.object(storage, "save", side_effect=tracked_save):
+            resp = self.client.post(
+                reverse("submit_booking", kwargs={"car_id": self.car.id}),
+                {
+                    "valid_id_front": make_uploaded_image("id-f.jpg"),
+                    "valid_id_back": make_uploaded_image("id-b.jpg"),
+                    "drivers_license_front": make_uploaded_image("dl-f.jpg"),
+                    "drivers_license_back": make_uploaded_image("dl-b.jpg"),
+                },
+            )
+
+        self.assertRedirects(resp, reverse("booking_list"), fetch_redirect_response=False)
+        self.assertEqual(len(atomic_states), 4)
+        self.assertTrue(all(in_tx is False for in_tx in atomic_states))
+        profile = Profile.objects.get(user=self.user)
+        self.assertTrue(bool(profile.valid_id_front.name))
+        self.assertTrue(bool(profile.drivers_license_back.name))

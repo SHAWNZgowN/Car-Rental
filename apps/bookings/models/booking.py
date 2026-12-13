@@ -56,8 +56,8 @@ class Booking(BookingExtensionMixin, models.Model):
         max_length=25, choices=Status.choices, default=Status.PENDING
     )
     penalty_status = models.CharField(
-        max_length=10,
-        choices=[("none", "None"), ("unpaid", "Unpaid"), ("paid", "Paid")],
+        max_length=20,
+        choices=[("none", "None"), ("unpaid", "Unpaid"), ("paid", "Paid"), ("delinquent", "Delinquent")],
         default="none",
     )
     is_active = models.BooleanField(default=True)

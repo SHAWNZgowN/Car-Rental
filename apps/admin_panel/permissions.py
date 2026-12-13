@@ -8,10 +8,12 @@ from functools import wraps
 
 from django.contrib.auth.decorators import login_required, user_passes_test
 
+from config.utils.permissions import is_staff_member
+
 
 def in_staff_group(user):
-    """Check if user belongs to the Staff group."""
-    return user.is_authenticated and user.groups.filter(name="Staff").exists()
+    """Check if user is an authorized staff member."""
+    return is_staff_member(user)
 
 
 def staff_required(view_func):

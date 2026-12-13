@@ -251,3 +251,106 @@ class ExtensionTests(AvailabilityFixture):
         self.active.refresh_from_db()
         self.assertEqual(ext.status, BookingExtension.Status.PAID)
         self.assertEqual(self.active.return_date, ext.new_return_date)
+
+    def test_extension_rejects_assigned_driver_conflict_and_leave(self):
+        driver = Driver.objects.create(
+            first_name="Ext",
+            last_name="Driver",
+            phone_number="09170000100",
+            status=Driver.Status.UNAVAILABLE,
+        )
+        self.active.with_driver = True
+        self.active.driver = driver
+        self.active.save(
+            update_fields=["with_driver", "driver"], skip_driver_validation=True
+        )
+
+        # Overlapping booking for the same driver blocks extension
+        other_car = Car.objects.create(
+            name="Other Vios",
+            brand=Car.Brand.TOYOTA,
+            category=Car.Category.SEDAN,
+            fuel_type=Car.FuelType.GASOLINE,
+            transmission=Car.Transmission.AUTOMATIC,
+            mileage=0,
+            seats=5,
+            price=Decimal("1000.00"),
+        )
+        conflict = Booking.objects.create(
+            user=self.other,
+            car=other_car,
+            driver=driver,
+            pickup_date=self.today + timedelta(days=3),
+            return_date=self.today + timedelta(days=5),
+            pickup_time=time(9, 0),
+            pickup_location=self.loc,
+            payment_method=Booking.PaymentMethod.COUNTER_PAYMENT,
+            daily_rate=other_car.price,
+            number_of_days=2,
+            status=S.APPROVED,
+        )
+        r = self.request(2)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("driver", r.json()["error"].lower())
+        conflict.delete()
+
+        # Driver on LEAVE also blocks extension
+        driver.status = Driver.Status.LEAVE
+        driver.save(update_fields=["status"])
+        r_leave = self.request(2)
+        self.assertEqual(r_leave.status_code, 400)
+
+    def test_extension_buffer_parity_with_extension_limit_api(self):
+        # Next booking starts at day 7; with 48h (2-day) buffer, max_date = day 4
+        self.book(S.APPROVED, 7, 9, user=self.other, car_instance=self.inst)
+        limit_resp = self.client.get(
+            reverse("get_extension_limit", args=[self.active.pk])
+        )
+        self.assertEqual(limit_resp.status_code, 200)
+        max_date = limit_resp.json()["max_date"]
+        self.assertEqual(max_date, (self.today + timedelta(days=4)).isoformat())
+
+        # Exactly max_date (day 4, +2 days) succeeds; max_date + 1 (day 5, +3 days) rejected
+        self.assertEqual(self.request(2).status_code, 200)
+        self.assertEqual(self.request(3).status_code, 400)
+
+    def test_extension_convenience_fee_uses_round_half_up(self):
+        # 2.50 * 0.026 = 0.065 -> HALF_UP = 0.07 (HALF_EVEN would give 0.06)
+        self.car.price = Decimal("2.50")
+        self.car.save(update_fields=["price"])
+        r = self.request(1)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["convenience_fee"], "0.07")
+
+    def test_will_be_available_by_includes_pending_on_booked_instance(self):
+        booked_inst = CarInstance.objects.create(
+            car=self.car,
+            plate_number="BKD-999",
+            mileage=100,
+            status=CarInstance.Status.BOOKED,
+        )
+        pending = self.book(S.PENDING, 3, 5, user=self.other, car_instance=booked_inst)
+        ok_early, found_early = booked_inst.will_be_available_by(
+            self.today + timedelta(days=6)
+        )
+        self.assertFalse(ok_early)
+        self.assertEqual(found_early, pending)
+
+        ok_after, found_after = booked_inst.will_be_available_by(
+            self.today + timedelta(days=8)
+        )
+        self.assertTrue(ok_after)
+        self.assertEqual(found_after, pending)
+
+    def test_occupied_dates_includes_recent_buffer_and_hides_ids_for_anonymous(self):
+        # Returned yesterday -> still within 2-day buffer today & tomorrow
+        self.book(S.PAID, -3, -1, user=self.other, car_instance=self.inst)
+        anon_client = Client()
+        resp = anon_client.get(reverse("get_occupied_dates", args=[self.car.pk]))
+        self.assertEqual(resp.status_code, 200)
+        payload = resp.json()
+        self.assertIn(self.today.isoformat(), payload["blocked_dates"])
+        self.assertIn((self.today + timedelta(days=1)).isoformat(), payload["blocked_dates"])
+        for rng in payload["blocked_ranges"]:
+            self.assertNotIn("booking_id", rng)
+            self.assertNotIn("status", rng)

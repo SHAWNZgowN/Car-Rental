@@ -5,6 +5,7 @@ from .services.assignment import assign_car_instance_to_booking
 from .services.cancellations import (
     cancel_booking_logic,
     check_and_cancel_expired_bookings,
+    check_and_cancel_expired_bookings_throttled,
 )
 from .services.pricing import calculate_booking_costs
 from .services.receipts import generate_receipt_for_booking
@@ -28,6 +29,7 @@ __all__ = [
     "calculate_booking_costs",
     "cancel_booking_logic",
     "check_and_cancel_expired_bookings",
+    "check_and_cancel_expired_bookings_throttled",
     "check_driver_availability",
     "find_available_instance",
     "format_ph_phone_display",

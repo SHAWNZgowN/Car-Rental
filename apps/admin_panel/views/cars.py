@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST
 
 from apps.admin_panel.filters import apply_admin_car_filters
 from apps.admin_panel.permissions import in_staff_group
+from apps.admin_panel.services.notifications import create_customer_notification
 from apps.bookings.models import Booking
 from apps.rentals.models import Car, CarInstance
 from config.utils.messages import add_message
@@ -120,7 +121,7 @@ def change_car_status(request, pk):
     HTMX view to toggle a CarInstance's status between 'Available' and 'Maintenance'.
     Note: This operates on CarInstance PK, not Car PK.
     """
-    car_instance = get_object_or_404(CarInstance, pk=pk)
+    car_instance = get_object_or_404(CarInstance.objects.select_for_update(), pk=pk)
 
     if car_instance.status == CarInstance.Status.AVAILABLE:
         car_instance.status = CarInstance.Status.MAINTENANCE
@@ -145,8 +146,6 @@ def change_instance_status(request, car_id):
     HTMX view to change a specific CarInstance's status.
     Used from the car management interface with dropdown selection.
     """
-    from apps.admin_panel.models import Notification
-
     car = get_object_or_404(Car, pk=car_id)
     instance_id = request.POST.get("instance_id")
     new_status = request.POST.get("new_status")
@@ -155,7 +154,11 @@ def change_instance_status(request, car_id):
         add_message(request, "Missing required parameters.", level="error")
         return render(request, "admin_panel/partials/_htmx_messages.html")
 
-    car_instance = get_object_or_404(CarInstance, pk=instance_id, car=car)
+    try:
+        instance_pk = int(instance_id)
+    except (TypeError, ValueError):
+        add_message(request, "Invalid vehicle identifier.", level="error")
+        return render(request, "admin_panel/partials/_htmx_messages.html")
 
     status_mapping = {
         "available": CarInstance.Status.AVAILABLE,
@@ -165,6 +168,24 @@ def change_instance_status(request, car_id):
     if new_status not in status_mapping:
         add_message(request, "Invalid status change requested.", level="error")
         return render(request, "admin_panel/partials/_htmx_messages.html")
+
+    # Canonical lock order: Booking -> CarInstance
+    waiting_booking = None
+    if new_status == "available":
+        waiting_booking = (
+            Booking.objects.select_for_update(of=("self",))
+            .select_related("car")
+            .filter(
+                blocks_car_instance_id=instance_pk,
+                status=Booking.Status.PENDING,
+            )
+            .order_by("pickup_date", "pk")
+            .first()
+        )
+
+    car_instance = get_object_or_404(
+        CarInstance.objects.select_for_update(), pk=instance_pk, car=car
+    )
 
     # Prevent changing status if currently booked or in use
     if car_instance.status in [CarInstance.Status.BOOKED, CarInstance.Status.IN_USE]:
@@ -178,53 +199,47 @@ def change_instance_status(request, car_id):
     old_status = car_instance.get_status_display()
 
     # Smart Handoff for Advance Bookings
-    if new_status == "available":
-        waiting_booking = Booking.objects.waiting_for_advance(car_instance)
+    if new_status == "available" and waiting_booking:
+        waiting_booking.car_instance = car_instance
+        waiting_booking.save(update_fields=["car_instance", "updated_at"])
 
-        if waiting_booking:
-            waiting_booking.car_instance = car_instance
-            waiting_booking.save(update_fields=["car_instance", "updated_at"])
+        car_instance.status = CarInstance.Status.BOOKED
+        car_instance.save(update_fields=["status", "updated_at"])
 
-            car_instance.status = CarInstance.Status.BOOKED
-            car_instance.save(update_fields=["status", "updated_at"])
+        customer_label = waiting_booking.customer_display_name
+        add_message(
+            request,
+            f"Maintenance complete! {car_instance.plate_number} has been auto-assigned to "
+            f"Booking #{waiting_booking.id} ({customer_label}) for pickup on "
+            f"{waiting_booking.pickup_date.strftime('%b %d, %Y')}.",
+            level="success",
+        )
 
-            add_message(
-                request,
-                f"Maintenance complete! {car_instance.plate_number} has been auto-assigned to "
-                f"Booking #{waiting_booking.id} ({waiting_booking.user.username}) for pickup on "
-                f"{waiting_booking.pickup_date.strftime('%b %d, %Y')}.",
-                level="success",
-            )
+        create_customer_notification(
+            user=waiting_booking.user,
+            notification_type="BOOKING_UPDATE",
+            title="Your Car is Ready!",
+            message=(
+                f"Great news! The {waiting_booking.car.name} ({car_instance.plate_number}) "
+                f"is now ready for your booking on {waiting_booking.pickup_date.strftime('%b %d, %Y')}."
+            ),
+            link=f"{reverse('booking_list')}?highlight={waiting_booking.id}",
+            related_booking_id=waiting_booking.id,
+            icon="fa-check-circle",
+            color="green",
+            priority=1,
+        )
 
-            # Notify the waiting customer
-            try:
-                booking_list_url = reverse("booking_list")
-                Notification.objects.create(
-                    user=waiting_booking.user,
-                    audience=Notification.Audience.CUSTOMER,
-                    notification_type=Notification.NotificationType.BOOKING_UPDATE,
-                    title="Your Car is Ready!",
-                    message=f"Great news! The {waiting_booking.car.name} ({car_instance.plate_number}) "
-                    f"is now ready for your booking on {waiting_booking.pickup_date.strftime('%b %d, %Y')}.",
-                    link=f"{booking_list_url}?highlight={waiting_booking.id}",
-                    related_booking_id=waiting_booking.id,
-                    icon="fa-check-circle",
-                    color="green",
-                    priority=1,
-                )
-            except Exception as e:
-                logger.warning(
-                    f"Could not send 'Car Ready' notification for booking #{waiting_booking.id}: {e}"
-                )
+        logger.info(
+            "Auto-assigned %s to advance booking #%s for %s",
+            car_instance.plate_number,
+            waiting_booking.id,
+            customer_label,
+        )
 
-            logger.info(
-                f"Auto-assigned {car_instance.plate_number} to advance booking #{waiting_booking.id} "
-                f"for user {waiting_booking.user.username}"
-            )
-
-            response = HttpResponse("")
-            response["HX-Trigger"] = json.dumps({"instanceStatusChanged": None})
-            return response
+        response = HttpResponse("")
+        response["HX-Trigger"] = json.dumps({"instanceStatusChanged": None})
+        return response
 
     # Standard Status Change
     car_instance.status = status_mapping[new_status]

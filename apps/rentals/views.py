@@ -7,7 +7,6 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 
-from apps.admin_panel.permissions import in_staff_group
 from apps.bookings.models import Booking
 from apps.rentals.models import Car, Driver
 from apps.rentals.services import (
@@ -16,6 +15,7 @@ from apps.rentals.services import (
     user_can_start_booking,
 )
 from apps.users.storage import build_private_document_response
+from config.utils.permissions import is_staff_member
 
 DRIVER_LICENSE_FIELDS = frozenset({"license_front", "license_back"})
 
@@ -82,9 +82,7 @@ def serve_driver_license(
 
     driver = get_object_or_404(Driver, pk=driver_id)
     is_authorized = (
-        request.user.is_staff
-        or request.user.is_superuser
-        or in_staff_group(request.user)
+        is_staff_member(request.user)
         or Booking.objects.filter(user=request.user, driver=driver)
         .exclude(status__in=[Booking.Status.CANCELED, Booking.Status.DECLINED])
         .exists()

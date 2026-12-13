@@ -19,6 +19,7 @@
         <div class="h-40 bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl mb-4 overflow-hidden relative shadow-inner flex items-center justify-center p-3">
           <img src="{{ car.image_url }}"
                alt="{{ car.name }}"
+               loading="lazy"
                class="max-w-full max-h-full object-contain drop-shadow-md transform group-hover:scale-110 transition-transform duration-700">
           <div class="absolute top-3 right-3 badge bg-white/90 backdrop-blur text-xs font-bold text-gray-800 shadow-sm border border-gray-100">
             {{ car.category_display }}

@@ -12,12 +12,13 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
-from apps.rentals.models import CarInstance
+from apps.rentals.models import CarInstance, Driver
 
 from ..models import Booking, BookingExtension
 from ..permissions import can_extend_booking, can_view_booking
 from ..services.extensions import check_extension_feasibility
 from ..services.paymongo_service import PayMongoError, booking_payment_service
+from ..services.pricing import BookingPricingService
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +92,8 @@ def request_extension(request, booking_id):
             return JsonResponse({"error": "Booking not found."}, status=404)
         if booking.car_instance_id:
             CarInstance.objects.select_for_update().get(pk=booking.car_instance_id)
+        if booking.driver_id:
+            Driver.objects.select_for_update().get(pk=booking.driver_id)
 
         allowed, reason = check_extension_feasibility(booking, new_return_date)
         if not allowed:
@@ -152,36 +155,26 @@ def request_extension(request, booking_id):
 
 
 def _create_reserved_extension(booking, new_return_date):
-    """Price the extension and persist it as a 15-minute RESERVED hold."""
-    extension_days = (new_return_date - booking.return_date).days
-    subtotal = (booking.car.price * Decimal(extension_days)).quantize(Decimal("0.01"))
-
-    driver_fee = Decimal("0.00")
-    if booking.with_driver:
-        weekend_days = sum(
-            (booking.return_date + timedelta(days=i)).weekday() >= 5
-            for i in range(extension_days)
-        )
-        weekday_rate = booking.car.driver_price_per_day or Decimal("1500.00")
-        weekend_rate = booking.car.driver_weekend_rate or Decimal("2000.00")
-        driver_fee = (
-            Decimal(extension_days - weekend_days) * weekday_rate
-            + Decimal(weekend_days) * weekend_rate
-        ).quantize(Decimal("0.01"))
-
-    base_for_fee = subtotal + driver_fee
-    convenience_fee = (base_for_fee * Decimal("0.026")).quantize(Decimal("0.01"))
-    total = (base_for_fee + convenience_fee).quantize(Decimal("0.01"))
+    """Price the extension via BookingPricingService (ROUND_HALF_UP) and persist a 15-minute hold."""
+    pricing = BookingPricingService.calculate_costs(
+        booking.car,
+        {
+            "pickup_date": booking.return_date.isoformat(),
+            "return_date": new_return_date.isoformat(),
+            "with_driver": booking.with_driver,
+            "payment_method": Booking.PaymentMethod.ONLINE_PAYMENT,
+        },
+    )
 
     return BookingExtension.objects.create(
         booking=booking,
         previous_return_date=booking.return_date,
         new_return_date=new_return_date,
-        number_of_days=extension_days,
-        subtotal=subtotal,
-        driver_fee=driver_fee,
-        convenience_fee=convenience_fee,
-        total=total,
+        number_of_days=pricing["number_of_days"],
+        subtotal=pricing["total_price"],
+        driver_fee=pricing["driver_fee"],
+        convenience_fee=pricing["convenience_fee"],
+        total=pricing["grand_total"],
         status=BookingExtension.Status.RESERVED,
         reserved_until=timezone.now() + timedelta(minutes=15),
     )

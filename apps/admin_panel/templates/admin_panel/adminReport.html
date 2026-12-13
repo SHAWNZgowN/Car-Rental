@@ -4,6 +4,13 @@
 
 {% block title %}Reports{% endblock %}
 
+{% block extra_head %}
+  <script defer
+          src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"
+          integrity="sha384-KNaFJ+EK516RuHsoycvreec5pD7BkTKJEkjMrVSQWu9KGTl7En4dhIDv7t1DFJ+g"
+          crossorigin="anonymous"></script>
+{% endblock %}
+
 {% block navbar %}
   {% include "partials/_admin-nav.html" %}
 {% endblock %}

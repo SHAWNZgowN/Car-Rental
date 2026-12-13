@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.bookings.models import Booking
 from apps.rentals.models import CarInstance
+from config.utils.permissions import is_staff_member
 
 
 def build_occupied_dates_payload(request, car) -> dict[str, Any]:
@@ -34,7 +35,8 @@ def build_occupied_dates_payload(request, car) -> dict[str, Any]:
         }
 
     active_bookings = Booking.objects.filter(
-        Q(return_date__gte=today) | Q(status=Booking.Status.PENALTY),
+        Q(return_date__gte=today - timedelta(days=buffer_days))
+        | Q(status=Booking.Status.PENALTY),
         car=car,
         status__in=[
             Booking.Status.PENDING,
@@ -47,6 +49,7 @@ def build_occupied_dates_payload(request, car) -> dict[str, Any]:
 
     daily_usage: dict[str, int] = {}
     blocked_ranges: list[dict[str, Any]] = []
+    viewer_is_staff = is_staff_member(request.user)
 
     for booking in active_bookings:
         start_date = max(booking.pickup_date, today)
@@ -54,22 +57,26 @@ def build_occupied_dates_payload(request, car) -> dict[str, Any]:
             request.user.is_authenticated and booking.user_id == request.user.id
         )
         # An overdue penalty rental is still out: block from today onward
-        effective_return = max(booking.return_date, today)
+        effective_return = (
+            max(booking.return_date, today)
+            if booking.status == Booking.Status.PENALTY
+            else booking.return_date
+        )
         end_date_with_buffer = (
             effective_return
             if is_own_booking
             else effective_return + timedelta(days=buffer_days)
         )
 
-        blocked_ranges.append(
-            {
-                "from": booking.pickup_date.strftime("%Y-%m-%d"),
-                "to": end_date_with_buffer.strftime("%Y-%m-%d"),
-                "booking_id": booking.id,
-                "status": booking.status,
-                "type": "own_booking" if is_own_booking else "booking_with_buffer",
-            }
-        )
+        entry: dict[str, Any] = {
+            "from": booking.pickup_date.strftime("%Y-%m-%d"),
+            "to": end_date_with_buffer.strftime("%Y-%m-%d"),
+            "type": "own_booking" if is_own_booking else "booking_with_buffer",
+        }
+        if request.user.is_authenticated and (is_own_booking or viewer_is_staff):
+            entry["booking_id"] = booking.id
+            entry["status"] = booking.status
+        blocked_ranges.append(entry)
 
         current_date = start_date
         while current_date <= end_date_with_buffer:

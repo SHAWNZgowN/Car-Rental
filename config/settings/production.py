@@ -23,13 +23,16 @@ def _required_env(name):
 # Fail fast on missing secrets/storage/hosts instead of failing at runtime
 SECRET_KEY = _required_env("SECRET_KEY")
 
+_database_url = _required_env("DATABASE_URL")
+_default_conn_max_age = 0 if "-pooler" in _database_url else 60
 DATABASES = {
     "default": dj_database_url.parse(
-        _required_env("DATABASE_URL"),
-        conn_max_age=600,
+        _database_url,
+        conn_max_age=int(os.environ.get("DB_CONN_MAX_AGE", str(_default_conn_max_age))),
         conn_health_checks=True,
     )
 }
+DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 CLOUDINARY_STORAGE = {
     "CLOUD_NAME": _required_env("CLOUDINARY_CLOUD_NAME"),
@@ -62,7 +65,11 @@ STORAGES = {
     "private_documents": {
         "BACKEND": "apps.users.storage.PrivateCloudinaryStorage",
     },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
 }
+STATICFILES_STORAGE = STORAGES["staticfiles"]["BACKEND"]
 
 # SSL, HSTS, and Cookie Security
 # Strict SSL redirect enabled by default; can be disabled via env var if required

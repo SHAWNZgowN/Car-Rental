@@ -103,16 +103,11 @@ def mark_penalty_paid(request, booking_pk):
 def mark_delinquent(request, booking_pk):
     """Mark user as delinquent and deactivate their account."""
     try:
-        booking, car_instance, message_prefix = mark_delinquent_workflow(booking_pk)
+        _booking, _car_instance, message = mark_delinquent_workflow(booking_pk)
     except ValueError as exc:
         return HttpResponse(str(exc), status=400, content_type="text/plain")
 
-    add_message(
-        request,
-        f"{message_prefix} "
-        f"Booking #{booking.pk} closed. Car {car_instance.plate_number} is now available.",
-        level="error",
-    )
+    add_message(request, message, level="error")
     response = HttpResponse(status=204)
     response["HX-Trigger"] = json.dumps({"notificationsUpdated": None})
     return response

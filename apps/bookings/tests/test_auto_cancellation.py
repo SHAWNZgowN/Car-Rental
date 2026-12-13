@@ -173,3 +173,37 @@ class AutoCancellationTests(TestCase):
 
         self.assertIsNotNone(notification)
         self.assertIn("auto-cancelled", notification.message)
+
+    def test_booking_list_get_throttles_expired_sweep_and_command_runs_unthrottled(self):
+        from django.core.cache import cache
+        from django.core.management import call_command
+        from django.urls import reverse
+
+        cache.clear()
+        self.client.force_login(self.user)
+        with patch(
+            "apps.bookings.services.cancellations.check_and_cancel_expired_bookings",
+            return_value=0,
+        ) as mock_sweep:
+            self.assertEqual(self.client.get(reverse("booking_list")).status_code, 200)
+            self.assertEqual(self.client.get(reverse("booking_list")).status_code, 200)
+            self.assertEqual(mock_sweep.call_count, 1)
+
+        booking = Booking.objects.create(
+            user=self.user,
+            car=self.car,
+            car_instance=self.instance,
+            pickup_date=date.today() + timedelta(days=1),
+            return_date=date.today() + timedelta(days=3),
+            pickup_time=time(10, 0),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
+            daily_rate=Decimal("2500.00"),
+            number_of_days=2,
+            status=Booking.Status.APPROVED,
+        )
+        future_time = timezone.now() + timedelta(seconds=61)
+        with patch("django.utils.timezone.now", return_value=future_time):
+            call_command("cancel_expired_bookings")
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, Booking.Status.CANCELED)

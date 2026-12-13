@@ -185,6 +185,62 @@ class ProductionFailFastTests(SimpleTestCase):
         self.assertIn('integrity="sha384-', tags[0])
         self.assertIn('crossorigin="anonymous"', tags[0])
 
+    def test_production_whitenoise_storage_build_script_and_neon_pooling(self):
+        prod = load_production()
+        self.assertEqual(
+            prod.STORAGES["staticfiles"]["BACKEND"],
+            "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        )
+        self.assertEqual(
+            prod.STATICFILES_STORAGE,
+            "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        )
+        self.assertTrue(prod.DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"])
+        self.assertTrue(prod.DATABASES["default"]["CONN_HEALTH_CHECKS"])
+
+        pooler_prod = load_production(
+            {
+                **PROD_ENV,
+                "DATABASE_URL": "postgres://u:p@ep-cool-123-pooler.us-east-2.aws.neon.tech/neondb",
+            }
+        )
+        self.assertEqual(pooler_prod.DATABASES["default"]["CONN_MAX_AGE"], 0)
+        self.assertTrue(pooler_prod.DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"])
+
+        script = (ROOT / "build.sh").read_text(encoding="utf-8")
+        self.assertIn("collectstatic --no-input --clear", script)
+        self.assertNotIn("--upload-unhashed-files", script)
+
+    def test_frontend_scripts_scoped_deferred_and_images_lazy_loaded(self):
+        base_html = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
+        head = base_html.split("</head>")[0]
+        self.assertNotIn("apexcharts", head.lower())
+        self.assertNotIn("flatpickr", head.lower())
+        for script_tag in re.findall(r"<script\b[^>]*>", head):
+            self.assertIn("defer", script_tag)
+
+        report_html = (
+            ROOT / "apps" / "admin_panel" / "templates" / "admin_panel" / "adminReport.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn("apexcharts@3.54.1", report_html)
+        self.assertNotIn("flatpickr", report_html.lower())
+
+        for tpl_rel in (
+            Path("apps/bookings/templates/bookings/bookings.html"),
+            Path("apps/admin_panel/templates/admin_panel/adminPOS.html"),
+        ):
+            tpl_html = (ROOT / tpl_rel).read_text(encoding="utf-8")
+            self.assertIn("flatpickr@4.6.13", tpl_html)
+            self.assertNotIn("apexcharts", tpl_html.lower())
+
+        for card_rel in (
+            Path("apps/rentals/templates/rentals/partials/_car_card.html"),
+            Path("apps/admin_panel/templates/admin_panel/partials/_car_staff_card.html"),
+            Path("apps/admin_panel/templates/admin_panel/partials/_pos_car_grid.html"),
+            Path("apps/rentals/templates/rentals/home.html"),
+        ):
+            self.assertIn('loading="lazy"', (ROOT / card_rel).read_text(encoding="utf-8"))
+
 
 class EntryPointSettingsDefaultsTests(SimpleTestCase):
     """Seam 3: manage.py defaults to development; wsgi.py/asgi.py default to production."""

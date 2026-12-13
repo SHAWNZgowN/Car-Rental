@@ -2,10 +2,13 @@
 
 import logging
 
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
+
+EXPIRED_BOOKINGS_LOCK_KEY = "bookings:expired_sweep_lock"
 
 
 def _cancel_booking_locked(booking_id: int, *, notification_message: str) -> tuple[bool, str]:
@@ -90,7 +93,7 @@ def cancel_booking_logic(booking, reason="Auto-cancelled due to payment timeout"
         return False
 
 
-def check_and_cancel_expired_bookings():
+def check_and_cancel_expired_bookings(limit: int | None = None):
     """Cancel approved bookings that have exceeded the expiry threshold."""
     from datetime import timedelta
 
@@ -101,7 +104,7 @@ def check_and_cancel_expired_bookings():
     expiry_seconds = getattr(settings, "BOOKING_EXPIRY_SECONDS", 60)
     expiry_threshold = timezone.now() - timedelta(seconds=expiry_seconds)
 
-    expired_ids = list(
+    expired_qs = (
         Booking.objects.filter(
             status=Booking.Status.APPROVED,
             updated_at__lt=expiry_threshold,
@@ -109,6 +112,9 @@ def check_and_cancel_expired_bookings():
         .exclude(payment__status=Payment.PaymentStatus.SUCCEEDED)
         .values_list("pk", flat=True)
     )
+    if limit is not None:
+        expired_qs = expired_qs[:limit]
+    expired_ids = list(expired_qs)
 
     cancelled_count = 0
     for booking_id in expired_ids:
@@ -123,6 +129,15 @@ def check_and_cancel_expired_bookings():
         logger.info("Auto-cancelled %s expired booking(s)", cancelled_count)
 
     return cancelled_count
+
+
+def check_and_cancel_expired_bookings_throttled(
+    interval_seconds: int = 60, limit: int = 25
+) -> int:
+    """Run a bounded expired-booking sweep at most once per interval across workers."""
+    if not cache.add(EXPIRED_BOOKINGS_LOCK_KEY, "1", timeout=interval_seconds):
+        return 0
+    return check_and_cancel_expired_bookings(limit=limit)
 
 
 def cancel_customer_booking(booking, user=None):

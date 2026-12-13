@@ -2,16 +2,17 @@
 
 import logging
 from datetime import timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.db import transaction
+from django.db import connection, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.admin_panel.models import Notification
 from apps.bookings.models import Booking, BookingExtension
-from apps.rentals.models import CarInstance
+from apps.rentals.models import CarInstance, Driver
 from config.utils.availability import turnaround_buffer_days
 
 logger = logging.getLogger(__name__)
@@ -91,7 +92,7 @@ def check_extension_feasibility(booking, new_return_date):
         Booking.objects.filter(
             car=booking.car,
             car_instance=booking.car_instance,
-            pickup_date__lt=buffered_return,
+            pickup_date__lte=buffered_return,
             return_date__gt=booking.return_date,
             status__in=blocking_statuses,
         )
@@ -100,15 +101,12 @@ def check_extension_feasibility(booking, new_return_date):
     )
 
     if overlapping_bookings:
-        return (
-            False,
-            "Your assigned vehicle is already reserved for another booking during this period.",
-        )
+        return False, "Your assigned vehicle is already reserved for another booking during this period."
 
     shadow_lock_conflict = (
         Booking.objects.filter(
             blocks_car_instance=booking.car_instance,
-            pickup_date__lt=buffered_return,
+            pickup_date__lte=buffered_return,
             return_date__gt=booking.return_date,
             status__in=blocking_statuses,
         )
@@ -121,6 +119,34 @@ def check_extension_feasibility(booking, new_return_date):
             False,
             f"Another customer has reserved this vehicle. You must return by {(new_return_date - timedelta(days=buffer_days + 1)).strftime('%b %d')} to allow for vehicle preparation.",
         )
+
+    if booking.with_driver:
+        if booking.driver_id:
+            driver = (
+                Driver.objects.select_for_update().get(pk=booking.driver_id)
+                if connection.in_atomic_block
+                else booking.driver
+            )
+            if driver.status == Driver.Status.LEAVE:
+                return False, "Your assigned driver is unavailable for the extended dates."
+            driver_conflict = (
+                Booking.objects.filter(driver=driver)
+                .filter(
+                    Q(status__in=blocking_statuses, pickup_date__lte=buffered_return, return_date__gt=booking.return_date)
+                    | Q(status=Booking.Status.PENALTY)
+                )
+                .exclude(pk=booking.pk)
+                .exists()
+            )
+            if driver_conflict:
+                return False, "Your assigned driver is already booked during the extended period."
+        elif (
+            Driver.get_available_driver_count(
+                booking.return_date, new_return_date, exclude_booking_pk=booking.pk
+            )
+            <= 0
+        ):
+            return False, "No driver is available for the extended period."
 
     return True, None
 
@@ -169,6 +195,8 @@ def try_finalize_extension(extension_id, payment_intent_id):
 
         if booking.car_instance_id:
             CarInstance.objects.select_for_update().get(pk=booking.car_instance_id)
+        if booking.driver_id:
+            Driver.objects.select_for_update().get(pk=booking.driver_id)
         allowed, reason = check_extension_feasibility(
             booking, extension.new_return_date
         )
@@ -201,16 +229,16 @@ def _apply_extension(extension, booking, payment_intent_id):
     booking.return_date = extension.new_return_date
     booking.number_of_days += extension.number_of_days
     booking.total_price = (booking.total_price + extension.subtotal).quantize(
-        Decimal("0.01")
+        Decimal("0.01"), rounding=ROUND_HALF_UP
     )
     booking.driver_fee = (booking.driver_fee + extension.driver_fee).quantize(
-        Decimal("0.01")
+        Decimal("0.01"), rounding=ROUND_HALF_UP
     )
     booking.convenience_fee = (
         booking.convenience_fee + extension.convenience_fee
-    ).quantize(Decimal("0.01"))
+    ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     booking.grand_total = (booking.grand_total + extension.total).quantize(
-        Decimal("0.01")
+        Decimal("0.01"), rounding=ROUND_HALF_UP
     )
 
     booking.save(
@@ -226,19 +254,31 @@ def _apply_extension(extension, booking, payment_intent_id):
         skip_driver_validation=True,
     )
 
-    staff_users = User.objects.filter(is_staff=True)
-    for staff in staff_users:
-        Notification.objects.create(
-            user=staff,
-            audience=Notification.Audience.STAFF,
-            notification_type=Notification.NotificationType.BOOKING_PAID,
-            title=f"Booking #{booking.pk} Extended",
-            message=f"{booking.user.get_full_name() or booking.user.username} extended booking to {booking.return_date.strftime('%b %d, %Y')}. New total: ₱{booking.grand_total:,.2f}",
-            link=f"/admin_panel/adminBookings/?tab=returns&highlight={booking.pk}",
-            related_booking_id=booking.pk,
-            icon="fa-calendar-plus",
-            color="blue",
-            priority=1,
+    try:
+        with transaction.atomic():
+            Notification.objects.bulk_create(
+                [
+                    Notification(
+                        user=staff,
+                        audience=Notification.Audience.STAFF,
+                        notification_type=Notification.NotificationType.BOOKING_PAID,
+                        title=f"Booking #{booking.pk} Extended",
+                        message=f"{booking.customer_display_name} extended booking to {booking.return_date.strftime('%b %d, %Y')}. New total: ₱{booking.grand_total:,.2f}",
+                        link=f"/admin_panel/adminBookings/?tab=returns&highlight={booking.pk}",
+                        related_booking_id=booking.pk,
+                        icon="fa-calendar-plus",
+                        color="blue",
+                        priority=1,
+                    )
+                    for staff in User.objects.filter(is_staff=True)
+                ]
+            )
+    except Exception as exc:
+        logger.warning(
+            "Failed to notify staff for extension #%s on booking #%s: %s",
+            extension.id,
+            booking.pk,
+            exc,
         )
 
     logger.info(

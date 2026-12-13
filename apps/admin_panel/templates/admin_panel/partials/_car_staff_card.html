@@ -8,6 +8,7 @@
     {% if car.image %}
       <img src="{{ car.image.url }}"
            alt="{{ car.name }}"
+           loading="lazy"
            class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
            @mouseenter="hover = true"
            @mouseleave="hover = false">

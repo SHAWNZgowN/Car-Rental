@@ -1,7 +1,12 @@
+import logging
+
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 
 from apps.admin_panel.models import Notification
+
+logger = logging.getLogger(__name__)
 
 
 def mark_staff_notification_read(user, notification_id):
@@ -32,34 +37,53 @@ def create_customer_notification(
         return None
 
     try:
-        return Notification.objects.create(
-            user=user,
-            audience=Notification.Audience.CUSTOMER,
-            notification_type=getattr(Notification.NotificationType, notification_type),
-            title=title,
-            message=message,
-            link=link,
-            related_booking_id=related_booking_id,
-            icon=icon,
-            color=color,
-            priority=priority,
+        with transaction.atomic():
+            return Notification.objects.create(
+                user=user,
+                audience=Notification.Audience.CUSTOMER,
+                notification_type=getattr(
+                    Notification.NotificationType, notification_type
+                ),
+                title=title,
+                message=message,
+                link=link,
+                related_booking_id=related_booking_id,
+                icon=icon,
+                color=color,
+                priority=priority,
+            )
+    except Exception as exc:
+        logger.warning(
+            "Failed to create customer notification for booking %s: %s",
+            related_booking_id,
+            exc,
         )
-    except Exception:
         return None
 
 
 def create_staff_counter_payment_notifications(booking):
-    admins = User.objects.filter(is_staff=True)
-    for admin in admins:
-        Notification.objects.create(
-            user=admin,
-            audience=Notification.Audience.STAFF,
-            notification_type=Notification.NotificationType.BOOKING_PAID,
-            title=f"Counter payment confirmed for booking #{booking.id}",
-            message=f"Counter payment confirmed for booking #{booking.id}",
-            link=f"/admin_panel/adminBookings/?tab=pickups&highlight={booking.id}",
-            related_booking_id=booking.id,
-            icon="fa-cash-register",
-            color="green",
-            priority=0,
+    try:
+        with transaction.atomic():
+            Notification.objects.bulk_create(
+                [
+                    Notification(
+                        user=admin,
+                        audience=Notification.Audience.STAFF,
+                        notification_type=Notification.NotificationType.BOOKING_PAID,
+                        title=f"Counter payment confirmed for booking #{booking.id}",
+                        message=f"Counter payment confirmed for booking #{booking.id}",
+                        link=f"/admin_panel/adminBookings/?tab=pickups&highlight={booking.id}",
+                        related_booking_id=booking.id,
+                        icon="fa-cash-register",
+                        color="green",
+                        priority=0,
+                    )
+                    for admin in User.objects.filter(is_staff=True)
+                ]
+            )
+    except Exception as exc:
+        logger.warning(
+            "Failed to create staff counter payment notifications for booking %s: %s",
+            getattr(booking, "id", None),
+            exc,
         )

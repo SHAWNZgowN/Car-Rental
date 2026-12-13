@@ -524,7 +524,7 @@
               </div>
               <div class="text-right mt-2">
                 <span class="badge badge-lg"
-                      :class="{ 'badge-error text-white': '{{ booking.penalty_status }}' === 'unpaid', 'badge-success text-white': '{{ booking.penalty_status }}' === 'paid', 'badge-ghost': '{{ booking.penalty_status }}' === 'none', }">
+                      :class="{ 'badge-error text-white': '{{ booking.penalty_status }}' === 'unpaid' || '{{ booking.penalty_status }}' === 'delinquent', 'badge-success text-white': '{{ booking.penalty_status }}' === 'paid', 'badge-ghost': '{{ booking.penalty_status }}' === 'none', }">
                   Penalty Status: {{ booking.get_penalty_status_display }}
                 </span>
               </div>

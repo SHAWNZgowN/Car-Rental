@@ -8,6 +8,7 @@ from rest_framework import permissions
 
 from apps.bookings.models import Booking
 from apps.rentals.models import CarInstance
+from config.utils.permissions import is_staff_member
 
 
 class IsBookingOwner(permissions.BasePermission):
@@ -22,7 +23,10 @@ class IsBookingOwner(permissions.BasePermission):
         return bool(
             request.user
             and request.user.is_authenticated
-            and (request.user.is_staff or getattr(obj, "user", None) == request.user)
+            and (
+                is_staff_member(request.user)
+                or getattr(obj, "user", None) == request.user
+            )
         )
 
 
@@ -46,7 +50,10 @@ class CanModifyBooking(permissions.BasePermission):
         is_authorized = bool(
             request.user
             and request.user.is_authenticated
-            and (request.user.is_staff or getattr(obj, "user", None) == request.user)
+            and (
+                is_staff_member(request.user)
+                or getattr(obj, "user", None) == request.user
+            )
         )
         return (
             is_authorized and getattr(obj, "status", None) in self.MODIFIABLE_STATUSES
@@ -71,7 +78,10 @@ class CanCancelBooking(permissions.BasePermission):
         is_authorized = bool(
             request.user
             and request.user.is_authenticated
-            and (request.user.is_staff or getattr(obj, "user", None) == request.user)
+            and (
+                is_staff_member(request.user)
+                or getattr(obj, "user", None) == request.user
+            )
         )
         return (
             is_authorized and getattr(obj, "status", None) in self.CANCELLABLE_STATUSES
@@ -82,14 +92,14 @@ def can_view_booking(user: Any, booking: Any) -> bool:
     """Check if the user is authorized to view the given booking."""
     if not user or not user.is_authenticated:
         return False
-    return bool(user.is_staff or getattr(booking, "user_id", None) == user.id)
+    return bool(is_staff_member(user) or getattr(booking, "user_id", None) == user.id)
 
 
 def can_cancel_booking(user: Any, booking: Any) -> tuple[bool, str]:
     """Check if the user is allowed to cancel the given booking."""
     if not user or not user.is_authenticated:
         return False, "Authentication required."
-    if not (user.is_staff or getattr(booking, "user_id", None) == user.id):
+    if not (is_staff_member(user) or getattr(booking, "user_id", None) == user.id):
         return False, "You do not have permission to cancel this booking."
 
     cancellable_statuses = {
@@ -114,7 +124,7 @@ def can_extend_booking(user: Any, booking: Any) -> tuple[bool, str]:
     """Check if the user is allowed to extend the given booking."""
     if not user or not user.is_authenticated:
         return False, "Authentication required."
-    if not (user.is_staff or getattr(booking, "user_id", None) == user.id):
+    if not (is_staff_member(user) or getattr(booking, "user_id", None) == user.id):
         return False, "You do not have permission to extend this booking."
     if getattr(booking, "status", None) != Booking.Status.PAID:
         return False, "Only paid bookings can be extended."
@@ -129,7 +139,7 @@ def can_access_receipt(user: Any, booking: Any) -> tuple[bool, str]:
     """Check if the user is allowed to view the payment receipt for the booking."""
     if not user or not user.is_authenticated:
         return False, "Authentication required."
-    if not (user.is_staff or getattr(booking, "user_id", None) == user.id):
+    if not (is_staff_member(user) or getattr(booking, "user_id", None) == user.id):
         return False, "You do not have permission to access this receipt."
 
     payment = getattr(booking, "payment", None)

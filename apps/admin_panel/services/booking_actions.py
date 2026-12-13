@@ -86,8 +86,23 @@ def assign_driver_workflow(booking, driver_id):
 
     if not driver_id:
         raise ValueError("Driver selection required.")
+    try:
+        target_driver_id = int(driver_id)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Driver selection required.") from exc
 
-    driver = Driver.objects.select_for_update().get(pk=driver_id)
+    driver_ids = sorted(
+        {target_driver_id} | ({booking.driver_id} if booking.driver_id else set())
+    )
+    locked_drivers = {
+        d.pk: d
+        for d in Driver.objects.select_for_update()
+        .filter(pk__in=driver_ids)
+        .order_by("pk")
+    }
+    driver = locked_drivers.get(target_driver_id)
+    if driver is None:
+        raise Driver.DoesNotExist()
     if not driver.is_available_for_dates(
         booking.pickup_date,
         booking.return_date,
@@ -96,7 +111,7 @@ def assign_driver_workflow(booking, driver_id):
         raise ValueError("Driver not available.")
 
     old_driver = (
-        Driver.objects.select_for_update().get(pk=booking.driver_id)
+        locked_drivers.get(booking.driver_id)
         if booking.driver_id and booking.driver_id != driver.pk
         else None
     )
@@ -105,8 +120,9 @@ def assign_driver_workflow(booking, driver_id):
 
     if old_driver:
         try:
-            old_driver.status = Driver.Status.AVAILABLE
-            old_driver.save(update_fields=["status"])
+            with transaction.atomic():
+                old_driver.status = Driver.Status.AVAILABLE
+                old_driver.save(update_fields=["status"])
         except Exception as e:
             logger.warning(
                 "Failed to update driver status for booking %s: %s",
@@ -115,8 +131,9 @@ def assign_driver_workflow(booking, driver_id):
             )
 
     try:
-        driver.status = Driver.Status.UNAVAILABLE
-        driver.save(update_fields=["status"])
+        with transaction.atomic():
+            driver.status = Driver.Status.UNAVAILABLE
+            driver.save(update_fields=["status"])
     except Exception as e:
         logger.warning(
             "Failed to update driver status for booking %s: %s",
@@ -137,14 +154,6 @@ def approve_booking_with_driver_workflow(booking, driver_id):
     if not driver_id:
         raise ValueError("Driver selection required.")
 
-    driver = Driver.objects.select_for_update().get(pk=driver_id)
-    if not driver.is_available_for_dates(
-        booking.pickup_date,
-        booking.return_date,
-        exclude_booking_pk=booking.pk,
-    ):
-        raise ValueError("Driver not available.")
-
     if not booking.car_instance_id:
         success, message = assign_car_instance_to_booking(booking)
         if not success:
@@ -155,13 +164,22 @@ def approve_booking_with_driver_workflow(booking, driver_id):
         )
         message = f"Already has instance {car_instance.plate_number}."
 
+    driver = Driver.objects.select_for_update().get(pk=driver_id)
+    if not driver.is_available_for_dates(
+        booking.pickup_date,
+        booking.return_date,
+        exclude_booking_pk=booking.pk,
+    ):
+        raise ValueError("Driver not available.")
+
     booking.driver = driver
     booking.status = Booking.Status.APPROVED
     booking.save(update_fields=["status", "driver", "updated_at"])
 
     try:
-        driver.status = Driver.Status.UNAVAILABLE
-        driver.save(update_fields=["status"])
+        with transaction.atomic():
+            driver.status = Driver.Status.UNAVAILABLE
+            driver.save(update_fields=["status"])
     except Exception as e:
         logger.warning(
             "Failed to update driver status for booking %s: %s",
@@ -205,9 +223,10 @@ def decline_booking_workflow(booking, decline_reasons_list, declined_by):
 
     if booking.driver_id:
         try:
-            driver = Driver.objects.select_for_update().get(pk=booking.driver_id)
-            driver.status = Driver.Status.AVAILABLE
-            driver.save(update_fields=["status"])
+            with transaction.atomic():
+                driver = Driver.objects.select_for_update().get(pk=booking.driver_id)
+                driver.status = Driver.Status.AVAILABLE
+                driver.save(update_fields=["status"])
         except Exception as e:
             logger.warning(
                 "Failed to update driver status for booking %s: %s",

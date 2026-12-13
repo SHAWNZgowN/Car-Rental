@@ -9,6 +9,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.db import IntegrityError
+from django.db.models import Count, Q
 from django.http import (
     Http404,
     HttpResponse,
@@ -19,7 +20,6 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.admin_panel.models import Notification
-from apps.admin_panel.permissions import in_staff_group
 from apps.users.models import Profile
 from apps.users.services import (
     authenticate_user_by_email,
@@ -32,6 +32,7 @@ from apps.users.services import (
 )
 from apps.users.storage import build_private_document_response
 from config.utils.messages import add_message
+from config.utils.permissions import is_staff_member
 from config.utils.rate_limit import is_rate_limited
 
 
@@ -164,12 +165,7 @@ def serve_identity_document(request, profile_id: int, field_name: str):
         raise Http404
 
     profile = get_object_or_404(Profile.objects.select_related("user"), pk=profile_id)
-    is_authorized = (
-        profile.user_id == request.user.id
-        or request.user.is_staff
-        or request.user.is_superuser
-        or in_staff_group(request.user)
-    )
+    is_authorized = profile.user_id == request.user.id or is_staff_member(request.user)
     if not is_authorized:
         return HttpResponseForbidden(
             "You do not have permission to access this document."
@@ -197,18 +193,16 @@ def customer_notifications_partial(request):
     Optimized with select_related and database indexes.
     Rate limited to prevent excessive polling.
     """
+    counts = Notification.objects.for_customer(request.user).aggregate(
+        unread_count=Count("id", filter=Q(is_read=False)),
+        read_count=Count("id", filter=Q(is_read=True)),
+    )
     context = {
         "notifications": Notification.objects.for_customer(request.user).recent(
             limit=20
         ),
-        "notification_count": Notification.objects.for_customer(
-            request.user,
-            is_read=False,
-        ).count(),
-        "read_count": Notification.objects.for_customer(
-            request.user,
-            is_read=True,
-        ).count(),
+        "notification_count": counts["unread_count"],
+        "read_count": counts["read_count"],
     }
 
     response = render(

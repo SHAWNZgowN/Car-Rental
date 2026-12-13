@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from django.contrib.auth.models import User
 
-from apps.users.models import Profile
+from apps.users.models import Profile, identity_document_path
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +79,53 @@ class CustomerIntakeService:
         return request.session[cls.SESSION_KEY]
 
     @classmethod
+    def upload_identity_documents(
+        cls, files: Any, *, with_driver: bool = False
+    ) -> dict[str, str]:
+        """Upload customer identity documents to private storage in parallel outside DB transactions."""
+        if not files:
+            return {}
+
+        target_fields = ["valid_id_front", "valid_id_back"]
+        if not with_driver:
+            target_fields.extend(["drivers_license_front", "drivers_license_back"])
+
+        pending = [(field, files[field]) for field in target_fields if field in files]
+        if not pending:
+            return {}
+
+        def _upload_one(field_and_file):
+            field_name, uploaded_file = field_and_file
+            if hasattr(uploaded_file, "seek"):
+                uploaded_file.seek(0)
+            storage = Profile._meta.get_field(field_name).storage
+            target_path = identity_document_path(None, getattr(uploaded_file, "name", ""))
+            saved_name = storage.save(target_path, uploaded_file)
+            return field_name, saved_name
+
+        uploaded_paths: dict[str, str] = {}
+        try:
+            with ThreadPoolExecutor(max_workers=len(pending)) as executor:
+                for field_name, saved_name in executor.map(_upload_one, pending):
+                    uploaded_paths[field_name] = saved_name
+        except Exception:
+            cls.cleanup_uploaded_documents(uploaded_paths)
+            raise
+
+        return uploaded_paths
+
+    @classmethod
+    def cleanup_uploaded_documents(cls, uploaded_paths: dict[str, str]) -> None:
+        """Best-effort deletion of pre-uploaded documents if booking creation fails."""
+        if not uploaded_paths:
+            return
+        for field_name, path in uploaded_paths.items():
+            try:
+                Profile._meta.get_field(field_name).storage.delete(path)
+            except Exception as exc:
+                logger.warning("Failed to clean up uploaded document %s: %s", path, exc)
+
+    @classmethod
     def update_customer_profile(
         cls,
         user: User,
@@ -85,6 +133,7 @@ class CustomerIntakeService:
         files: Any,
         *,
         with_driver: bool = False,
+        preuploaded_paths: dict[str, str] | None = None,
     ) -> Profile:
         """Update User and Profile models using personal info and uploaded files."""
         profile, _ = Profile.objects.get_or_create(user=user)
@@ -104,15 +153,19 @@ class CustomerIntakeService:
         profile.fb_username = personal_info.get("fb_username")
         profile.phone = personal_info.get("phone")
 
-        if "valid_id_front" in files:
-            profile.valid_id_front = files["valid_id_front"]
-        if "valid_id_back" in files:
-            profile.valid_id_back = files["valid_id_back"]
-        if not with_driver:
-            if "drivers_license_front" in files:
-                profile.drivers_license_front = files["drivers_license_front"]
-            if "drivers_license_back" in files:
-                profile.drivers_license_back = files["drivers_license_back"]
+        if preuploaded_paths is not None:
+            for field_name, saved_path in preuploaded_paths.items():
+                setattr(profile, field_name, saved_path)
+        else:
+            if "valid_id_front" in files:
+                profile.valid_id_front = files["valid_id_front"]
+            if "valid_id_back" in files:
+                profile.valid_id_back = files["valid_id_back"]
+            if not with_driver:
+                if "drivers_license_front" in files:
+                    profile.drivers_license_front = files["drivers_license_front"]
+                if "drivers_license_back" in files:
+                    profile.drivers_license_back = files["drivers_license_back"]
 
         profile.save()
         return profile

@@ -4,6 +4,7 @@ import logging
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 
@@ -135,7 +136,11 @@ def apply_penalties_workflow(
     else:
         booking.penalty_amount = Decimal("0.00")
         booking.penalty_status = "none"
-        booking.save(update_fields=["penalty_amount", "penalty_status", "updated_at"])
+        update_fields = ["penalty_amount", "penalty_status", "updated_at"]
+        if booking.status == Booking.Status.PENALTY:
+            booking.status = Booking.Status.PAID
+            update_fields.append("status")
+        booking.save(update_fields=update_fields)
 
     return booking
 
@@ -197,11 +202,33 @@ def mark_delinquent_workflow(booking_pk: int) -> tuple[Booking, CarInstance, str
         )
 
     booking.status = Booking.Status.COMPLETED
-    booking.penalty_status = "paid"
+    booking.penalty_status = "delinquent"
     booking.save(update_fields=["status", "penalty_status", "updated_at"])
 
-    car_instance.status = CarInstance.Status.AVAILABLE
-    car_instance.save(update_fields=["status", "updated_at"])
+    other_live_booking = (
+        Booking.objects.filter(
+            Q(car_instance=car_instance) | Q(blocks_car_instance=car_instance),
+            status__in=[
+                Booking.Status.PENDING,
+                Booking.Status.PENDING_CONFIRMATION,
+                Booking.Status.APPROVED,
+                Booking.Status.PAID,
+                Booking.Status.PENALTY,
+            ],
+        )
+        .exclude(pk=booking.pk)
+        .exists()
+    )
+    if car_instance.status == CarInstance.Status.MAINTENANCE and not other_live_booking:
+        car_instance.status = CarInstance.Status.AVAILABLE
+        car_instance.save(update_fields=["status", "updated_at"])
+        car_status_msg = f"Car {car_instance.plate_number} is now available."
+    else:
+        car_status_msg = (
+            f"Car {car_instance.plate_number} status kept as "
+            f"{car_instance.get_status_display()}."
+        )
+    message_prefix = f"{message_prefix} Booking #{booking.pk} closed. {car_status_msg}"
 
     create_customer_notification(
         user=booking.user,
