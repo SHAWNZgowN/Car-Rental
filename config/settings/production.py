@@ -66,7 +66,7 @@ STORAGES = {
         "BACKEND": "apps.users.storage.PrivateCloudinaryStorage",
     },
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        "BACKEND": "config.utils.storage.IgnoreMissingSourceMapStorage",
     },
 }
 STATICFILES_STORAGE = STORAGES["staticfiles"]["BACKEND"]

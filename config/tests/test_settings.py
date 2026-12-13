@@ -189,11 +189,11 @@ class ProductionFailFastTests(SimpleTestCase):
         prod = load_production()
         self.assertEqual(
             prod.STORAGES["staticfiles"]["BACKEND"],
-            "whitenoise.storage.CompressedManifestStaticFilesStorage",
+            "config.utils.storage.IgnoreMissingSourceMapStorage",
         )
         self.assertEqual(
             prod.STATICFILES_STORAGE,
-            "whitenoise.storage.CompressedManifestStaticFilesStorage",
+            "config.utils.storage.IgnoreMissingSourceMapStorage",
         )
         self.assertTrue(prod.DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"])
         self.assertTrue(prod.DATABASES["default"]["CONN_HEALTH_CHECKS"])
@@ -210,6 +210,30 @@ class ProductionFailFastTests(SimpleTestCase):
         script = (ROOT / "build.sh").read_text(encoding="utf-8")
         self.assertIn("collectstatic --no-input --clear", script)
         self.assertNotIn("--upload-unhashed-files", script)
+        self.assertLess(
+            prod.INSTALLED_APPS.index("django.contrib.staticfiles"),
+            prod.INSTALLED_APPS.index("cloudinary_storage"),
+        )
+
+    def test_production_collectstatic_succeeds_with_jazzmin_missing_sourcemaps(self):
+        import tempfile
+
+        from django.core.management import call_command
+        from django.test import override_settings
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with override_settings(
+                STATIC_ROOT=tmpdir,
+                STORAGES={
+                    "staticfiles": {
+                        "BACKEND": "config.utils.storage.IgnoreMissingSourceMapStorage",
+                    },
+                },
+            ):
+                call_command("collectstatic", "--no-input", "--clear", verbosity=0)
+                manifest = Path(tmpdir) / "staticfiles.json"
+                self.assertTrue(manifest.exists())
+                self.assertIn("vendor/adminlte/css/adminlte.min.css", manifest.read_text(encoding="utf-8"))
 
     def test_frontend_scripts_scoped_deferred_and_images_lazy_loaded(self):
         base_html = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")

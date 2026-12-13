@@ -13,3 +13,7 @@ Canonical triage roles mapped 1:1 (`needs-triage`, `needs-info`, `ready-for-agen
 ### Domain docs
 
 Single-context repository (`CONTEXT.md` and `docs/adr/` at repo root). See `docs/agents/domain.md`.
+
+### Render deployment guardrails
+
+Before modifying `config/settings/*`, `build.sh`, `INSTALLED_APPS`, static/Tailwind assets, storage backends, dependencies, or migrations, read `docs/agents/render-deployment.md` and run its verification checks.
