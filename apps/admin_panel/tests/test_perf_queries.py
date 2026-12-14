@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
 from django.db import connection
-from django.test import Client, RequestFactory, TestCase
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -26,6 +26,9 @@ from apps.bookings.services.advance_booking_service import AdvanceBookingService
 from apps.rentals.models import Car, CarInstance, Driver
 
 
+@override_settings(
+    CACHES={"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
+)
 class PerformanceQueryRegressionTests(TestCase):
     """Lock in strict query-count ceilings and O(1) scaling across core views and APIs."""
 

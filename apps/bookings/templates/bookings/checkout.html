@@ -4,7 +4,7 @@
 
 {% block content %}
 {% load static %}
-{% load humanize %}
+{% load humanize media_tags %}
 <main class="container mx-auto pt-24 px-4 pb-16">
     <!-- Checkout Header -->
     <div class="mb-8">
@@ -36,7 +36,7 @@
                     <h2 class="text-2xl font-bold text-gray-800 mb-6">Order Summary</h2>
                     <div class="flex flex-col sm:flex-row items-center gap-6 bg-blue-50 rounded-xl p-4">
                         {% if booking.car.image %}
-                        <img src="{{ booking.car.image.url }}" alt="{{ booking.car.name }}" class="rounded-lg w-full sm:w-48 h-32 object-cover" />
+                        <img src="{{ booking.car.image.url|optimize_car_image:400 }}" alt="{{ booking.car.name }}" class="rounded-lg w-full sm:w-48 h-32 object-cover" />
                         {% else %}
                         <div class="rounded-lg w-full sm:w-48 h-32 bg-gray-100 flex items-center justify-center">
                             <div class="text-center">

@@ -1,11 +1,11 @@
-{% load humanize %}
+{% load humanize media_tags %}
 
 <div class="card glass w-full max-w-sm shadow-xl hover:shadow-2xl transition-all duration-300"
      x-data="{ hover: false }">
   <!-- Car Image with Consistent Height -->
   <figure class="relative h-48 w-full overflow-hidden">
     {% if car.image %}
-      <img src="{{ car.image.url }}"
+      <img src="{{ car.image.url|optimize_car_image }}"
            alt="{{ car.name }}"
            loading="lazy"
            class="w-full h-full object-cover transition-transform duration-300"

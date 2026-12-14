@@ -18,11 +18,21 @@ Including another URLconf
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.http import HttpResponse
 from django.urls import include, path
 
 from apps.users.views import logout_user, signUp
 
+
+def healthz(request):
+    return HttpResponse(
+        "ok",
+        content_type="text/plain",
+        headers={"Cache-Control": "no-store"},
+    )
+
 urlpatterns = [
+    path("healthz", healthz, name="healthz"),
     path("admin/", admin.site.urls),
     path("", signUp),
     # Override allauth's logout before it reaches allauth.urls.
