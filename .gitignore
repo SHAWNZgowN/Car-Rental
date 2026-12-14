@@ -27,6 +27,8 @@ db.sqlite3
 /static/django-htmx.js
 /static/rentals/
 /static/css/
+# Compiled Tailwind CSS artifact (rebuilt by build.sh on Render and tailwind build locally)
+/theme/static/css/dist/
 .qodo
 .agents
 
