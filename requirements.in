@@ -10,6 +10,7 @@ django-browser-reload
 django-htmx
 psycopg2-binary
 whitenoise
+brotli
 openpyxl
 pillow
 gunicorn

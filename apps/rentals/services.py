@@ -2,6 +2,7 @@
 Service layer for rentals domain logic.
 """
 
+import hashlib
 from dataclasses import dataclass
 from typing import Any
 
@@ -13,8 +14,30 @@ from apps.bookings.services.booking_intake import (
 )
 from apps.rentals.filters import apply_car_filters
 from apps.rentals.models import Car
+from config.utils.cache import (
+    bump_cache_version,
+    get_cache_version,
+    safe_cache_get,
+    safe_cache_set,
+)
 
 CATALOG_PAGE_SIZE = 6
+CATALOG_CACHE_TTL = 60
+CATALOG_VER_KEY = "catalog:ver"
+
+
+def invalidate_catalog_cache() -> None:
+    bump_cache_version(CATALOG_VER_KEY)
+
+
+class _CachedPaginator(Paginator):
+    def __init__(self, object_list, per_page, *, total_count: int):
+        super().__init__(object_list, per_page)
+        self._total_count = total_count
+
+    @property
+    def count(self):
+        return self._total_count
 
 
 @dataclass(frozen=True)
@@ -70,6 +93,26 @@ class CarCatalogService:
 
     @classmethod
     def build_paginated_catalog_page(cls, filters: CatalogFilters) -> Page:
+        ver = get_cache_version(CATALOG_VER_KEY)
+        raw_key = "|".join(
+            [
+                str(ver),
+                str(filters.brand),
+                str(filters.category),
+                str(filters.transmission),
+                str(filters.fuel_type),
+                str(filters.search_query),
+                str(filters.page_number),
+            ]
+        )
+        cache_key = f"catalog:page:{hashlib.sha256(raw_key.encode()).hexdigest()[:24]}"
+        cached = safe_cache_get(cache_key)
+        if cached is not None:
+            paginator = _CachedPaginator(
+                cached["items"], cls.PAGE_SIZE, total_count=cached["count"]
+            )
+            return Page(cached["items"], cached["number"], paginator)
+
         queryset = apply_car_filters(
             cls.get_bookable_cars(),
             brand=filters.brand,
@@ -78,7 +121,17 @@ class CarCatalogService:
             fuel_type=filters.fuel_type,
             search_query=filters.search_query,
         ).order_by("brand", "name")
-        return cls.paginate_catalog_queryset(queryset, filters.page_number)
+        page = cls.paginate_catalog_queryset(queryset, filters.page_number)
+        safe_cache_set(
+            cache_key,
+            {
+                "items": list(page.object_list),
+                "count": page.paginator.count,
+                "number": page.number,
+            },
+            CATALOG_CACHE_TTL,
+        )
+        return page
 
     @classmethod
     def paginate_catalog_queryset(

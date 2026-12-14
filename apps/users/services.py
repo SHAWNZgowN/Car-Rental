@@ -138,7 +138,13 @@ def mark_customer_notification_read_for_user(user: Any, notification_id: int) ->
 
 def mark_all_customer_notifications_read_for_user(user: Any) -> int:
     """Mark all unread notifications for a customer as read."""
-    return Notification.objects.for_customer(user, is_read=False).update(is_read=True)
+    from apps.admin_panel.context_processors.notifications import (
+        invalidate_notification_cache,
+    )
+
+    updated = Notification.objects.for_customer(user, is_read=False).update(is_read=True)
+    invalidate_notification_cache(user.pk)
+    return updated
 
 
 def delete_read_customer_notifications_for_user(user: Any) -> int:

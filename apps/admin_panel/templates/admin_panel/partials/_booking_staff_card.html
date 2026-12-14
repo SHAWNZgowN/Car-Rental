@@ -1,4 +1,4 @@
-{% load humanize %}
+{% load humanize media_tags %}
 {% load static %}
 {% load i18n %}
 
@@ -11,7 +11,7 @@
     <!-- Car Image Section - Optimized for responsiveness -->
     <div class="lg:w-2/6 w-full aspect-[8/4] relative overflow-hidden bg-gray-50 flex items-center justify-center">
       {% if booking.car.image %}
-        <img src="{{ booking.car.image.url }}"
+        <img src="{{ booking.car.image.url|optimize_car_image }}"
              alt="{{ booking.car.name }}"
              class="max-w-full max-h-full object-contain object-center transition-transform duration-500 hover:scale-105"
              loading="lazy">

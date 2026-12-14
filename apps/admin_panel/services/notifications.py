@@ -4,6 +4,9 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 
+from apps.admin_panel.context_processors.notifications import (
+    invalidate_notification_cache,
+)
 from apps.admin_panel.models import Notification
 
 logger = logging.getLogger(__name__)
@@ -18,7 +21,9 @@ def mark_staff_notification_read(user, notification_id):
 
 
 def mark_all_staff_notifications_read(user):
-    return Notification.objects.for_staff(user, is_read=False).update(is_read=True)
+    updated = Notification.objects.for_staff(user, is_read=False).update(is_read=True)
+    invalidate_notification_cache(user.pk)
+    return updated
 
 
 def create_customer_notification(
@@ -81,6 +86,7 @@ def create_staff_counter_payment_notifications(booking):
                     for admin in User.objects.filter(is_staff=True)
                 ]
             )
+            transaction.on_commit(invalidate_notification_cache)
     except Exception as exc:
         logger.warning(
             "Failed to create staff counter payment notifications for booking %s: %s",

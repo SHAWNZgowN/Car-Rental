@@ -1,6 +1,6 @@
 {% load static %}
 {% load i18n %}
-{% load humanize %}
+{% load humanize media_tags %}
 
 <div
     class="booking-card mb-6 last:mb-0 bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-1"
@@ -12,7 +12,7 @@
             {% if booking.car.image %}
             <!-- The image itself - use object-contain so the whole car is visible -->
             <img
-                src="{{ booking.car.image.url }}"
+                src="{{ booking.car.image.url|optimize_car_image }}"
                 alt="{{ booking.car.name }}"
                 class="max-w-full max-h-full object-contain object-center transition-transform duration-700 ease-out hover:scale-105"
                 loading="lazy"

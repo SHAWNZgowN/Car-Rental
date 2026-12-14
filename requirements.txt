@@ -10,6 +10,8 @@ asgiref==3.12.1
     #   django-allauth
     #   django-browser-reload
     #   django-htmx
+brotli==1.2.1
+    # via -r requirements.in
 certifi==2026.7.22
     # via
     #   cloudinary

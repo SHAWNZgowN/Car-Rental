@@ -2,14 +2,15 @@ from datetime import date
 from io import BytesIO
 
 from django.utils import timezone
-from openpyxl import Workbook
-from openpyxl.cell import WriteOnlyCell
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
 from config.utils.sanitizers import sanitize_spreadsheet_cell
 
 
 def build_booking_reports_workbook(bookings):
+    from openpyxl import Workbook
+    from openpyxl.cell import WriteOnlyCell
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
     wb = Workbook(write_only=True)
     ws = wb.create_sheet(title="Booking Reports")
 

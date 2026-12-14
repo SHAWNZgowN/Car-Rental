@@ -87,16 +87,26 @@ class EnvironmentSettingsInvariantsTests(SimpleTestCase):
         self.assertEqual(prod.SESSION_ENGINE, "django.contrib.sessions.backends.db")
 
     def test_production_redis_cache_and_cached_db_sessions_when_redis_url_set(self):
-        prod = load_production({**PROD_ENV, "REDIS_URL": "redis://localhost:6379/1"})
-        self.assertEqual(
-            prod.CACHES["default"]["BACKEND"],
-            "django.core.cache.backends.redis.RedisCache",
-        )
-        self.assertEqual(prod.CACHES["default"]["LOCATION"], "redis://localhost:6379/1")
-        self.assertEqual(
-            prod.SESSION_ENGINE, "django.contrib.sessions.backends.cached_db"
-        )
-        self.assertEqual(prod.SESSION_CACHE_ALIAS, "default")
+        for url in (
+            "redis://localhost:6379/1",
+            "rediss://default:secret@fake.upstash.io:6379",
+        ):
+            with self.subTest(url=url):
+                prod = load_production({**PROD_ENV, "REDIS_URL": url})
+                self.assertEqual(
+                    prod.CACHES["default"]["BACKEND"],
+                    "django.core.cache.backends.redis.RedisCache",
+                )
+                self.assertEqual(prod.CACHES["default"]["LOCATION"], url)
+                opts = prod.CACHES["default"]["OPTIONS"]
+                self.assertEqual(opts["max_connections"], 10)
+                self.assertEqual(opts["socket_connect_timeout"], 2)
+                self.assertEqual(opts["socket_timeout"], 2)
+                self.assertTrue(opts["retry_on_timeout"])
+                self.assertEqual(
+                    prod.SESSION_ENGINE, "django.contrib.sessions.backends.cached_db"
+                )
+                self.assertEqual(prod.SESSION_CACHE_ALIAS, "default")
 
     def test_test_invariants(self):
         test = importlib.import_module("config.settings.test")
@@ -234,6 +244,59 @@ class ProductionFailFastTests(SimpleTestCase):
                 manifest = Path(tmpdir) / "staticfiles.json"
                 self.assertTrue(manifest.exists())
                 self.assertIn("vendor/adminlte/css/adminlte.min.css", manifest.read_text(encoding="utf-8"))
+                self.assertTrue(list(Path(tmpdir).rglob("*.gz")))
+                self.assertTrue(list(Path(tmpdir).rglob("*.br")))
+
+    def test_whitenoise_max_age_and_healthz_ssl_exempt(self):
+        prod = load_production()
+        self.assertEqual(prod.WHITENOISE_MAX_AGE, 31536000)
+        self.assertIn(r"^healthz$", prod.SECURE_REDIRECT_EXEMPT)
+
+    def test_gunicorn_config_defaults_and_overrides(self):
+        import importlib.util
+
+        def _load_gunicorn(env):
+            spec = importlib.util.spec_from_file_location(
+                "gunicorn_conf_test", ROOT / "gunicorn.conf.py"
+            )
+            mod = importlib.util.module_from_spec(spec)
+            with patch.dict(os.environ, env, clear=True):
+                spec.loader.exec_module(mod)
+            return mod
+
+        no_redis = _load_gunicorn({})
+        self.assertEqual(no_redis.worker_class, "gthread")
+        self.assertEqual(no_redis.workers, 1)
+        self.assertEqual(no_redis.threads, 6)
+        self.assertFalse(no_redis.preload_app)
+
+        with_redis = _load_gunicorn({"REDIS_URL": "redis://localhost:6379/0"})
+        self.assertEqual(with_redis.workers, 2)
+        self.assertEqual(with_redis.threads, 4)
+        self.assertTrue(with_redis.preload_app)
+
+        override = _load_gunicorn({"WEB_CONCURRENCY": "1", "GUNICORN_THREADS": "8"})
+        self.assertEqual(override.workers, 1)
+        self.assertEqual(override.threads, 8)
+
+    def test_notification_bell_polling_interval_relaxed(self):
+        html = (
+            ROOT / "templates" / "partials" / "_notification_bell_customer.html"
+        ).read_text(encoding="utf-8")
+        match = re.search(r"every\s+(\d+)s", html)
+        self.assertIsNotNone(match)
+        self.assertGreaterEqual(int(match.group(1)), 60)
+
+    def test_exports_module_lazy_imports_openpyxl(self):
+        saved = {k: v for k, v in sys.modules.items() if k == "openpyxl" or k.startswith("openpyxl.")}
+        for k in saved:
+            sys.modules.pop(k, None)
+        sys.modules.pop("apps.admin_panel.services.exports", None)
+        try:
+            importlib.import_module("apps.admin_panel.services.exports")
+            self.assertNotIn("openpyxl", sys.modules)
+        finally:
+            sys.modules.update(saved)
 
     def test_frontend_scripts_scoped_deferred_and_images_lazy_loaded(self):
         base_html = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")

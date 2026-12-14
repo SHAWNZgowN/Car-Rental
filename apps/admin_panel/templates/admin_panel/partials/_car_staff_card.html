@@ -1,3 +1,4 @@
+{% load media_tags %}
 <!-- Clean Minimalist Card -->
 <div id="car-card-{{ car.id }}"
      class="group bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
@@ -6,7 +7,7 @@
   <!-- Car Image Section -->
   <div class="relative h-48 overflow-hidden rounded-t-2xl">
     {% if car.image %}
-      <img src="{{ car.image.url }}"
+      <img src="{{ car.image.url|optimize_car_image }}"
            alt="{{ car.name }}"
            loading="lazy"
            class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"

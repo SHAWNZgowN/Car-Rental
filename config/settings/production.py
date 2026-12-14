@@ -70,6 +70,7 @@ STORAGES = {
     },
 }
 STATICFILES_STORAGE = STORAGES["staticfiles"]["BACKEND"]
+WHITENOISE_MAX_AGE = int(os.environ.get("WHITENOISE_MAX_AGE", "31536000"))
 
 # SSL, HSTS, and Cookie Security
 # Strict SSL redirect enabled by default; can be disabled via env var if required
@@ -78,6 +79,7 @@ SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "True").lower() in (
     "1",
     "t",
 )
+SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
 
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
@@ -132,6 +134,12 @@ if REDIS_URL:
         "default": {
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
             "LOCATION": REDIS_URL,
+            "OPTIONS": {
+                "max_connections": int(os.environ.get("REDIS_MAX_CONNECTIONS", "10")),
+                "socket_connect_timeout": 2,
+                "socket_timeout": 2,
+                "retry_on_timeout": True,
+            },
         }
     }
     SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
