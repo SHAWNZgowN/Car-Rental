@@ -3,25 +3,19 @@ from io import BytesIO
 
 from django.utils import timezone
 from openpyxl import Workbook
+from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
 from config.utils.sanitizers import sanitize_spreadsheet_cell
 
 
 def build_booking_reports_workbook(bookings):
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Booking Reports"
+    wb = Workbook(write_only=True)
+    ws = wb.create_sheet(title="Booking Reports")
 
-    headers = [
-        "Customer",
-        "Car",
-        "Grand Total",
-        "Penalty",
-        "Status",
-        "Action Date",
-    ]
-    ws.append(headers)
+    for column, width in {"A": 25, "B": 30, "C": 15, "D": 15, "E": 12, "F": 20}.items():
+        ws.column_dimensions[column].width = width
+    ws.freeze_panes = "A2"
 
     header_fill = PatternFill(
         start_color="1E40AF", end_color="1E40AF", fill_type="solid"
@@ -33,57 +27,64 @@ def build_booking_reports_workbook(bookings):
         top=Side(style="thin", color="D1D5DB"),
         bottom=Side(style="thin", color="D1D5DB"),
     )
+    center_align = Alignment(horizontal="center", vertical="center")
+    right_align = Alignment(horizontal="right", vertical="center")
+    left_align = Alignment(vertical="center")
+    even_fill = PatternFill(start_color="F9FAFB", end_color="F9FAFB", fill_type="solid")
+    odd_fill = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
 
-    for cell in ws[1]:
+    headers = [
+        "Customer",
+        "Car",
+        "Grand Total",
+        "Penalty",
+        "Status",
+        "Action Date",
+    ]
+    header_cells = []
+    for title in headers:
+        cell = WriteOnlyCell(ws, value=title)
         cell.fill = header_fill
         cell.font = header_font
-        cell.alignment = Alignment(horizontal="center", vertical="center")
+        cell.alignment = center_align
         cell.border = border
+        header_cells.append(cell)
+    ws.append(header_cells)
 
-    ws.freeze_panes = "A2"
+    if hasattr(bookings, "prefetch_related") and hasattr(bookings, "iterator"):
+        row_iter = bookings.prefetch_related(None).iterator(chunk_size=500)
+    else:
+        row_iter = bookings
 
-    for index, booking in enumerate(bookings, start=2):
+    for index, booking in enumerate(row_iter, start=2):
         customer_name = booking.guest_name
         if booking.user:
             customer_name = booking.user.get_full_name() or booking.user.username
         penalty_amt = float(booking.penalty_total) if booking.penalty_total else 0.00
+        row_fill = even_fill if index % 2 == 0 else odd_fill
 
-        ws.append(
-            [
-                sanitize_spreadsheet_cell(customer_name),
-                sanitize_spreadsheet_cell(booking.car.name),
-                float(booking.grand_total),
-                penalty_amt,
-                booking.get_status_display(),
-                timezone.localtime(booking.get_action_date()).strftime(
-                    "%Y-%m-%d %I:%M %p"
-                ),
-            ]
-        )
-
-        row_fill = PatternFill(
-            start_color="F9FAFB" if index % 2 == 0 else "FFFFFF",
-            end_color="F9FAFB" if index % 2 == 0 else "FFFFFF",
-            fill_type="solid",
-        )
-        for cell in ws[index]:
+        values = [
+            sanitize_spreadsheet_cell(customer_name),
+            sanitize_spreadsheet_cell(booking.car.name),
+            float(booking.grand_total),
+            penalty_amt,
+            booking.get_status_display(),
+            timezone.localtime(booking.get_action_date()).strftime("%Y-%m-%d %I:%M %p"),
+        ]
+        row_cells = []
+        for col_idx, val in enumerate(values, start=1):
+            cell = WriteOnlyCell(ws, value=val)
             cell.fill = row_fill
             cell.border = border
-            cell.alignment = Alignment(vertical="center")
-
-    for row in ws.iter_rows(min_row=2, min_col=3, max_col=4):
-        for cell in row:
-            cell.number_format = "₱#,##0.00"
-            cell.alignment = Alignment(horizontal="right", vertical="center")
-
-    for row in ws.iter_rows(min_row=2, min_col=6, max_col=6):
-        for cell in row:
-            cell.alignment = Alignment(horizontal="center", vertical="center")
-
-    for column, width in {"A": 25, "B": 30, "C": 15, "D": 15, "E": 12, "F": 20}.items():
-        ws.column_dimensions[column].width = width
-
-    ws.auto_filter.ref = ws.dimensions
+            if col_idx in (3, 4):
+                cell.number_format = "₱#,##0.00"
+                cell.alignment = right_align
+            elif col_idx == 6:
+                cell.alignment = center_align
+            else:
+                cell.alignment = left_align
+            row_cells.append(cell)
+        ws.append(row_cells)
 
     bio = BytesIO()
     wb.save(bio)

@@ -16,12 +16,13 @@ def create_user_profile(sender, instance, created, **kwargs):
 
 
 @receiver(post_save, sender=User)
-def save_user_profile(sender, instance, **kwargs):
+def save_user_profile(sender, instance, created=False, update_fields=None, **kwargs):
     """
-    Ensure the profile is saved when the user is saved.
-    If profile doesn't exist (for legacy users), create it.
+    Ensure legacy users without a profile get one, without re-saving Profile on every login.
     """
+    if created:
+        return
+    if update_fields is not None and set(update_fields) <= {"last_login"}:
+        return
     if not hasattr(instance, "profile"):
-        Profile.objects.create(user=instance)
-    else:
-        instance.profile.save()
+        Profile.objects.get_or_create(user=instance)

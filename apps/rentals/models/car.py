@@ -194,6 +194,13 @@ class Car(models.Model):
     class Meta:
         app_label = "rentals"
         ordering = ["name"]
+        indexes = [
+            models.Index(fields=["brand"], name="rentals_car_brand_idx"),
+            models.Index(fields=["category"], name="rentals_car_category_idx"),
+            models.Index(fields=["fuel_type"], name="rentals_car_fuel_idx"),
+            models.Index(fields=["transmission"], name="rentals_car_trans_idx"),
+            models.Index(fields=["status"], name="rentals_car_status_idx"),
+        ]
 
     def __str__(self):
         """Returns the car's brand, name, plate number, and status as a string."""

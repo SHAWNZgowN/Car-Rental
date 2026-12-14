@@ -2,15 +2,51 @@
 Filters and query filtering helpers for the admin_panel app.
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from django.db.models import Q, QuerySet
+from django.db.models import Count, Q, QuerySet
 from django.utils import timezone
 
 from apps.bookings.models import Booking
 from apps.rentals.models import CarInstance
 from apps.users.models import Profile
+
+
+def day_bounds(target_date: date) -> tuple[datetime, datetime]:
+    """Return timezone-aware half-open [start, end) datetime bounds for a calendar date."""
+    tz = timezone.get_current_timezone()
+    start = timezone.make_aware(datetime.combine(target_date, time.min), tz)
+    end = timezone.make_aware(
+        datetime.combine(target_date + timedelta(days=1), time.min), tz
+    )
+    return start, end
+
+
+def month_date_bounds(year: int, month: int) -> tuple[date, date]:
+    """Return half-open [first_day, next_month_first_day) date bounds for a month."""
+    start = date(year, month, 1)
+    end = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
+    return start, end
+
+
+def month_bounds(year: int, month: int) -> tuple[datetime, datetime]:
+    """Return timezone-aware half-open [start, end) datetime bounds for a month."""
+    start_d, end_d = month_date_bounds(year, month)
+    tz = timezone.get_current_timezone()
+    return (
+        timezone.make_aware(datetime.combine(start_d, time.min), tz),
+        timezone.make_aware(datetime.combine(end_d, time.min), tz),
+    )
+
+
+def year_bounds(year: int) -> tuple[datetime, datetime]:
+    """Return timezone-aware half-open [start, end) datetime bounds for a year."""
+    tz = timezone.get_current_timezone()
+    return (
+        timezone.make_aware(datetime.combine(date(year, 1, 1), time.min), tz),
+        timezone.make_aware(datetime.combine(date(year + 1, 1, 1), time.min), tz),
+    )
 
 
 def apply_common_booking_filters(
@@ -45,18 +81,19 @@ def _apply_date_period_filter(
     today: date,
     prefix: str,
 ) -> QuerySet:
-    """Filter queryset by a date field period (today, week, month)."""
+    """Filter queryset by a datetime field period (today, week, month) using sargable ranges."""
     if not period:
         return queryset
     if period == "today":
-        return queryset.filter(**{f"{prefix}__date": today})
+        start, end = day_bounds(today)
+        return queryset.filter(**{f"{prefix}__gte": start, f"{prefix}__lt": end})
     if period == "week":
         start_of_week = today - timedelta(days=today.weekday())
-        return queryset.filter(**{f"{prefix}__date__gte": start_of_week})
+        start, _ = day_bounds(start_of_week)
+        return queryset.filter(**{f"{prefix}__gte": start})
     if period == "month":
-        return queryset.filter(
-            **{f"{prefix}__year": today.year, f"{prefix}__month": today.month}
-        )
+        start, end = month_bounds(today.year, today.month)
+        return queryset.filter(**{f"{prefix}__gte": start, f"{prefix}__lt": end})
     return queryset
 
 
@@ -95,10 +132,11 @@ def apply_scheduled_period_filter(
             }
         )
     if period == "month":
+        start_d, end_d = month_date_bounds(today.year, today.month)
         return queryset.filter(
             **{
-                f"{field_name}__year": today.year,
-                f"{field_name}__month": today.month,
+                f"{field_name}__gte": start_d,
+                f"{field_name}__lt": end_d,
             }
         )
     return queryset
@@ -118,6 +156,30 @@ def apply_admin_car_filters(
     queryset = (
         queryset.filter(instances__status=instance_status)
         .distinct()
+        .annotate(
+            total_instances_count=Count("instances", distinct=True),
+            available_instances_count=Count(
+                "instances",
+                filter=Q(instances__status=CarInstance.Status.AVAILABLE),
+                distinct=True,
+            ),
+            booked_instances_count=Count(
+                "instances",
+                filter=Q(instances__status=CarInstance.Status.BOOKED),
+                distinct=True,
+            ),
+            in_use_instances_count=Count(
+                "instances",
+                filter=Q(instances__status=CarInstance.Status.IN_USE),
+                distinct=True,
+            ),
+            maintenance_instances_count=Count(
+                "instances",
+                filter=Q(instances__status=CarInstance.Status.MAINTENANCE),
+                distinct=True,
+            ),
+        )
+        .prefetch_related("instances")
         .order_by("brand", "name")
     )
     if search_query:
@@ -159,28 +221,24 @@ def apply_report_filters(queryset: QuerySet, filters: dict[str, Any]) -> QuerySe
     date_range = filters.get("date_range", "all")
 
     if start_date or end_date:
-        if start_date and end_date:
-            queryset = queryset.filter(
-                created_at__date__gte=start_date,
-                created_at__date__lte=end_date,
-            )
-        elif start_date:
-            queryset = queryset.filter(created_at__date__gte=start_date)
-        elif end_date:
-            queryset = queryset.filter(created_at__date__lte=end_date)
+        if start_date:
+            range_start, _ = day_bounds(start_date)
+            queryset = queryset.filter(created_at__gte=range_start)
+        if end_date:
+            _, range_end = day_bounds(end_date)
+            queryset = queryset.filter(created_at__lt=range_end)
     elif date_range == "today":
-        queryset = queryset.filter(created_at__date=now.date())
+        start, end = day_bounds(now.date())
+        queryset = queryset.filter(created_at__gte=start, created_at__lt=end)
     elif date_range == "week":
-        week_start = (now - timedelta(days=now.weekday())).replace(
-            hour=0, minute=0, second=0, microsecond=0
-        )
+        week_start, _ = day_bounds(now.date() - timedelta(days=now.weekday()))
         queryset = queryset.filter(created_at__gte=week_start)
     elif date_range == "month":
-        queryset = queryset.filter(
-            created_at__year=now.year, created_at__month=now.month
-        )
+        start, end = month_bounds(now.year, now.month)
+        queryset = queryset.filter(created_at__gte=start, created_at__lt=end)
     elif date_range == "year":
-        queryset = queryset.filter(created_at__year=now.year)
+        start, end = year_bounds(now.year)
+        queryset = queryset.filter(created_at__gte=start, created_at__lt=end)
 
     service_type = filters.get("service_type", "all")
     if service_type == "self_drive":

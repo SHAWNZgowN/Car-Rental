@@ -135,12 +135,17 @@ class AdvanceBookingLifecycleService:
                     )
                     booking.advance_request.save(update_fields=["status", "updated_at"])
 
-                admins = User.objects.filter(is_staff=True)
-                for admin in admins:
-                    Notification.objects.create(
-                        user=admin,
-                        message=f"Advance booking #{booking.id} was cancelled: {reason}",
-                        link=f"/admin_panel/adminBookings/?tab=bookings&status=canceled&highlight={booking.id}",
+                admins = list(User.objects.filter(is_staff=True))
+                if admins:
+                    Notification.objects.bulk_create(
+                        [
+                            Notification(
+                                user=admin,
+                                message=f"Advance booking #{booking.id} was cancelled: {reason}",
+                                link=f"/admin_panel/adminBookings/?tab=bookings&status=canceled&highlight={booking.id}",
+                            )
+                            for admin in admins
+                        ]
                     )
 
                 logger.info("Cancelled advance booking #%s: %s", booking.id, reason)
@@ -169,6 +174,7 @@ class AdvanceBookingLifecycleService:
 
         confirmed_count = 0
         error_count = 0
+        admins = list(User.objects.filter(is_staff=True))
 
         for booking in expired_bookings:
             try:
@@ -201,23 +207,30 @@ class AdvanceBookingLifecycleService:
                         priority=1,
                     )
 
-                    admins = User.objects.filter(is_staff=True)
-                    for admin in admins:
-                        Notification.objects.create(
-                            user=admin,
-                            audience=Notification.Audience.STAFF,
-                            notification_type=Notification.NotificationType.BOOKING_APPROVED,
-                            title=f"Advance Booking #{locked.id} Ready for Review",
-                            message=(
-                                f"Grace period expired for advance booking #{locked.id}. "
-                                f"Customer: {locked.user.get_full_name() or locked.user.username}. "
-                                f"Car: {locked.car.name}. Ready for approval."
-                            ),
-                            link=f"/admin_panel/adminBookings/?tab=bookings&highlight={locked.id}",
-                            related_booking_id=locked.id,
-                            icon="fa-clock",
-                            color="indigo",
-                            priority=2,
+                    if admins:
+                        customer_label = (
+                            locked.user.get_full_name() or locked.user.username
+                        )
+                        Notification.objects.bulk_create(
+                            [
+                                Notification(
+                                    user=admin,
+                                    audience=Notification.Audience.STAFF,
+                                    notification_type=Notification.NotificationType.BOOKING_APPROVED,
+                                    title=f"Advance Booking #{locked.id} Ready for Review",
+                                    message=(
+                                        f"Grace period expired for advance booking #{locked.id}. "
+                                        f"Customer: {customer_label}. "
+                                        f"Car: {locked.car.name}. Ready for approval."
+                                    ),
+                                    link=f"/admin_panel/adminBookings/?tab=bookings&highlight={locked.id}",
+                                    related_booking_id=locked.id,
+                                    icon="fa-clock",
+                                    color="indigo",
+                                    priority=2,
+                                )
+                                for admin in admins
+                            ]
                         )
 
                     confirmed_count += 1

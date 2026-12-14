@@ -30,6 +30,11 @@ class Payment(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=["status"], name="payment_status_idx"),
+        ]
+
     def __str__(self):
         return f"Payment for Booking #{self.booking_id} - {self.status} - {self.payment_intent_id}"
 

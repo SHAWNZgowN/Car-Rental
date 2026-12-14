@@ -129,19 +129,27 @@ class BookingQuerySet(models.QuerySet):
         return max(0, max_drivers - current_driver_bookings)
 
     def for_admin(self):
-        """Admin booking list queryset annotated with extension counts."""
+        """Admin booking list queryset annotated with extension counts and active-rental flag."""
         from apps.bookings.models import BookingExtension
 
+        active_rental_subquery = self.model.objects.filter(
+            user_id=models.OuterRef("user_id"),
+            status=self.model.Status.PAID,
+            car_instance__status="in_use",
+        )
         return self.select_related(
             "user",
             "car",
             "car_instance",
             "user__profile",
+            "driver",
+            "pickup_location",
         ).annotate(
+            user_has_active_rental=models.Exists(active_rental_subquery),
             extension_count=models.Count(
                 "extensions",
                 filter=models.Q(extensions__status=BookingExtension.Status.PAID),
-            )
+            ),
         )
 
     def for_admin_detail(self):
@@ -221,7 +229,10 @@ class BookingQuerySet(models.QuerySet):
         qs = (
             self.select_related("user", "user__profile", "car", "payment")
             .prefetch_related("penalties")
-            .annotate(penalty_total=models.Sum("penalties__amount"))
+            .annotate(
+                penalty_total=models.Sum("penalties__amount"),
+                latest_penalty_created_at=models.Max("penalties__created_at"),
+            )
             .order_by("-created_at")
         )
         if filters:

@@ -53,6 +53,9 @@ class Driver(models.Model):
         ordering = ["last_name", "first_name"]
         verbose_name = "Driver"
         verbose_name_plural = "Drivers"
+        indexes = [
+            models.Index(fields=["status"], name="rentals_driver_status_idx"),
+        ]
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}"

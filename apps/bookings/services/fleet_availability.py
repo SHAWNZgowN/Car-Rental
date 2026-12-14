@@ -84,11 +84,11 @@ def build_occupied_dates_payload(request, car) -> dict[str, Any]:
             daily_usage[date_str] = daily_usage.get(date_str, 0) + 1
             current_date += timedelta(days=1)
 
-    blocked_dates = [
+    blocked_dates_set = {
         date_str
         for date_str, usage_count in daily_usage.items()
         if usage_count >= total_inventory
-    ]
+    }
 
     global_pickup_dates = (
         Booking.objects.filter(
@@ -103,33 +103,31 @@ def build_occupied_dates_payload(request, car) -> dict[str, Any]:
         )
         .exclude(car_instance__status=CarInstance.Status.IN_USE)
         .values_list("pickup_date", flat=True)
+        .distinct()
     )
-    for pickup_date in global_pickup_dates:
-        pickup_str = pickup_date.strftime("%Y-%m-%d")
-        if pickup_str not in blocked_dates:
-            blocked_dates.append(pickup_str)
-    blocked_dates.sort()
+    blocked_dates_set.update(d.strftime("%Y-%m-%d") for d in global_pickup_dates)
+    blocked_dates = sorted(blocked_dates_set)
 
     earliest_available = None
     check_date = today + timedelta(days=1)
     for _ in range(90):
         check_str = check_date.strftime("%Y-%m-%d")
-        if check_str not in blocked_dates:
+        if check_str not in blocked_dates_set:
             earliest_available = check_str
             break
         check_date += timedelta(days=1)
 
-    in_use_booking = Booking.objects.filter(
+    is_in_use = Booking.objects.filter(
         car=car,
         status=Booking.Status.PAID,
         car_instance__status=CarInstance.Status.IN_USE,
-    ).first()
+    ).exists()
 
     return {
         "success": True,
         "blocked_ranges": blocked_ranges,
         "blocked_dates": blocked_dates,
-        "is_in_use": in_use_booking is not None,
+        "is_in_use": is_in_use,
         "earliest_available": earliest_available,
         "buffer_days": buffer_days,
         "total_blocked_days": len(blocked_dates),

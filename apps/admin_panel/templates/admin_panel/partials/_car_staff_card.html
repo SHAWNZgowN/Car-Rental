@@ -24,10 +24,10 @@
     <!-- Clean Status Badge -->
     <div class="absolute top-3 left-3">
       {% if status == 'available' %}
-        {% if car.available_instance_count > 0 %}
+        {% if car.available_instances_count > 0 %}
           <div class="flex items-center gap-2 bg-emerald-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
             <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
-            <span>{{ car.available_instance_count }} Available</span>
+            <span>{{ car.available_instances_count }} Available</span>
           </div>
         {% else %}
           <div class="flex items-center gap-2 bg-gray-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
@@ -36,24 +36,24 @@
           </div>
         {% endif %}
       {% elif status == 'booked' %}
-        {% if car.booked_instance_count > 0 %}
+        {% if car.booked_instances_count > 0 %}
           <div class="flex items-center gap-2 bg-blue-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
             <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
-            <span>{{ car.booked_instance_count }} Booked</span>
+            <span>{{ car.booked_instances_count }} Booked</span>
           </div>
         {% endif %}
       {% elif status == 'in_use' %}
-        {% if car.in_use_instance_count > 0 %}
+        {% if car.in_use_instances_count > 0 %}
           <div class="flex items-center gap-2 bg-orange-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
             <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
-            <span>{{ car.in_use_instance_count }} In Use</span>
+            <span>{{ car.in_use_instances_count }} In Use</span>
           </div>
         {% endif %}
       {% elif status == 'maintenance' %}
-        {% if car.maintenance_instance_count > 0 %}
+        {% if car.maintenance_instances_count > 0 %}
           <div class="flex items-center gap-2 bg-red-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md">
             <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
-            <span>{{ car.maintenance_instance_count }} In Maintenance</span>
+            <span>{{ car.maintenance_instances_count }} In Maintenance</span>
           </div>
         {% endif %}
       {% endif %}
@@ -61,7 +61,7 @@
 
     <!-- Instance Count Badge -->
     <div class="absolute bottom-3 right-3 bg-gray-900/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg text-xs font-bold">
-      <i class="fas fa-warehouse mr-1"></i>{{ car.instance_count }} Total
+      <i class="fas fa-warehouse mr-1"></i>{{ car.total_instances_count }} Total
     </div>
   </div>
 
@@ -97,7 +97,7 @@
     <div class="grid grid-cols-3 gap-3 text-sm">
       <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
         <i class="fas fa-warehouse text-blue-500 mb-1"></i>
-        <span class="text-xs text-gray-600 font-medium">Total: {{ car.instance_count }}</span>
+        <span class="text-xs text-gray-600 font-medium">Total: {{ car.total_instances_count }}</span>
       </div>
 
       <div class="flex flex-col items-center text-center p-2 bg-gray-50 rounded-lg">
@@ -108,22 +108,22 @@
       {% if status == 'available' %}
         <div class="flex flex-col items-center text-center p-2 bg-emerald-50 rounded-lg border border-emerald-200">
           <i class="fas fa-check-circle text-emerald-600 mb-1"></i>
-          <span class="text-xs text-emerald-700 font-bold">{{ car.available_instance_count }} Available</span>
+          <span class="text-xs text-emerald-700 font-bold">{{ car.available_instances_count }} Available</span>
         </div>
       {% elif status == 'booked' %}
         <div class="flex flex-col items-center text-center p-2 bg-blue-50 rounded-lg border border-blue-200">
           <i class="fas fa-calendar-check text-blue-600 mb-1"></i>
-          <span class="text-xs text-blue-700 font-bold">{{ car.booked_instance_count }} Booked</span>
+          <span class="text-xs text-blue-700 font-bold">{{ car.booked_instances_count }} Booked</span>
         </div>
       {% elif status == 'in_use' %}
         <div class="flex flex-col items-center text-center p-2 bg-orange-50 rounded-lg border border-orange-200">
           <i class="fas fa-car text-orange-600 mb-1"></i>
-          <span class="text-xs text-orange-700 font-bold">{{ car.in_use_instance_count }} In Use</span>
+          <span class="text-xs text-orange-700 font-bold">{{ car.in_use_instances_count }} In Use</span>
         </div>
       {% elif status == 'maintenance' %}
         <div class="flex flex-col items-center text-center p-2 bg-red-50 rounded-lg border border-red-200">
           <i class="fas fa-wrench text-red-600 mb-1"></i>
-          <span class="text-xs text-red-700 font-bold">{{ car.maintenance_instance_count }} Maintenance</span>
+          <span class="text-xs text-red-700 font-bold">{{ car.maintenance_instances_count }} Maintenance</span>
         </div>
       {% endif %}
     </div>
@@ -133,7 +133,7 @@
       {% if status == 'available' %}
         <!-- Available Tab: Can move to Maintenance -->
         {% with available_instances=car.instances.all|dictsort:"plate_number" %}
-          {% if car.available_instance_count > 0 %}
+          {% if car.available_instances_count > 0 %}
             <!-- Dropdown for selecting instance -->
             <div class="relative">
               <label class="block text-xs font-medium text-gray-700 mb-1">Select Vehicle:</label>
@@ -178,7 +178,7 @@
       {% elif status == 'maintenance' %}
         <!-- Maintenance Tab: Can move back to Available -->
         {% with maintenance_instances=car.instances.all|dictsort:"plate_number" %}
-          {% if car.maintenance_instance_count > 0 %}
+          {% if car.maintenance_instances_count > 0 %}
             <!-- Dropdown for selecting instance -->
             <div class="relative">
               <label class="block text-xs font-medium text-gray-700 mb-1">Select Vehicle:</label>

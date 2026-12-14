@@ -462,7 +462,7 @@
                   </a>
                 </div>
               {% endif %}
-              {% if booking.user and booking.user.profile.has_active_rental %}
+              {% if booking.user and booking.user_has_active_rental %}
                 <button class="btn btn-info btn-sm gap-1 opacity-50 cursor-not-allowed"
                         disabled>
                   <i class="fas fa-car-side"></i> Mark Picked Up

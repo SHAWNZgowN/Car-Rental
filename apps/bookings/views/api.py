@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 
@@ -67,42 +68,31 @@ def get_extension_limit(request, booking_id):
 
         buffer_days = turnaround_buffer_days()
 
-        blocking_bookings = (
+        earliest_blocking = (
             Booking.objects.filter(
-                blocks_car_instance=booking.car_instance,
+                Q(
+                    blocks_car_instance=booking.car_instance,
+                    status__in=[
+                        Booking.Status.PENDING_CONFIRMATION,
+                        Booking.Status.PENDING,
+                        Booking.Status.APPROVED,
+                    ],
+                )
+                | Q(
+                    car_instance=booking.car_instance,
+                    status__in=[
+                        Booking.Status.PENDING,
+                        Booking.Status.APPROVED,
+                        Booking.Status.PAID,
+                    ],
+                ),
                 pickup_date__gt=booking.return_date,
-                status__in=[
-                    Booking.Status.PENDING_CONFIRMATION,
-                    Booking.Status.PENDING,
-                    Booking.Status.APPROVED,
-                ],
             )
             .exclude(pk=booking.pk)
             .order_by("pickup_date")
+            .values_list("pickup_date", flat=True)
+            .first()
         )
-
-        regular_future_bookings = (
-            Booking.objects.filter(
-                car_instance=booking.car_instance,
-                pickup_date__gt=booking.return_date,
-                status__in=[
-                    Booking.Status.PENDING,
-                    Booking.Status.APPROVED,
-                    Booking.Status.PAID,
-                ],
-            )
-            .exclude(pk=booking.pk)
-            .order_by("pickup_date")
-        )
-
-        earliest_blocking = None
-        if blocking_bookings.exists():
-            earliest_blocking = blocking_bookings.first().pickup_date
-
-        if regular_future_bookings.exists():
-            regular_first = regular_future_bookings.first().pickup_date
-            if earliest_blocking is None or regular_first < earliest_blocking:
-                earliest_blocking = regular_first
 
         if earliest_blocking:
             max_date = earliest_blocking - timedelta(days=buffer_days + 1)

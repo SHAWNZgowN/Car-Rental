@@ -6,20 +6,22 @@ from apps.users.models import Profile
 
 
 @receiver(pre_save, sender=Booking)
-def track_booking_status_change(sender, instance, **kwargs):
+def track_booking_status_change(sender, instance, update_fields=None, **kwargs):
     """
     Track the previous status of the booking before it's saved.
-    This allows us to detect status changes in the post_save signal.
+    Skips DB lookup when status is not updated or not transitioning to COMPLETED.
     """
-    if instance.pk:
-        try:
-            # Get the old instance from the database
-            old_instance = Booking.objects.get(pk=instance.pk)
-            instance._previous_status = old_instance.status
-        except Booking.DoesNotExist:
-            instance._previous_status = None
-    else:
+    if (
+        not instance.pk
+        or (update_fields is not None and "status" not in update_fields)
+        or str(instance.status) != "completed"
+    ):
         instance._previous_status = None
+        return
+
+    instance._previous_status = (
+        Booking.objects.filter(pk=instance.pk).values_list("status", flat=True).first()
+    )
 
 
 @receiver(post_save, sender=Booking)

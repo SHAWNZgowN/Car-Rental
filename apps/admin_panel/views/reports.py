@@ -8,12 +8,13 @@ from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.paginator import Paginator
-from django.db.models import Case, DecimalField, F, Q, Sum, Value, When
+from django.db.models import Case, Count, DecimalField, F, Q, Sum, Value, When
 from django.db.models.functions import ExtractMonth, ExtractYear
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 
+from apps.admin_panel.filters import month_bounds, year_bounds
 from apps.admin_panel.permissions import in_staff_group, staff_required
 from apps.admin_panel.services.report_service import (
     build_filter_context,
@@ -54,37 +55,38 @@ def adminReport(request):
     )
     revenue_expr = _paid_revenue_expression()
 
-    total_sales_year = (
-        Booking.objects.filter(
-            sales_filter,
-            created_at__year=current_year,
-        ).aggregate(total=Sum(revenue_expr))["total"]
-        or 0
+    year_start, year_end = year_bounds(current_year)
+    month_start, month_end = month_bounds(current_year, current_month)
+
+    kpis = Booking.objects.aggregate(
+        total_sales_year=Sum(
+            revenue_expr,
+            filter=sales_filter
+            & Q(created_at__gte=year_start, created_at__lt=year_end),
+        ),
+        total_sales_month=Sum(
+            revenue_expr,
+            filter=sales_filter
+            & Q(created_at__gte=month_start, created_at__lt=month_end),
+        ),
+        total_bookings=Count("id", filter=Q(status=Booking.Status.PENDING)),
+        pickups_count=Count(
+            "id",
+            filter=Q(status=Booking.Status.PAID, car_instance__status="booked"),
+        ),
+        returns_count=Count(
+            "id",
+            filter=Q(status=Booking.Status.PAID, car_instance__status="in_use"),
+        ),
+        penalty_count=Count("id", filter=Q(status=Booking.Status.PENALTY)),
     )
 
-    total_sales_month = (
-        Booking.objects.filter(
-            sales_filter,
-            created_at__year=current_year,
-            created_at__month=current_month,
-        ).aggregate(total=Sum(revenue_expr))["total"]
-        or 0
-    )
-
-    total_bookings = Booking.objects.filter(status=Booking.Status.PENDING).count()
-
-    # Pickups: Booking status = paid AND car_instance status = booked
-    pickups_count = Booking.objects.filter(
-        status=Booking.Status.PAID, car_instance__status="booked"
-    ).count()
-
-    # Returns: Booking status = paid AND car_instance status = in_use
-    returns_count = Booking.objects.filter(
-        status=Booking.Status.PAID, car_instance__status="in_use"
-    ).count()
-
-    # Penalty: Booking status = penalty
-    penalty_count = Booking.objects.filter(status=Booking.Status.PENALTY).count()
+    total_sales_year = kpis["total_sales_year"] or 0
+    total_sales_month = kpis["total_sales_month"] or 0
+    total_bookings = kpis["total_bookings"] or 0
+    pickups_count = kpis["pickups_count"] or 0
+    returns_count = kpis["returns_count"] or 0
+    penalty_count = kpis["penalty_count"] or 0
 
     # Report table bookings - optimized with select_related
     bookings = Booking.objects.select_related("user", "car", "car_instance").order_by(
@@ -116,9 +118,14 @@ def revenue_data(request):
     except ValueError:
         selected_year = timezone.localdate().year
 
+    year_start, year_end = year_bounds(selected_year)
     # Monthly data scoped to a single year
     monthly_qs = (
-        Booking.objects.filter(sales_filter, created_at__year=selected_year)
+        Booking.objects.filter(
+            sales_filter,
+            created_at__gte=year_start,
+            created_at__lt=year_end,
+        )
         .annotate(month=ExtractMonth("created_at"))
         .values("month")
         .annotate(total=Sum(revenue_expr))

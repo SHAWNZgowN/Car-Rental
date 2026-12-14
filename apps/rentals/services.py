@@ -44,9 +44,10 @@ class CarCatalogService:
         )
 
     @staticmethod
-    def build_home_context(page_obj: Page) -> dict[str, Any]:
+    def build_home_context(page_obj: Page, *, user_can_book: bool = False) -> dict[str, Any]:
         return {
             "page_obj": page_obj,
+            "user_can_book": user_can_book,
             "brand_choices": Car.Brand.choices,
             "category_choices": Car.Category.choices,
             "transmission_choices": Car.Transmission.choices,
@@ -54,10 +55,13 @@ class CarCatalogService:
         }
 
     @staticmethod
-    def build_listing_context(page_obj: Page, filter_params: Any) -> dict[str, Any]:
+    def build_listing_context(
+        page_obj: Page, filter_params: Any, *, user_can_book: bool = False
+    ) -> dict[str, Any]:
         return {
             "page_obj": page_obj,
             "filter_params": filter_params,
+            "user_can_book": user_can_book,
         }
 
     @classmethod

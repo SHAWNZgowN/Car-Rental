@@ -30,8 +30,11 @@ def home(request: HttpRequest) -> HttpResponse:
     page_obj = CarCatalogService.build_paginated_catalog_page(
         CarCatalogService.build_catalog_filters(request.GET)
     )
+    can_book = user_can_start_booking(request.user)
     return render(
-        request, "rentals/home.html", CarCatalogService.build_home_context(page_obj)
+        request,
+        "rentals/home.html",
+        CarCatalogService.build_home_context(page_obj, user_can_book=can_book),
     )
 
 
@@ -39,7 +42,9 @@ def home(request: HttpRequest) -> HttpResponse:
 def filter_cars(request: HttpRequest) -> HttpResponse:
     filters = CarCatalogService.build_catalog_filters(request.GET)
     page_obj = CarCatalogService.build_paginated_catalog_page(filters)
-    context = CarCatalogService.build_listing_context(page_obj, request.GET)
+    context = CarCatalogService.build_listing_context(
+        page_obj, request.GET, user_can_book=user_can_start_booking(request.user)
+    )
     return render(request, "rentals/partials/_car_listing_results.html", context)
 
 
@@ -47,7 +52,9 @@ def filter_cars(request: HttpRequest) -> HttpResponse:
 def search_cars(request: HttpRequest) -> HttpResponse:
     filters = CarCatalogService.build_catalog_filters(request.GET, include_search=True)
     page_obj = CarCatalogService.build_paginated_catalog_page(filters)
-    context = CarCatalogService.build_listing_context(page_obj, request.GET)
+    context = CarCatalogService.build_listing_context(
+        page_obj, request.GET, user_can_book=user_can_start_booking(request.user)
+    )
     return render(request, "rentals/partials/_car_listing_results.html", context)
 
 

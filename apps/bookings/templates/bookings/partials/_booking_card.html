@@ -249,7 +249,7 @@
 
             <!-- Extension Notices (for PAID bookings) -->
             {% if booking.status == booking.Status.PAID %}
-                {% with ext_info=booking.get_extension_info %}
+                {% with ext_info=booking.extension_info %}
                     {% if ext_info.is_blocked %}
                     <div class="mt-4 p-3 bg-amber-50 rounded-xl border border-amber-200">
                         <div class="flex items-center gap-2 text-amber-700 text-sm">
@@ -402,7 +402,7 @@
                         {% endif %}
 
                         <!-- Extension Availability Messages & Button -->
-                        {% with ext_info=booking.get_extension_info %}
+                        {% with ext_info=booking.extension_info %}
                             {% if ext_info.is_limited %}
                             <!-- Scenario B: Limited (Future Conflict) - Show Button -->
                             <button

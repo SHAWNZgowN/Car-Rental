@@ -78,7 +78,7 @@
           <i class="fas fa-check-circle text-blue-700 text-lg mb-1"></i>
           <p class="text-xs">
             <span class="text-gray-500 block">Available</span>
-            <span class="font-semibold block">{{ car.available_instance_count }}</span>
+            <span class="font-semibold block">{{ car.available_count }}</span>
           </p>
         </div>
 
@@ -112,7 +112,7 @@
 
       <!-- Book Now Button -->
       <!-- Allow booking when profile.can_book is true (no blocking booking). -->
-      {% if request.user.is_authenticated and request.user.profile.can_book %}
+      {% if user_can_book %}
         <a href="{% url 'book_car' car.id %}"
            class="btn btn-primary w-full mt-3 text-base normal-case flex items-center justify-center gap-2">
           <i class="fas fa-calendar-check"></i> Book Now

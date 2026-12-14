@@ -21,29 +21,102 @@ class AdvanceBookingService:
 
     @staticmethod
     def check_advance_eligibility(car, pickup_date, return_date) -> dict[str, Any]:
-        """Check if advance booking is possible for a given car and date range."""
+        """Check if advance booking is possible for a given car and date range (batched SQL)."""
+        from django.db.models import Q
+
+        from apps.bookings.models import Booking
         from apps.rentals.models import CarInstance
 
         eligible_instances = []
         active_bookings = []
         earliest_available = None
 
-        instances = CarInstance.objects.filter(car=car)
+        instances = list(CarInstance.objects.filter(car=car))
+        if not instances:
+            return {
+                "is_eligible": False,
+                "eligible_instances": [],
+                "active_bookings": [],
+                "earliest_available": None,
+            }
+
+        instance_ids = [inst.pk for inst in instances]
+        S = Booking.Status
+        live_statuses = {S.PENDING, S.PENDING_CONFIRMATION, S.APPROVED, S.PAID}
+        active_statuses = {S.PAID, S.APPROVED, S.PENDING}
+        buffer = timedelta(days=turnaround_buffer_days())
+
+        relevant_bookings = list(
+            Booking.objects.filter(
+                Q(car_instance_id__in=instance_ids)
+                | Q(blocks_car_instance_id__in=instance_ids),
+                status__in=[
+                    S.PENDING,
+                    S.PENDING_CONFIRMATION,
+                    S.APPROVED,
+                    S.PAID,
+                    S.PENALTY,
+                ],
+            ).order_by("-return_date", "-pk")
+        )
+
+        by_car_instance: dict[int, list[Booking]] = {}
+        by_any_instance: dict[int, list[Booking]] = {}
+        for b in relevant_bookings:
+            if b.car_instance_id:
+                by_car_instance.setdefault(b.car_instance_id, []).append(b)
+                by_any_instance.setdefault(b.car_instance_id, []).append(b)
+            if b.blocks_car_instance_id and b.blocks_car_instance_id != b.car_instance_id:
+                by_any_instance.setdefault(b.blocks_car_instance_id, []).append(b)
 
         for instance in instances:
-            is_available, active_booking = instance.will_be_available_by(pickup_date)
+            assigned = by_car_instance.get(instance.pk, [])
+            related = by_any_instance.get(instance.pk, [])
+
+            penalty = next((b for b in assigned if b.status == S.PENALTY), None)
+            if penalty:
+                is_available, active_booking = False, penalty
+            elif instance.status == CarInstance.Status.MAINTENANCE:
+                is_available, active_booking = False, None
+            elif instance.status == CarInstance.Status.AVAILABLE:
+                conflicting = next(
+                    (
+                        b
+                        for b in related
+                        if b.status in live_statuses
+                        and b.pickup_date <= pickup_date
+                        and b.return_date > pickup_date - buffer
+                    ),
+                    None,
+                )
+                is_available, active_booking = (
+                    (False, conflicting) if conflicting else (True, None)
+                )
+            else:
+                active_booking = next(
+                    (b for b in assigned if b.status in active_statuses), None
+                )
+                if not active_booking:
+                    is_available = False
+                else:
+                    is_available = pickup_date >= active_booking.return_date + buffer
 
             if is_available:
-                if not AdvanceBookingService._is_instance_blocked(
-                    instance, pickup_date, return_date
-                ):
+                is_blocked = any(
+                    b.status == S.PENALTY
+                    or (
+                        b.status in live_statuses
+                        and b.pickup_date < return_date + buffer
+                        and b.return_date > pickup_date - buffer
+                    )
+                    for b in related
+                )
+                if not is_blocked:
                     eligible_instances.append(instance)
                     if active_booking:
                         active_bookings.append(active_booking)
             elif active_booking:
-                instance_earliest = active_booking.return_date + timedelta(
-                    days=turnaround_buffer_days()
-                )
+                instance_earliest = active_booking.return_date + buffer
                 if earliest_available is None or instance_earliest < earliest_available:
                     earliest_available = instance_earliest
 

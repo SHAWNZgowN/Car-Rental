@@ -97,70 +97,53 @@ class Booking(BookingExtensionMixin, models.Model):
 
     # --- Walk-In Guest Fields ---
     guest_name = models.CharField(
-        max_length=255,
-        blank=True,
-        null=True,
-        help_text="Guest name for walk-in bookings (when user is null)",
+        max_length=255, blank=True, null=True, help_text="Guest name for walk-in bookings (when user is null)"
     )
     guest_contact = models.CharField(
-        max_length=50,
-        blank=True,
-        null=True,
-        help_text="Guest phone number for walk-in bookings",
+        max_length=50, blank=True, null=True, help_text="Guest phone number for walk-in bookings"
     )
     guest_license_number = models.CharField(
-        max_length=100,
-        blank=True,
-        null=True,
-        help_text="Guest driver's license number for walk-in bookings",
+        max_length=100, blank=True, null=True, help_text="Guest driver's license number for walk-in bookings"
     )
     guest_facebook = models.CharField(
-        max_length=100,
-        blank=True,
-        null=True,
-        help_text="Guest Facebook username for contact",
+        max_length=100, blank=True, null=True, help_text="Guest Facebook username for contact"
     )
     processed_by = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="processed_bookings",
-        help_text="Staff member who processed this walk-in booking",
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="processed_bookings", help_text="Staff member who processed this walk-in booking",
     )
 
     # --- Advance Booking Fields ---
     is_advance_booking = models.BooleanField(
-        default=False,
-        help_text="True if this booking was made while the target vehicle was in use",
+        default=False, help_text="True if this booking was made while the target vehicle was in use"
     )
     blocks_car_instance = models.ForeignKey(
-        CarInstance,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
+        CarInstance, null=True, blank=True, on_delete=models.SET_NULL,
         related_name="blocked_by_bookings",
         help_text="Specific instance 'shadow locked' for this advance booking (instance status unchanged)",
     )
     grace_period_expires = models.DateTimeField(
-        null=True,
-        blank=True,
-        help_text="Deadline for active renter confirmation or auto-transition",
+        null=True, blank=True, help_text="Deadline for active renter confirmation or auto-transition"
     )
     notification_sent_to_active_renter = models.BooleanField(
-        default=False,
-        help_text="True if the active renter has been notified of this advance request",
+        default=False, help_text="True if the active renter has been notified of this advance request"
     )
     conflicting_with_active_booking = models.ForeignKey(
-        "self",
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="advance_requests",
-        help_text="The active rental that this advance booking is waiting on",
+        "self", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="advance_requests", help_text="The active rental that this advance booking is waiting on",
     )
 
     objects = BookingQuerySet.as_manager()
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["status", "created_at"], name="bookings_status_created_idx"),
+            models.Index(fields=["status", "pickup_date", "return_date"], name="bookings_status_dates_idx"),
+            models.Index(fields=["status", "return_date"], name="bookings_status_return_idx"),
+            models.Index(fields=["status", "updated_at"], name="bookings_status_updated_idx"),
+            models.Index(fields=["user", "status"], name="bookings_user_status_idx"),
+            models.Index(fields=["status", "grace_period_expires"], name="bookings_status_grace_idx"),
+        ]
 
     def _calculate_driver_fee(self):
         """Calculate driver service fee based on weekday and weekend rates."""
@@ -258,6 +241,8 @@ class Booking(BookingExtensionMixin, models.Model):
         elif self.status == self.Status.COMPLETED:
             return self.updated_at
         elif self.status == self.Status.PENALTY:
+            if "latest_penalty_created_at" in self.__dict__:
+                return self.latest_penalty_created_at or self.updated_at
             latest_penalty = self.penalties.order_by("-created_at").first()
             return latest_penalty.created_at if latest_penalty else self.updated_at
         elif self.status == self.Status.DECLINED:

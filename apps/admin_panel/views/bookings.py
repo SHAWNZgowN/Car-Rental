@@ -49,15 +49,16 @@ class BookingListPartialView(View):
             check_and_cancel_expired_bookings_throttled()
 
         if tab == "accounts":
-            users = (
+            users_qs = (
                 User.objects.filter(profile__isnull=False)
                 .select_related("profile")
                 .order_by("username")
             )
+            page_obj = Paginator(users_qs, 25).get_page(request.GET.get("page"))
             return render(
                 request,
                 "admin_panel/partials/_booking_accounts_tab.html",
-                {"users": users},
+                {"users": page_obj, "page_obj": page_obj},
             )
 
         context = {

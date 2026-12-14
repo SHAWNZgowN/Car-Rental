@@ -181,7 +181,7 @@ class Profile(models.Model):
         #   check if this is an advance booking request.
         paid_bookings = Booking.objects.filter(
             user=self.user, status=Booking.Status.PAID
-        )
+        ).select_related("car_instance")
         for pb in paid_bookings:
             if not pb.car_instance:
                 # Paid but no vehicle assigned yet - still an open booking
