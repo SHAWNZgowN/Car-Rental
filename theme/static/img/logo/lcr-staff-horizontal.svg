@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304 64" role="img" aria-label="LCR Staff Portal Logo">
+  <title>LCR Staff Portal Logo</title>
+  <defs>
+    <linearGradient id="lcr-stf-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="lcr-stf-tx" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <clipPath id="lcr-stf-clip">
+      <path d="M 64,6 L 112,20 C 115,21 117,23.8 117,27 L 117,62 C 117,91 96,111 64,122 C 32,111 11,91 11,62 L 11,27 C 11,23.8 13,21 16,20 Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(4, 2) scale(0.47)"><path d="M 64,6 L 112,20 C 115,21 117,23.8 117,27 L 117,62 C 117,91 96,111 64,122 C 32,111 11,91 11,62 L 11,27 C 11,23.8 13,21 16,20 Z" fill="url(#lcr-stf-bg)"/><path d="M 8,4 L 120,4 L 120,48 C 86,36 42,46 8,70 Z" fill="#FFFFFF" fill-opacity="0.10" clip-path="url(#lcr-stf-clip)"/><path d="M 30,44 C 41,31 54,25 68,25 C 80,25 89,30 96,38 C 88,34 79,31 68,31 C 55,31 44,36 35,45 Z" fill="#FFFFFF"/><path d="M 43,102 C 45,84 55,74 63,65 C 69,58 72,52 67,44 C 66.5,43.2 67.8,42.5 68.5,43.2 C 77,51 77,61 68,72 C 61,80 56,90 56,107 Z" fill="#DBEAFE"/><path d="M 69,107 C 70,92 75,82 82,73 C 89,64 90,54 81,44 C 80.5,43.3 81.6,42.5 82.4,43.2 C 94,53 95,66 86,78 C 80,86 77,94 77,104 Z" fill="#93C5FD"/></g>
+  <g transform="translate(74, 12) scale(0.91)" fill="url(#lcr-stf-tx)"><path d="M 4,0 L 10,0 L 10,34.5 L 32,34.5 L 28.5,44 L 0,44 L 0,4 Z"/><path d="M 74,0 L 52,0 C 43.2,0 38,5.8 38,14.5 L 38,29.5 C 38,38.2 43.2,44 52,44 L 71,44 L 74.5,34.5 L 53.5,34.5 C 49.8,34.5 48,32.5 48,28.8 L 48,15.2 C 48,11.5 49.8,9.5 53.5,9.5 L 70.5,9.5 Z"/><path d="M 82,0 L 105,0 C 113.5,0 118,5.2 118,13.2 C 118,19.4 114.6,23.8 108.8,25.5 L 120,44 L 108.5,44 L 98.5,26.8 L 92,26.8 L 92,44 L 82,44 Z M 92,9 L 92,18.2 L 103.5,18.2 C 106.8,18.2 108.5,16.4 108.5,13.6 C 108.5,10.8 106.8,9 103.5,9 Z" fill-rule="evenodd"/></g>
+  <rect x="198" y="18" width="96" height="28" rx="8" fill="url(#lcr-stf-bg)"/>
+  <text x="246" y="36.5" fill="#FFFFFF" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" letter-spacing="2.2">STAFF</text>
+</svg>

@@ -1,4 +1,4 @@
-{% load humanize %}
+{% load humanize static %}
 
 <!DOCTYPE html>
 <html lang="en">
@@ -402,10 +402,12 @@
     <!-- Report Header -->
     <div class="report-header">
       <div class="header-left">
-        <div class="logo-placeholder">LOGO</div>
+        <img src="{% static 'img/logo/lcr-icon-badge-navy.svg' %}"
+             alt="LCR Car Rentals"
+             style="width: 56px; height: 56px; object-fit: contain;" />
         <div class="company-info">
-          <div class="company-name">YOUR COMPANY NAME</div>
-          <div class="company-tagline">Car Rental Services</div>
+          <div class="company-name">LCR CAR RENTALS</div>
+          <div class="company-tagline">Premium Car Rental Services</div>
         </div>
       </div>
       <div class="header-right">
