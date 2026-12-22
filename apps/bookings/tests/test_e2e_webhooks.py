@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase, override_settings
+from django.db import connection
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -556,3 +557,223 @@ class PayMongoWebhookSimulationTests(TestCase):
         self.assertEqual(self._post_webhook(ext_payload, ext_sig).status_code, 200)
         ext.refresh_from_db()
         self.assertEqual(ext.status, BookingExtension.Status.PAID)
+
+
+@override_settings(
+    PAYMONGO_WEBHOOK_SECRET="whsec_attach_race_secret",
+    PAYMONGO_SECRET_KEY="sk_test_attach_race_key",
+)
+class PaymentMethodAttachmentRaceTests(TransactionTestCase):
+    """End-to-end PostgreSQL HTTP tests for payment-method attach vs payment.paid race."""
+
+    def setUp(self):
+        self.customer = User.objects.create_user(
+            username="attach_race_customer",
+            email="attach_race@example.com",
+            password="pass",
+        )
+        self.location = PickupLocation.objects.create(
+            name="Race Hub", latitude=14.5, longitude=121.0
+        )
+        self.car = Car.objects.create(
+            name="Vios Race",
+            brand=Car.Brand.TOYOTA,
+            category=Car.Category.SEDAN,
+            fuel_type=Car.FuelType.GASOLINE,
+            transmission=Car.Transmission.AUTOMATIC,
+            mileage=10000,
+            seats=5,
+            price=Decimal("2000.00"),
+        )
+        self.instance = CarInstance.objects.create(
+            car=self.car,
+            plate_number="RACE-1001",
+            mileage=10000,
+            status=CarInstance.Status.AVAILABLE,
+        )
+        self.client = Client()
+        self.client.force_login(self.customer)
+
+    def _create_booking_and_payment(
+        self,
+        intent_id: str,
+        *,
+        booking_status: str = Booking.Status.APPROVED,
+        payment_status: str = Payment.PaymentStatus.AWAITING_PAYMENT_METHOD,
+        payment_method_id: str | None = None,
+    ) -> tuple[Booking, Payment]:
+        today = timezone.localdate()
+        booking = Booking.objects.create(
+            user=self.customer,
+            car=self.car,
+            pickup_date=today + timedelta(days=1),
+            return_date=today + timedelta(days=3),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
+            daily_rate=Decimal("2000.00"),
+            number_of_days=2,
+            total_price=Decimal("4000.00"),
+            grand_total=Decimal("4000.00"),
+            status=booking_status,
+        )
+        payment = Payment.objects.create(
+            booking=booking,
+            payment_intent_id=intent_id,
+            payment_method_id=payment_method_id,
+            status=payment_status,
+            amount=booking.grand_total,
+        )
+        return booking, payment
+
+    def _sign_webhook(self, payload_bytes: bytes) -> str:
+        ts = str(int(time.time()))
+        body = f"{ts}.{payload_bytes.decode('utf-8')}"
+        sig = hmac.new(
+            settings.PAYMONGO_WEBHOOK_SECRET.encode("utf-8"),
+            body.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        return f"t={ts},te={sig}"
+
+    @patch("apps.bookings.services.paymongo_service.paymongo.attach_payment_method")
+    def test_in_flight_attach_does_not_regress_webhook_paid_status(self, mock_attach):
+        from django.test.utils import CaptureQueriesContext
+
+        for idx, gateway_status in enumerate(("processing", "awaiting_next_action"), start=1):
+            with self.subTest(gateway_status=gateway_status):
+                CarInstance.objects.get_or_create(
+                    car=self.car,
+                    plate_number=f"RACE-100{idx}",
+                    defaults={"mileage": 10000, "status": CarInstance.Status.AVAILABLE},
+                )
+                pi_id = f"pi_attach_race_{idx}"
+                pm_id = f"pm_attach_race_{idx}"
+                booking, payment = self._create_booking_and_payment(pi_id)
+                expected_centavos = int((booking.grand_total * 100).to_integral_value())
+
+                def _gateway_attach_with_concurrent_webhook(
+                    *,
+                    payment_intent_id,
+                    payment_method_id,
+                    return_url=None,
+                    _idx=idx,
+                    _pi_id=pi_id,
+                    _status=gateway_status,
+                    _amount=expected_centavos,
+                ):
+                    self.assertFalse(connection.in_atomic_block)
+                    payload = {
+                        "data": {
+                            "id": f"evt_attach_race_{_idx}",
+                            "attributes": {
+                                "type": "payment.paid",
+                                "data": {
+                                    "attributes": {
+                                        "payment_intent_id": _pi_id,
+                                        "status": "paid",
+                                        "amount": _amount,
+                                        "currency": "PHP",
+                                    }
+                                },
+                            },
+                        }
+                    }
+                    payload_bytes = json.dumps(payload).encode("utf-8")
+                    wh_resp = Client().post(
+                        reverse("paymongo_webhook"),
+                        data=payload_bytes,
+                        content_type="application/json",
+                        HTTP_PAYMONGO_SIGNATURE=self._sign_webhook(payload_bytes),
+                    )
+                    self.assertEqual(wh_resp.status_code, 200)
+                    return {
+                        "id": payment_intent_id,
+                        "status": _status,
+                        "next_action": {"redirect": {"url": "https://paymongo.test/next"}},
+                    }
+
+                mock_attach.side_effect = _gateway_attach_with_concurrent_webhook
+
+                with CaptureQueriesContext(connection) as queries:
+                    response = self.client.post(
+                        reverse("attach_payment_method"),
+                        data=json.dumps({"payment_intent_id": pi_id, "payment_method_id": pm_id}),
+                        content_type="application/json",
+                    )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()["status"], gateway_status)
+                self.assertEqual(
+                    response.json()["next_action"],
+                    {"redirect": {"url": "https://paymongo.test/next"}},
+                )
+
+                payment.refresh_from_db()
+                booking.refresh_from_db()
+                self.assertEqual(payment.status, Payment.PaymentStatus.SUCCEEDED)
+                self.assertEqual(payment.payment_method_id, pm_id)
+                self.assertEqual(booking.status, Booking.Status.PAID)
+
+                # Verify canonical Booking -> Payment lock order in the attach transaction
+                for_update_sqls = [q["sql"] for q in queries if "FOR UPDATE" in q["sql"]]
+                # Last two FOR UPDATE locks belong to attach_payment_method's atomic block
+                self.assertGreaterEqual(len(for_update_sqls), 2)
+                self.assertIn("bookings_booking", for_update_sqls[-2])
+                self.assertIn("bookings_payment", for_update_sqls[-1])
+
+    @patch("apps.bookings.services.paymongo_service.paymongo.attach_payment_method")
+    def test_non_terminal_attach_updates_payment_and_completed_booking_preserves_status(
+        self, mock_attach
+    ):
+        # 1. Normal non-terminal attach updates Payment status and method ID
+        booking, payment = self._create_booking_and_payment("pi_attach_normal_1")
+
+        def _normal_attach(*, payment_intent_id, payment_method_id, return_url=None):
+            self.assertFalse(connection.in_atomic_block)
+            return {
+                "id": payment_intent_id,
+                "status": "awaiting_next_action",
+                "next_action": {"redirect": {"url": "https://paymongo.test/auth"}},
+            }
+
+        mock_attach.side_effect = _normal_attach
+        response = self.client.post(
+            reverse("attach_payment_method"),
+            data=json.dumps(
+                {"payment_intent_id": "pi_attach_normal_1", "payment_method_id": "pm_normal_1"}
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "awaiting_next_action")
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.PaymentStatus.AWAITING_NEXT_ACTION)
+        self.assertEqual(payment.payment_method_id, "pm_normal_1")
+
+        # 2. Completed booking preserves Payment.status and existing payment_method_id
+        completed_booking, completed_payment = self._create_booking_and_payment(
+            "pi_attach_completed_1",
+            booking_status=Booking.Status.COMPLETED,
+            payment_status=Payment.PaymentStatus.PENDING,
+            payment_method_id="pm_existing_1",
+        )
+        mock_attach.side_effect = lambda **kw: {
+            "id": kw["payment_intent_id"],
+            "status": "processing",
+            "next_action": None,
+        }
+        response2 = self.client.post(
+            reverse("attach_payment_method"),
+            data=json.dumps(
+                {
+                    "payment_intent_id": "pi_attach_completed_1",
+                    "payment_method_id": "pm_new_ignored",
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response2.status_code, 200)
+        self.assertEqual(response2.json()["status"], "processing")
+        completed_payment.refresh_from_db()
+        self.assertEqual(completed_payment.status, Payment.PaymentStatus.PENDING)
+        self.assertEqual(completed_payment.payment_method_id, "pm_existing_1")

@@ -147,13 +147,19 @@ class BookingPaymentService:
         """Attach payment method to intent via gateway and update local status."""
         attach_result = self.gateway.attach_payment_method(payment_intent_id=payment_intent_id, payment_method_id=payment_method_id, return_url=return_url)
         if not is_extension:
-            try:
-                payment = Payment.objects.get(payment_intent_id=payment_intent_id)
-                payment.payment_method_id = payment_method_id
-                payment.status = attach_result.get("status", "unknown")
-                payment.save()
-            except Payment.DoesNotExist:
-                logger.warning("Payment record not found for PI %s during attach update.", payment_intent_id)
+            booking_id = Payment.objects.filter(payment_intent_id=payment_intent_id).values_list("booking_id", flat=True).first()
+            with transaction.atomic():
+                booking = Booking.objects.select_for_update().filter(pk=booking_id).first() if booking_id is not None else None
+                payment = Payment.objects.select_for_update().filter(payment_intent_id=payment_intent_id).first()
+                if payment is None:
+                    logger.warning("Payment record not found for PI %s during attach update.", payment_intent_id)
+                elif payment.status == Payment.PaymentStatus.SUCCEEDED or (booking and booking.status in (Booking.Status.PAID, Booking.Status.COMPLETED)):
+                    if not payment.payment_method_id:
+                        payment.payment_method_id = payment_method_id
+                        payment.save(update_fields=["payment_method_id", "updated_at"])
+                else:
+                    payment.payment_method_id, payment.status = payment_method_id, attach_result.get("status", "unknown")
+                    payment.save(update_fields=["payment_method_id", "status", "updated_at"])
         return {"status": attach_result.get("status", "unknown"), "next_action": attach_result.get("next_action")}
 
     def verify_and_parse_webhook(self, payload: bytes, signature_header: str, webhook_secret: str) -> dict[str, Any]:
