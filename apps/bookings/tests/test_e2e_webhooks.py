@@ -777,3 +777,239 @@ class PaymentMethodAttachmentRaceTests(TransactionTestCase):
         completed_payment.refresh_from_db()
         self.assertEqual(completed_payment.status, Payment.PaymentStatus.PENDING)
         self.assertEqual(completed_payment.payment_method_id, "pm_existing_1")
+
+
+@override_settings(
+    PAYMONGO_WEBHOOK_SECRET="whsec_redirect_alert_secret",
+    PAYMONGO_SECRET_KEY="sk_test_redirect_alert_key",
+)
+class RedirectPaymentRefundAlertTests(TransactionTestCase):
+    """End-to-end PostgreSQL HTTP tests for redirect rejection refund alerts and deduplication."""
+
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username="staff_redirect_alert",
+            email="staff_ra@example.com",
+            password="pass",
+            is_staff=True,
+        )
+        self.staff_two = User.objects.create_user(
+            username="staff_redirect_alert_2",
+            email="staff_ra2@example.com",
+            password="pass",
+            is_staff=True,
+        )
+        self.customer = User.objects.create_user(
+            username="cust_redirect_alert",
+            email="cust_ra@example.com",
+            password="pass",
+        )
+        self.location = PickupLocation.objects.create(
+            name="Alert Hub", latitude=14.5, longitude=121.0
+        )
+        self.car = Car.objects.create(
+            name="Vios Alert",
+            brand=Car.Brand.TOYOTA,
+            category=Car.Category.SEDAN,
+            fuel_type=Car.FuelType.GASOLINE,
+            transmission=Car.Transmission.AUTOMATIC,
+            mileage=10000,
+            seats=5,
+            price=Decimal("2000.00"),
+        )
+        self.instance = CarInstance.objects.create(
+            car=self.car,
+            plate_number="ALRT-1001",
+            mileage=10000,
+            status=CarInstance.Status.AVAILABLE,
+        )
+        self.client = Client()
+        self.client.force_login(self.customer)
+
+    def _create_booking_with_payment(
+        self,
+        intent_id: str,
+        *,
+        booking_status: str,
+        payment_status: str = Payment.PaymentStatus.PENDING,
+        assign_instance: bool = False,
+    ) -> tuple[Booking, Payment]:
+        today = timezone.localdate()
+        booking = Booking.objects.create(
+            user=self.customer,
+            car=self.car,
+            car_instance=self.instance if assign_instance else None,
+            pickup_date=today + timedelta(days=1),
+            return_date=today + timedelta(days=3),
+            pickup_location=self.location,
+            payment_method=Booking.PaymentMethod.ONLINE_PAYMENT,
+            daily_rate=Decimal("2000.00"),
+            number_of_days=2,
+            total_price=Decimal("4000.00"),
+            grand_total=Decimal("4000.00"),
+            status=booking_status,
+        )
+        payment = Payment.objects.create(
+            booking=booking,
+            payment_intent_id=intent_id,
+            status=payment_status,
+            amount=booking.grand_total,
+        )
+        return booking, payment
+
+    def _post_paid_webhook(self, event_id: str, intent_id: str, amount: int):
+        payload = {
+            "data": {
+                "id": event_id,
+                "attributes": {
+                    "type": "payment.paid",
+                    "data": {
+                        "attributes": {
+                            "payment_intent_id": intent_id,
+                            "status": "paid",
+                            "amount": amount,
+                            "currency": "PHP",
+                        }
+                    },
+                },
+            }
+        }
+        payload_bytes = json.dumps(payload).encode("utf-8")
+        ts = str(int(time.time()))
+        sig = hmac.new(
+            settings.PAYMONGO_WEBHOOK_SECRET.encode("utf-8"),
+            f"{ts}.{payload_bytes.decode('utf-8')}".encode(),
+            hashlib.sha256,
+        ).hexdigest()
+        return Client().post(
+            reverse("paymongo_webhook"),
+            data=payload_bytes,
+            content_type="application/json",
+            HTTP_PAYMONGO_SIGNATURE=f"t={ts},te={sig}",
+        )
+
+    @patch("apps.bookings.services.paymongo_service.paymongo.retrieve_payment_intent")
+    def test_redirect_rejection_alerts_staff_and_deduplicates_with_webhook(
+        self, mock_retrieve
+    ):
+        for booking_status, pi_id, evt_id in [
+            (Booking.Status.DECLINED, "pi_redir_declined", "evt_redir_declined"),
+            (Booking.Status.CANCELED, "pi_redir_canceled", "evt_redir_canceled"),
+        ]:
+            with self.subTest(booking_status=booking_status):
+                booking, _payment = self._create_booking_with_payment(
+                    pi_id, booking_status=booking_status
+                )
+                expected_centavos = int((booking.grand_total * 100).to_integral_value())
+                mock_retrieve.return_value = {
+                    "id": pi_id,
+                    "status": "succeeded",
+                    "amount": expected_centavos,
+                    "currency": "PHP",
+                }
+
+                # 1. Redirect confirmation rejects fulfillment and alerts staff once per staff user
+                resp = self.client.get(
+                    f"{reverse('payment_confirmation')}?payment_intent_id={pi_id}"
+                )
+                self.assertEqual(resp.status_code, 200)
+                self.assertTemplateUsed(resp, "bookings/partials/payment_failed.html")
+                self.assertContains(resp, "Booking is not in a payable state.")
+
+                booking.refresh_from_db()
+                self.assertEqual(booking.status, booking_status)
+                self.assertIsNone(booking.car_instance_id)
+
+                alerts = Notification.objects.filter(
+                    audience=Notification.Audience.STAFF,
+                    notification_type=Notification.NotificationType.PAYMENT_FAILED,
+                    related_booking_id=booking.id,
+                    priority=2,
+                )
+                self.assertEqual(alerts.count(), 2)
+                self.assertEqual(alerts.filter(user=self.staff).count(), 1)
+                self.assertEqual(alerts.filter(user=self.staff_two).count(), 1)
+
+                # 2. Subsequent payment.paid webhook and repeat redirect do not create duplicate alerts
+                wh_resp = self._post_paid_webhook(evt_id, pi_id, expected_centavos)
+                self.assertEqual(wh_resp.status_code, 200)
+                resp2 = self.client.get(
+                    f"{reverse('payment_confirmation')}?payment_intent_id={pi_id}"
+                )
+                self.assertEqual(resp2.status_code, 200)
+                self.assertEqual(alerts.count(), 2)
+
+    @patch("apps.bookings.services.paymongo_service.paymongo.retrieve_payment_intent")
+    def test_webhook_then_redirect_produces_single_staff_refund_alert(
+        self, mock_retrieve
+    ):
+        booking, _payment = self._create_booking_with_payment(
+            "pi_wh_then_redir", booking_status=Booking.Status.DECLINED
+        )
+        expected_centavos = int((booking.grand_total * 100).to_integral_value())
+        mock_retrieve.return_value = {
+            "id": "pi_wh_then_redir",
+            "status": "succeeded",
+            "amount": expected_centavos,
+            "currency": "PHP",
+        }
+
+        wh_resp = self._post_paid_webhook(
+            "evt_wh_then_redir", "pi_wh_then_redir", expected_centavos
+        )
+        self.assertEqual(wh_resp.status_code, 200)
+
+        redir_resp = self.client.get(
+            f"{reverse('payment_confirmation')}?payment_intent_id=pi_wh_then_redir"
+        )
+        self.assertEqual(redir_resp.status_code, 200)
+        self.assertContains(redir_resp, "Booking is not in a payable state.")
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, Booking.Status.DECLINED)
+        alerts = Notification.objects.filter(
+            audience=Notification.Audience.STAFF,
+            notification_type=Notification.NotificationType.PAYMENT_FAILED,
+            related_booking_id=booking.id,
+        )
+        self.assertEqual(alerts.filter(user=self.staff).count(), 1)
+        self.assertEqual(alerts.filter(user=self.staff_two).count(), 1)
+
+    @patch("apps.bookings.services.paymongo_service.paymongo.retrieve_payment_intent")
+    def test_already_paid_assigned_booking_succeeds_idempotently_without_refund_alerts(
+        self, mock_retrieve
+    ):
+        booking, payment = self._create_booking_with_payment(
+            "pi_already_paid_idemp",
+            booking_status=Booking.Status.PAID,
+            payment_status=Payment.PaymentStatus.SUCCEEDED,
+            assign_instance=True,
+        )
+        expected_centavos = int((booking.grand_total * 100).to_integral_value())
+
+        for _ in range(2):
+            resp = self.client.get(
+                f"{reverse('payment_confirmation')}?payment_intent_id=pi_already_paid_idemp"
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertTemplateUsed(resp, "bookings/partials/payment_success.html")
+        mock_retrieve.assert_not_called()
+
+        # Duplicate payment.paid webhook with a new event_id also succeeds without false refund alerts
+        wh_resp = self._post_paid_webhook(
+            "evt_already_paid_dup", "pi_already_paid_idemp", expected_centavos
+        )
+        self.assertEqual(wh_resp.status_code, 200)
+
+        booking.refresh_from_db()
+        payment.refresh_from_db()
+        self.assertEqual(booking.status, Booking.Status.PAID)
+        self.assertEqual(booking.car_instance_id, self.instance.id)
+        self.assertEqual(payment.status, Payment.PaymentStatus.SUCCEEDED)
+        self.assertEqual(
+            Notification.objects.filter(
+                notification_type=Notification.NotificationType.PAYMENT_FAILED,
+                related_booking_id=booking.id,
+            ).count(),
+            0,
+        )

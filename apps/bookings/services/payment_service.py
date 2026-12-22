@@ -209,7 +209,8 @@ class BookingPaymentService:
                 payable = booking.status == Booking.Status.APPROVED or (booking.status == Booking.Status.PAID and not booking.car_instance_id)
                 if not payable:
                     logger.warning("Rejecting payment fulfillment for booking #%s in non-payable status %s", booking.id, booking.status)
-                    return False, "Booking is not in a payable state.", {"payment": payment, "booking": booking, "status": status}
+                    notify_staff_payment_alert(booking.id, title=f"Payment Refund Review Needed for Booking #{booking.id}", message=f"Online payment captured for Booking #{booking.id} in non-payable status '{booking.status}'. Please review for refund.", link=f"/admin_panel/adminBookings/?highlight={booking.id}")
+                    return False, "Booking is not in a payable state.", {"payment": payment, "booking": booking, "status": status, "staff_notified": True}
                 mismatch = self._check_amount_currency(booking.grand_total, amount, currency, verify_amount, payment_intent_id)
                 if mismatch:
                     return False, mismatch, {"payment": payment, "booking": booking, "status": status}
@@ -227,9 +228,7 @@ class BookingPaymentService:
                             message=f"Online payment captured for Booking #{booking.id}, but vehicle assignment failed: {assign_msg}",
                             link=f"/admin_panel/adminBookings/?tab=pickups&highlight={booking.id}",
                         )
-                        return False, f"Payment received, but vehicle assignment failed: {assign_msg}. Please contact support.", {
-                            "payment": payment, "booking": booking, "status": status, "assignment_failed": True, "staff_notified": True,
-                        }
+                        return False, f"Payment received, but vehicle assignment failed: {assign_msg}. Please contact support.", {"payment": payment, "booking": booking, "status": status, "assignment_failed": True, "staff_notified": True}
 
                 payment.status = Payment.PaymentStatus.SUCCEEDED
                 if not payment.receipt_number:

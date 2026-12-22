@@ -15,10 +15,23 @@ logger = logging.getLogger(__name__)
 def notify_staff_payment_alert(
     booking_id: int | None, *, title: str, message: str, link: str = ""
 ) -> None:
-    """Alert staff when a captured online payment requires manual review or refund."""
+    """Alert staff once per booking when a captured online payment requires review or refund."""
     staff_users = list(User.objects.filter(is_staff=True))
     if not staff_users:
         return
+    if booking_id is not None:
+        existing_staff_ids = set(
+            Notification.objects.filter(
+                user__in=staff_users,
+                audience=Notification.Audience.STAFF,
+                notification_type=Notification.NotificationType.PAYMENT_FAILED,
+                related_booking_id=booking_id,
+                title=title,
+            ).values_list("user_id", flat=True)
+        )
+        staff_users = [staff for staff in staff_users if staff.id not in existing_staff_ids]
+        if not staff_users:
+            return
     Notification.objects.bulk_create(
         [
             Notification(
