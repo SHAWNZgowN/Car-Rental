@@ -8,6 +8,7 @@ from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.admin_panel.models import Notification
 from apps.bookings.models import Booking, Payment, Penalty, PickupLocation
 from apps.rentals.models import Car, CarInstance, Driver
 
@@ -457,3 +458,95 @@ class AdminWorkflowIntegrityTests(TestCase):
             self.client.force_login(staff_actor)
             resp = self.client.get(reverse("adminReport"))
             self.assertEqual(resp.status_code, 200)
+
+    def _make_active_and_queued_advance(self):
+        today = date.today()
+        self.instance.status = CarInstance.Status.IN_USE
+        self.instance.save(update_fields=["status"])
+        active = self._make_booking(
+            status=Booking.Status.PAID,
+            pickup_date=today - timedelta(days=1),
+            return_date=today,
+        )
+        waiting_user = User.objects.create_user(
+            username=f"adv_wait_{Booking.objects.count()}",
+            email=f"adv_wait_{Booking.objects.count()}@example.com",
+            password="pass",
+        )
+        advance = self._make_booking(
+            user=waiting_user,
+            car_instance=None,
+            blocks_car_instance=self.instance,
+            conflicting_with_active_booking=active,
+            status=Booking.Status.PENDING_CONFIRMATION,
+            is_advance_booking=True,
+            pickup_date=today + timedelta(days=2),
+            return_date=today + timedelta(days=4),
+        )
+        return active, advance
+
+    def test_complete_rental_ok_wakes_queued_advance_booking(self):
+        active, advance = self._make_active_and_queued_advance()
+
+        resp = self.client.post(
+            reverse("complete_rental", args=[active.pk]), {"action": "ok"}
+        )
+        self.assertEqual(resp.status_code, 204)
+        active.refresh_from_db()
+        self.instance.refresh_from_db()
+        advance.refresh_from_db()
+        self.assertEqual(active.status, Booking.Status.COMPLETED)
+        self.assertEqual(self.instance.status, CarInstance.Status.AVAILABLE)
+        self.assertEqual(advance.status, Booking.Status.PENDING)
+        self.assertTrue(
+            Notification.objects.filter(
+                user=advance.user,
+                related_booking_id=advance.pk,
+                title="Your Reserved Car Has Returned!",
+            ).exists()
+        )
+
+    def test_complete_rental_maintenance_guards_queued_advance_booking(self):
+        for url_name, payload in (
+            ("complete_rental", {"action": "maintenance"}),
+            ("complete_booking_and_maintenance", {}),
+        ):
+            with self.subTest(endpoint=url_name):
+                active, advance = self._make_active_and_queued_advance()
+                resp = self.client.post(reverse(url_name, args=[active.pk]), payload)
+                self.assertEqual(resp.status_code, 204)
+                active.refresh_from_db()
+                self.instance.refresh_from_db()
+                advance.refresh_from_db()
+                self.assertEqual(active.status, Booking.Status.COMPLETED)
+                self.assertEqual(self.instance.status, CarInstance.Status.MAINTENANCE)
+                self.assertEqual(advance.status, Booking.Status.PENDING_CONFIRMATION)
+                self.assertFalse(
+                    Notification.objects.filter(
+                        user=advance.user,
+                        related_booking_id=advance.pk,
+                        title="Your Reserved Car Has Returned!",
+                    ).exists()
+                )
+
+    def test_add_penalty_guards_queued_advance_booking(self):
+        active, advance = self._make_active_and_queued_advance()
+
+        resp = self.client.post(
+            reverse("add_penalty", args=[active.pk]),
+            {"penalty_name[]": ["Bumper Damage"], "penalty_amount[]": ["1500.00"]},
+        )
+        self.assertEqual(resp.status_code, 204)
+        active.refresh_from_db()
+        self.instance.refresh_from_db()
+        advance.refresh_from_db()
+        self.assertEqual(active.status, Booking.Status.PENALTY)
+        self.assertEqual(self.instance.status, CarInstance.Status.MAINTENANCE)
+        self.assertEqual(advance.status, Booking.Status.PENDING_CONFIRMATION)
+        self.assertFalse(
+            Notification.objects.filter(
+                user=advance.user,
+                related_booking_id=advance.pk,
+                title="Your Reserved Car Has Returned!",
+            ).exists()
+        )

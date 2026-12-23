@@ -365,6 +365,35 @@ class AdvanceBookingLifecycleServiceTests(TestCase):
         self.advance_booking.refresh_from_db()
         self.assertEqual(self.advance_booking.status, Booking.Status.PENDING)
 
+    def test_wake_up_advance_booking_skips_maintenance_and_penalty(self):
+        from apps.bookings.services.advance_lifecycle import (
+            AdvanceBookingLifecycleService,
+        )
+
+        self.instance.status = CarInstance.Status.MAINTENANCE
+        self.instance.save(update_fields=["status"])
+        self.assertEqual(
+            AdvanceBookingLifecycleService.wake_up_advance_booking(self.active_rental),
+            [],
+        )
+        self.advance_booking.refresh_from_db()
+        self.assertEqual(
+            self.advance_booking.status, Booking.Status.PENDING_CONFIRMATION
+        )
+
+        self.instance.status = CarInstance.Status.AVAILABLE
+        self.instance.save(update_fields=["status"])
+        self.active_rental.status = Booking.Status.PENALTY
+        self.active_rental.save(update_fields=["status"])
+        self.assertEqual(
+            AdvanceBookingLifecycleService.wake_up_advance_booking(self.active_rental),
+            [],
+        )
+        self.advance_booking.refresh_from_db()
+        self.assertEqual(
+            self.advance_booking.status, Booking.Status.PENDING_CONFIRMATION
+        )
+
     def test_process_expired_grace_periods(self):
         from apps.bookings.services.advance_lifecycle import (
             AdvanceBookingLifecycleService,

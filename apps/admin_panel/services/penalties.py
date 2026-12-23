@@ -10,7 +10,6 @@ from django.urls import reverse
 
 from apps.admin_panel.services.notifications import create_customer_notification
 from apps.bookings.models import Booking, Penalty
-from apps.bookings.services import AdvanceBookingService
 from apps.rentals.models import CarInstance, Driver
 
 logger = logging.getLogger(__name__)
@@ -99,14 +98,6 @@ def apply_penalties_workflow(
             logger.info(
                 "Set CarInstance %s to MAINTENANCE due to penalty on booking #%s",
                 car_instance.plate_number,
-                booking.pk,
-            )
-
-        woken_bookings = AdvanceBookingService.wake_up_advance_booking(booking)
-        if woken_bookings:
-            logger.info(
-                "Woke up %s advance booking(s) after adding penalty to booking #%s",
-                len(woken_bookings),
                 booking.pk,
             )
 

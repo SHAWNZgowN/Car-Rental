@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.admin_panel.models import Notification
 from apps.bookings.models import AdvanceBookingRequest, Booking
+from apps.rentals.models import CarInstance
 
 logger = logging.getLogger(__name__)
 
@@ -48,63 +49,77 @@ class AdvanceBookingLifecycleService:
     @classmethod
     def wake_up_advance_booking(cls, completed_booking: Booking) -> list[Booking]:
         """Wake up advance bookings that were waiting for a completed rental."""
+        if completed_booking.status == Booking.Status.PENALTY:
+            return []
+        if (
+            completed_booking.car_instance_id
+            and CarInstance.objects.filter(
+                pk=completed_booking.car_instance_id,
+                status=CarInstance.Status.MAINTENANCE,
+            ).exists()
+        ):
+            return []
+
         woken_bookings: list[Booking] = []
 
         try:
-            waiting_bookings = Booking.objects.filter(
-                conflicting_with_active_booking=completed_booking,
-                status=Booking.Status.PENDING_CONFIRMATION,
-            )
-
-            for advance_booking in waiting_bookings:
-                advance_booking.status = Booking.Status.PENDING
-                advance_booking.save(update_fields=["status", "updated_at"])
-
-                try:
-                    if hasattr(advance_booking, "advance_request"):
-                        advance_booking.advance_request.status = (
-                            AdvanceBookingRequest.Status.AUTO_CONFIRMED
-                        )
-                        advance_booking.advance_request.save(
-                            update_fields=["status", "updated_at"]
-                        )
-                except Exception as exc:
-                    logger.warning(
-                        "Could not update AdvanceBookingRequest for booking #%s: %s",
-                        advance_booking.id,
-                        exc,
-                    )
-
-                try:
-                    booking_list_url = reverse("booking_list")
-                    Notification.objects.create(
-                        user=advance_booking.user,
-                        audience=Notification.Audience.CUSTOMER,
-                        notification_type=Notification.NotificationType.BOOKING_UPDATE,
-                        title="Your Reserved Car Has Returned!",
-                        message=(
-                            f"Great news! The {advance_booking.car.name} you reserved is now back. "
-                            f"Please review and confirm your booking #{advance_booking.id}."
-                        ),
-                        link=f"{booking_list_url}?highlight={advance_booking.id}",
-                        related_booking_id=advance_booking.id,
-                        icon="fa-car",
-                        color="green",
-                        priority=1,
-                    )
-                except Exception as exc:
-                    logger.warning(
-                        "Could not create notification for advance booking #%s: %s",
-                        advance_booking.id,
-                        exc,
-                    )
-
-                woken_bookings.append(advance_booking)
-                logger.info(
-                    "Woke up advance booking #%s for user %s",
-                    advance_booking.id,
-                    advance_booking.user.username,
+            with transaction.atomic():
+                waiting_bookings = Booking.objects.filter(
+                    conflicting_with_active_booking=completed_booking,
+                    status=Booking.Status.PENDING_CONFIRMATION,
                 )
+
+                for advance_booking in waiting_bookings:
+                    advance_booking.status = Booking.Status.PENDING
+                    advance_booking.save(update_fields=["status", "updated_at"])
+
+                    try:
+                        with transaction.atomic():
+                            if hasattr(advance_booking, "advance_request"):
+                                advance_booking.advance_request.status = (
+                                    AdvanceBookingRequest.Status.AUTO_CONFIRMED
+                                )
+                                advance_booking.advance_request.save(
+                                    update_fields=["status", "updated_at"]
+                                )
+                    except Exception as exc:
+                        logger.warning(
+                            "Could not update AdvanceBookingRequest for booking #%s: %s",
+                            advance_booking.id,
+                            exc,
+                        )
+
+                    try:
+                        with transaction.atomic():
+                            booking_list_url = reverse("booking_list")
+                            Notification.objects.create(
+                                user=advance_booking.user,
+                                audience=Notification.Audience.CUSTOMER,
+                                notification_type=Notification.NotificationType.BOOKING_UPDATE,
+                                title="Your Reserved Car Has Returned!",
+                                message=(
+                                    f"Great news! The {advance_booking.car.name} you reserved is now back. "
+                                    f"Please review and confirm your booking #{advance_booking.id}."
+                                ),
+                                link=f"{booking_list_url}?highlight={advance_booking.id}",
+                                related_booking_id=advance_booking.id,
+                                icon="fa-car",
+                                color="green",
+                                priority=1,
+                            )
+                    except Exception as exc:
+                        logger.warning(
+                            "Could not create notification for advance booking #%s: %s",
+                            advance_booking.id,
+                            exc,
+                        )
+
+                    woken_bookings.append(advance_booking)
+                    logger.info(
+                        "Woke up advance booking #%s for user %s",
+                        advance_booking.id,
+                        advance_booking.user.username,
+                    )
 
             return woken_bookings
         except Exception as exc:

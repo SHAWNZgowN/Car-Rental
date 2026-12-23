@@ -98,14 +98,6 @@ def complete_rental_workflow(
     booking.status = Booking.Status.COMPLETED
     booking.save(update_fields=["status", "updated_at"])
 
-    woken_bookings = AdvanceBookingService.wake_up_advance_booking(booking)
-    if woken_bookings:
-        logger.info(
-            "Woke up %s advance booking(s) after completing booking #%s",
-            len(woken_bookings),
-            booking.pk,
-        )
-
     if action == "ok":
         car_instance.status = CarInstance.Status.AVAILABLE
         notif_message = (
@@ -123,6 +115,15 @@ def complete_rental_workflow(
         icon, color = "fa-tools", "orange"
 
     car_instance.save(update_fields=["status", "updated_at"])
+
+    if action == "ok":
+        woken_bookings = AdvanceBookingService.wake_up_advance_booking(booking)
+        if woken_bookings:
+            logger.info(
+                "Woke up %s advance booking(s) after completing booking #%s",
+                len(woken_bookings),
+                booking.pk,
+            )
 
     create_customer_notification(
         user=booking.user,
