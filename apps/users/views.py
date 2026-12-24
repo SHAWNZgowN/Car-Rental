@@ -26,6 +26,7 @@ from apps.users.services import (
     build_profile_context,
     create_user_account,
     delete_read_customer_notifications_for_user,
+    is_google_oauth_available,
     mark_all_customer_notifications_read_for_user,
     mark_customer_notification_read_for_user,
     validate_registration,
@@ -71,12 +72,20 @@ def about(request):
 
 def signUp(request):
     """Render the initial landing/signup page."""
-    return render(request, "users/signup.html")
+    return render(
+        request,
+        "users/signup.html",
+        {"google_oauth_available": is_google_oauth_available(request)},
+    )
 
 
 def userLogin(request):
     """Render the customer login page."""
-    return render(request, "users/userLogIn.html")
+    return render(
+        request,
+        "users/userLogIn.html",
+        {"google_oauth_available": is_google_oauth_available(request)},
+    )
 
 
 @require_POST

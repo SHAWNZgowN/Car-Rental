@@ -6,11 +6,13 @@ import logging
 from typing import Any
 
 from allauth.account.models import EmailAddress
-from allauth.socialaccount.models import SocialAccount
+from allauth.socialaccount.adapter import get_adapter as get_social_adapter
+from allauth.socialaccount.models import SocialAccount, SocialApp
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
+from django.contrib.sites.models import Site
+from django.core.exceptions import MultipleObjectsReturned, ValidationError
 from django.core.validators import validate_email
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -19,6 +21,15 @@ from django.urls import reverse
 from apps.admin_panel.models import Notification
 
 logger = logging.getLogger(__name__)
+
+
+def is_google_oauth_available(request: Any) -> bool:
+    """Return True if a single Google SocialApp is configured for the active Site."""
+    try:
+        get_social_adapter().get_app(request, "google")
+    except (SocialApp.DoesNotExist, MultipleObjectsReturned, Site.DoesNotExist):
+        return False
+    return True
 
 
 def normalize_email(email: str | None) -> str:
