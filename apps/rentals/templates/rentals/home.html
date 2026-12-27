@@ -72,7 +72,7 @@
           </div>
         </div>
         <div class="absolute left-3 right-3 sm:left-5 sm:right-5 top-1/2 flex -translate-y-1/2 transform justify-between pointer-events-none">
-          <a href="#slide2"
+          <a href="#slide3"
              aria-label="Previous slide"
              class="btn btn-circle btn-sm sm:btn-md bg-slate-950/50 border-white/25 text-white hover:bg-slate-950/75 pointer-events-auto">❮</a>
           <a href="#slide2"
@@ -111,6 +111,44 @@
         </div>
         <div class="absolute left-3 right-3 sm:left-5 sm:right-5 top-1/2 flex -translate-y-1/2 transform justify-between pointer-events-none">
           <a href="#slide1"
+             aria-label="Previous slide"
+             class="btn btn-circle btn-sm sm:btn-md bg-slate-950/50 border-white/25 text-white hover:bg-slate-950/75 pointer-events-auto">❮</a>
+          <a href="#slide3"
+             aria-label="Next slide"
+             class="btn btn-circle btn-sm sm:btn-md bg-slate-950/50 border-white/25 text-white hover:bg-slate-950/75 pointer-events-auto">❯</a>
+        </div>
+      </div>
+
+      <!-- Slide 3 -->
+      <div id="slide3" class="carousel-item relative w-full">
+        <img src="https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1600&q=80"
+             loading="lazy"
+             decoding="async"
+             class="w-full h-full object-cover"
+             alt="Family SUVs and group vans for Bohol countryside tours" />
+        <div class="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-900/60 to-blue-950/50 flex items-center">
+          <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+            <div class="max-w-3xl">
+              <p class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-sm text-blue-100 text-xs sm:text-sm font-semibold mb-4">
+                <i class="fas fa-mountain" aria-hidden="true"></i>
+                Chocolate Hills &middot; Loboc &middot; Alona Beach
+              </p>
+              <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-4">
+                Built for Bohol Countryside &amp; Coastal Drives
+              </h2>
+              <p class="text-base sm:text-xl text-blue-100 leading-relaxed mb-6">
+                Travel comfortably with spacious SUVs, vans, and sedans maintained for Bohol highways. Add a local
+                chauffeur or drive yourself with flexible pickup locations.
+              </p>
+              <a href="{% url 'services' %}"
+                 class="btn btn-primary text-white rounded-xl normal-case px-6 shadow-lg">
+                View Self-Drive &amp; Driver Services <i class="fas fa-arrow-right ml-2" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="absolute left-3 right-3 sm:left-5 sm:right-5 top-1/2 flex -translate-y-1/2 transform justify-between pointer-events-none">
+          <a href="#slide2"
              aria-label="Previous slide"
              class="btn btn-circle btn-sm sm:btn-md bg-slate-950/50 border-white/25 text-white hover:bg-slate-950/75 pointer-events-auto">❮</a>
           <a href="#slide1"

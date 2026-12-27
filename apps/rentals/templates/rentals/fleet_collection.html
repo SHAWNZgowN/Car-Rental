@@ -6,8 +6,15 @@
 
 {% block content %}
   <!-- Collection Hero -->
-  <section class="pt-28 pb-14 bg-gradient-to-br from-slate-900 via-blue-900 to-blue-800 text-white">
-    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+  <section class="relative pt-28 pb-16 bg-slate-900 text-white overflow-hidden">
+    <img src="https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1600&q=80"
+         alt="{{ collection_label }} car rentals in Bohol"
+         fetchpriority="high"
+         decoding="async"
+         class="absolute inset-0 w-full h-full object-cover" />
+    <div class="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-blue-950/75 to-slate-900/75"
+         aria-hidden="true"></div>
+    <div class="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
       <nav aria-label="Breadcrumb" class="mb-6 text-sm text-blue-200">
         <ol class="flex flex-wrap items-center gap-2">
           {% for label, url in breadcrumbs %}

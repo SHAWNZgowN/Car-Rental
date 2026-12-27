@@ -6,6 +6,8 @@ import io
 import json
 import os
 import re
+import shutil
+import tempfile
 import xml.etree.ElementTree as ET
 from decimal import Decimal
 from html.parser import HTMLParser
@@ -15,7 +17,7 @@ from urllib.parse import parse_qs, urlparse
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from PIL import Image
 
 from apps.bookings.models import PickupLocation
@@ -204,6 +206,21 @@ def _collect_id_references(obj: object) -> set[str]:
 
 class SEOAuditInvariantTests(TestCase):
     """Comprehensive deterministic SEO, AI Chat SEO (GEO/AEO), and security gate tests."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._temp_media_dir = tempfile.mkdtemp(prefix="lcr_seo_test_media_")
+        cls._media_override = override_settings(MEDIA_ROOT=cls._temp_media_dir)
+        cls._media_override.enable()
+        super().setUpClass()
+
+    @classmethod
+    def tearDownClass(cls):
+        try:
+            super().tearDownClass()
+        finally:
+            cls._media_override.disable()
+            shutil.rmtree(cls._temp_media_dir, ignore_errors=True)
 
     @classmethod
     def setUpTestData(cls):
