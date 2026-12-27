@@ -43,14 +43,14 @@ def get_business_info() -> dict[str, Any]:
         "name": "LCR Car Rentals",
         "short_name": "LCR",
         "tagline": (
-            "Reliable Self-Drive & With-Driver Car Rentals in Cebu City, Philippines"
+            "Reliable Self-Drive & With-Driver Car Rentals in Bohol, Philippines"
         ),
         "founded_year": 2020,
-        "city": "Cebu City",
-        "region": "Cebu",
+        "city": "Tagbilaran City",
+        "region": "Bohol",
         "country": "Philippines",
         "country_code": "PH",
-        "address_display": "Cebu City, Cebu, Philippines",
+        "address_display": "Tagbilaran City, Bohol, Philippines",
         "email": "info@lcrrentals.com",
         "phone": phone,
         "phone_href": phone_href,
@@ -176,7 +176,7 @@ def get_faq_items(
     fleet_summary: dict[str, Any] | None = None,
     pickup_locations: list[Any] | None = None,
 ) -> list[dict[str, str]]:
-    """Return 9 comprehensive Cebu car rental Q&A entries for FAQ page, JSON-LD, and llms.txt."""
+    """Return 9 comprehensive Bohol car rental Q&A entries for FAQ page, JSON-LD, and llms.txt."""
     biz = get_business_info()
 
     if fleet_summary and fleet_summary.get("min_price") is not None:
@@ -185,13 +185,13 @@ def get_faq_items(
         cat_names = ", ".join(label for _, label in fleet_summary.get("categories", []))
         fleet_line = (
             f"LCR Car Rentals offers {fleet_summary['model_count']} active vehicle models"
-            f" ({cat_names or 'Sedans, SUVs, Vans, and Trucks'}) in Cebu City, with transparent"
+            f" ({cat_names or 'Sedans, SUVs, Vans, and Trucks'}) in Bohol, with transparent"
             f" daily rates ranging from {min_p} to {max_p} PHP per day."
         )
     else:
         fleet_line = (
             "LCR Car Rentals offers well-maintained Sedans, SUVs, Vans, Trucks, and Convertibles"
-            " in Cebu City with transparent daily rates quoted in Philippine Pesos (PHP)."
+            " in Bohol with transparent daily rates quoted in Philippine Pesos (PHP)."
         )
 
     if pickup_locations:
@@ -202,20 +202,20 @@ def get_faq_items(
             for loc in pickup_locations
         ]
         locations_line = (
-            f"Pickup is available across {len(loc_names)} Cebu locations: "
+            f"Pickup is available across {len(loc_names)} Bohol locations: "
             + ", ".join(loc_names)
-            + ". All vehicles are returned to our designated Cebu City rental office."
+            + ". All vehicles are returned to our designated Tagbilaran City, Bohol rental office."
         )
     else:
         locations_line = (
-            "LCR Car Rentals operates in Cebu City, Cebu, Philippines with designated Cebu"
-            " pickup points and vehicle return at our main Cebu City rental office."
+            "LCR Car Rentals operates in Tagbilaran City, Bohol, Philippines with designated Bohol"
+            " pickup points and vehicle return at our main Bohol rental office."
         )
 
     return [
         {
             "id": "fleet-and-pricing",
-            "question": "What vehicles and daily car rental rates does LCR Car Rentals offer in Cebu City?",
+            "question": "What vehicles and daily car rental rates does LCR Car Rentals offer in Bohol?",
             "answer": (
                 f"{fleet_line} Every listing displays transmission (Automatic or Manual), fuel type"
                 " (Gasoline or Diesel), seating capacity, daily PHP price, and live availability."
@@ -223,12 +223,12 @@ def get_faq_items(
         },
         {
             "id": "pickup-locations",
-            "question": "Where are LCR Car Rentals pickup and return locations in Cebu?",
+            "question": "Where are LCR Car Rentals pickup and return locations in Bohol?",
             "answer": locations_line,
         },
         {
             "id": "business-hours",
-            "question": "What are LCR Car Rentals operating hours in Cebu City?",
+            "question": "What are LCR Car Rentals operating hours in Bohol?",
             "answer": (
                 f"Our office and counter hours are {biz['hours_display']}. Online browsing of"
                 " our live vehicle fleet and booking requests are available 24/7 on our website."
@@ -261,7 +261,7 @@ def get_faq_items(
                 "We accept two payment options: (1) Online Payment via GCash / PayMongo, which"
                 f" carries a {biz['online_fee_percent']} online convenience fee and must be settled"
                 f" within {biz['online_payment_window_hours']} hours of approval; and (2) Counter"
-                f" Payment at our Cebu City rental office with 0% convenience fee, payable within"
+                f" Payment at our Bohol rental office with 0% convenience fee, payable within"
                 f" {biz['counter_payment_window_hours']} hours during office hours."
             ),
         },
@@ -291,9 +291,9 @@ def get_faq_items(
             "id": "how-to-book-online",
             "question": "How do I book a car online with LCR Car Rentals?",
             "answer": (
-                "Browse our live Cebu fleet on the homepage or open any vehicle page to review"
+                "Browse our live Bohol fleet on the homepage or open any vehicle page to review"
                 " daily PHP rates and specifications. Create an account or sign in, select your"
-                " pickup and return dates, choose self-drive or with-driver service and your Cebu"
+                " pickup and return dates, choose self-drive or with-driver service and your Bohol"
                 " pickup location, upload your valid ID and license for verification, and complete"
                 " payment via GCash/PayMongo or at our rental office counter."
             ),

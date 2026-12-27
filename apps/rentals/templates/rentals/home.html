@@ -2,9 +2,9 @@
 
 {% load static humanize %}
 
-{% block title %}Cebu City Car Rentals — Self-Drive &amp; With-Driver Fleet{% if page_obj.number > 1 %} (Page {{ page_obj.number }}){% endif %} | LCR Car Rentals{% endblock %}
+{% block title %}Bohol Car Rentals — Self-Drive &amp; With-Driver Fleet{% if page_obj.number > 1 %} (Page {{ page_obj.number }}){% endif %} | LCR Car Rentals{% endblock %}
 
-{% block meta_description %}Rent well-maintained sedans, SUVs, vans, and trucks in Cebu City from LCR Car Rentals. Transparent daily PHP rates, optional driver service (₱1,500 weekday / ₱2,000 weekend), and flexible Cebu pickup locations.{% if page_obj.number > 1 %} (Page {{ page_obj.number }}){% endif %}{% endblock %}
+{% block meta_description %}Rent well-maintained sedans, SUVs, vans, and trucks in Bohol from LCR Car Rentals. Transparent daily PHP rates, optional driver service (₱1,500 weekday / ₱2,000 weekend), and flexible Bohol pickup locations.{% if page_obj.number > 1 %} (Page {{ page_obj.number }}){% endif %}{% endblock %}
 
 {% block meta_robots %}{% if has_active_filters %}noindex, follow{% else %}index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1{% endif %}{% endblock %}
 
@@ -17,57 +17,105 @@
   {% endif %}
 {% endblock %}
 
-{% block og_title %}Cebu City Car Rentals — Self-Drive &amp; With-Driver Fleet | LCR Car Rentals{% endblock %}
+{% block og_title %}Bohol Car Rentals — Self-Drive &amp; With-Driver Fleet | LCR Car Rentals{% endblock %}
 
-{% block og_description %}Browse live Cebu City rental cars with transparent PHP daily rates, automatic and manual options, self-drive or chauffeur service, and online GCash or counter payment.{% endblock %}
+{% block og_description %}Browse live Bohol rental cars with transparent PHP daily rates, automatic and manual options, self-drive or chauffeur service, and online GCash or counter payment.{% endblock %}
 
-{% block twitter_title %}Cebu City Car Rentals — Self-Drive &amp; With-Driver Fleet | LCR Car Rentals{% endblock %}
+{% block twitter_title %}Bohol Car Rentals — Self-Drive &amp; With-Driver Fleet | LCR Car Rentals{% endblock %}
 
-{% block twitter_description %}Browse live Cebu City rental cars with transparent PHP daily rates, self-drive or with-driver options, and convenient Cebu pickup locations.{% endblock %}
+{% block twitter_description %}Browse live Bohol rental cars with transparent PHP daily rates, self-drive or with-driver options, and convenient Bohol pickup locations.{% endblock %}
 
 {% block content %}
-  <!-- Hero Section (High-Contrast Local CSS/SVG — Fast LCP, Zero External Hotlinks) -->
-  <section class="pt-24 pb-20 sm:pt-28 sm:pb-24 bg-gradient-to-br from-slate-900 via-blue-900 to-blue-700 text-white relative overflow-hidden">
-    <div class="absolute inset-0 pointer-events-none opacity-15" aria-hidden="true">
-      <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 1200 400">
-        <defs>
-          <pattern id="lcr-grid" width="48" height="48" patternUnits="userSpaceOnUse">
-            <path d="M 48 0 L 0 0 0 48" fill="none" stroke="white" stroke-width="0.75" />
-          </pattern>
-        </defs>
-        <rect width="1200" height="400" fill="url(#lcr-grid)" />
-      </svg>
-    </div>
+  <!-- Hero Section (2-Slide Photo Carousel with Accessible Scrim & Single H1) -->
+  <section class="pt-16 bg-slate-900 text-white relative"
+           aria-label="Featured Bohol rental fleet">
+    <div class="carousel w-full h-[55vh] md:h-[65vh] lg:h-[72vh] min-h-[420px]">
+      <!-- Slide 1 -->
+      <div id="slide1" class="carousel-item relative w-full">
+        <img src="https://images.pexels.com/photos/3764984/pexels-photo-3764984.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2"
+             class="w-full h-full object-cover"
+             alt="LCR Car Rentals Bohol self-drive and with-driver vehicle fleet"
+             fetchpriority="high"
+             decoding="async" />
+        <div class="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-900/60 to-blue-950/50 flex items-center">
+          <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+            <div class="max-w-3xl">
+              <p class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-sm text-blue-100 text-xs sm:text-sm font-semibold mb-4">
+                <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                {{ seo_business.address_display|default:"Tagbilaran City, Bohol, Philippines" }} &middot; Trusted Since {{ seo_business.founded_year|default:"2020" }}
+              </p>
+              <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-4">
+                Bohol Car Rentals — Self-Drive &amp; With-Driver Fleet
+              </h1>
+              <p class="text-base sm:text-xl text-blue-100 leading-relaxed mb-6">
+                Transparent daily Philippine Peso (PHP) rates on clean, regularly inspected sedans, SUVs, vans, and
+                trucks across Tagbilaran, Dauis, and Panglao. Book self-drive or add an experienced local driver starting at
+                ₱{{ seo_business.driver_weekday_rate|default:1500|intcomma }}/day.
+              </p>
+              <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-blue-50">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 backdrop-blur-sm">
+                  <i class="fas fa-car text-blue-300" aria-hidden="true"></i>
+                  {{ seo_summary_stats.model_count|default:0 }} Active Models
+                </span>
+                {% if seo_summary_stats.min_price %}
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 backdrop-blur-sm">
+                    <i class="fas fa-tag text-blue-300" aria-hidden="true"></i>
+                    From ₱{{ seo_summary_stats.min_price|floatformat:0|intcomma }}/day
+                  </span>
+                {% endif %}
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 backdrop-blur-sm">
+                  <i class="fas fa-clock text-blue-300" aria-hidden="true"></i>
+                  {{ seo_business.hours_display|default:"Mon–Sat, 8:00 AM – 6:00 PM PHT" }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="absolute left-3 right-3 sm:left-5 sm:right-5 top-1/2 flex -translate-y-1/2 transform justify-between pointer-events-none">
+          <a href="#slide2"
+             aria-label="Previous slide"
+             class="btn btn-circle btn-sm sm:btn-md bg-slate-950/50 border-white/25 text-white hover:bg-slate-950/75 pointer-events-auto">❮</a>
+          <a href="#slide2"
+             aria-label="Next slide"
+             class="btn btn-circle btn-sm sm:btn-md bg-slate-950/50 border-white/25 text-white hover:bg-slate-950/75 pointer-events-auto">❯</a>
+        </div>
+      </div>
 
-    <div class="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-      <div class="max-w-3xl">
-        <p class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-blue-100 text-xs sm:text-sm font-semibold mb-5">
-          <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
-          {{ seo_business.address_display|default:"Cebu City, Cebu, Philippines" }} &middot; Trusted Since {{ seo_business.founded_year|default:"2020" }}
-        </p>
-        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-5">
-          Cebu City Car Rentals — Self-Drive &amp; With-Driver Fleet
-        </h1>
-        <p class="text-base sm:text-xl text-blue-100 leading-relaxed mb-7">
-          Transparent daily Philippine Peso (PHP) rates on clean, regularly inspected sedans, SUVs, vans, and
-          trucks. Book self-drive or add an experienced local driver starting at
-          ₱{{ seo_business.driver_weekday_rate|default:1500|intcomma }}/day.
-        </p>
-        <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-blue-50">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10">
-            <i class="fas fa-car text-blue-300" aria-hidden="true"></i>
-            {{ seo_summary_stats.model_count|default:0 }} Active Models
-          </span>
-          {% if seo_summary_stats.min_price %}
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10">
-              <i class="fas fa-tag text-blue-300" aria-hidden="true"></i>
-              From ₱{{ seo_summary_stats.min_price|floatformat:0|intcomma }}/day
-            </span>
-          {% endif %}
-          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10">
-            <i class="fas fa-clock text-blue-300" aria-hidden="true"></i>
-            {{ seo_business.hours_display|default:"Mon–Sat, 8:00 AM – 6:00 PM PHT" }}
-          </span>
+      <!-- Slide 2 -->
+      <div id="slide2" class="carousel-item relative w-full">
+        <img src="https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?fm=jpg&q=60&w=3000&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGNhciUyMHdhbGxwYXBlcnxlbnwwfHwwfHx8MA%3D%3D"
+             loading="lazy"
+             decoding="async"
+             class="w-full h-full object-cover"
+             alt="Explore Bohol, Tagbilaran, Dauis, and Panglao with LCR Car Rentals" />
+        <div class="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-900/60 to-blue-950/50 flex items-center">
+          <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+            <div class="max-w-3xl">
+              <p class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-sm text-blue-100 text-xs sm:text-sm font-semibold mb-4">
+                <i class="fas fa-route" aria-hidden="true"></i>
+                Tagbilaran &middot; Dauis &middot; Panglao &middot; Countryside Tours
+              </p>
+              <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-4">
+                Explore Bohol on Your Terms
+              </h2>
+              <p class="text-base sm:text-xl text-blue-100 leading-relaxed mb-6">
+                From Bohol-Panglao airport pickups to Chocolate Hills, Loboc, and Alona Beach — enjoy dependable
+                vehicles with zero hidden fees and flexible online or counter payment.
+              </p>
+              <a href="#car-listings"
+                 class="btn btn-primary text-white rounded-xl normal-case px-6 shadow-lg">
+                Browse Available Fleet <i class="fas fa-arrow-down ml-2" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="absolute left-3 right-3 sm:left-5 sm:right-5 top-1/2 flex -translate-y-1/2 transform justify-between pointer-events-none">
+          <a href="#slide1"
+             aria-label="Previous slide"
+             class="btn btn-circle btn-sm sm:btn-md bg-slate-950/50 border-white/25 text-white hover:bg-slate-950/75 pointer-events-auto">❮</a>
+          <a href="#slide1"
+             aria-label="Next slide"
+             class="btn btn-circle btn-sm sm:btn-md bg-slate-950/50 border-white/25 text-white hover:bg-slate-950/75 pointer-events-auto">❯</a>
         </div>
       </div>
     </div>
@@ -320,22 +368,22 @@
     </div>
   </section>
 
-  <!-- Cebu Pickup Locations, Rates & Rental Highlights (GEO/AEO SSR Section) -->
+  <!-- Bohol Pickup Locations, Rates & Rental Highlights (GEO/AEO SSR Section) -->
   <section class="py-14 bg-white border-t border-gray-100"
-           aria-labelledby="cebu-rental-guide-heading">
+           aria-labelledby="bohol-rental-guide-heading">
     <div class="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
         <div>
-          <h2 id="cebu-rental-guide-heading" class="text-2xl sm:text-3xl font-bold text-gray-900">
-            Cebu Pickup Locations, Rates &amp; Rental Highlights
+          <h2 id="bohol-rental-guide-heading" class="text-2xl sm:text-3xl font-bold text-gray-900">
+            Bohol Pickup Locations, Rates &amp; Rental Highlights
           </h2>
           <p class="text-gray-600 mt-2 max-w-2xl">
             Key rental details for booking with {{ seo_business.name|default:"LCR Car Rentals" }} in
-            {{ seo_business.address_display|default:"Cebu City, Cebu, Philippines" }}.
+            {{ seo_business.address_display|default:"Tagbilaran City, Bohol, Philippines" }}.
           </p>
         </div>
         <img src="{% static 'img/logo/lcr-logo-horizontal.svg' %}"
-             alt="LCR Car Rentals Cebu City"
+             alt="LCR Car Rentals Bohol"
              width="180"
              height="44"
              loading="lazy"
@@ -362,7 +410,7 @@
           <h3 class="text-lg font-bold text-gray-900 mb-2">Payments, IDs &amp; Policies</h3>
           <p class="text-sm text-gray-700 leading-relaxed mb-3">
             Pay via GCash/PayMongo ({{ seo_business.online_fee_percent|default:"2.6%" }} fee, {{ seo_business.online_payment_window_hours|default:24 }}h window)
-            or at our Cebu office counter (0% fee, {{ seo_business.counter_payment_window_hours|default:48 }}h window).
+            or at our Bohol office counter (0% fee, {{ seo_business.counter_payment_window_hours|default:48 }}h window).
             Valid government ID is required (plus driver's license for self-drive). Strict no-refund and full-to-full fuel policies apply.
           </p>
           <a href="{% url 'faq' %}" class="text-sm font-semibold text-blue-600 hover:underline">
@@ -370,16 +418,16 @@
           </a>
         </article>
 
-        <!-- Cebu Pickup & Hours -->
+        <!-- Bohol Pickup & Hours -->
         <article class="rounded-2xl border border-gray-200 bg-gray-50/60 p-6">
-          <h3 class="text-lg font-bold text-gray-900 mb-2">Cebu Pickup &amp; Office Hours</h3>
+          <h3 class="text-lg font-bold text-gray-900 mb-2">Bohol Pickup &amp; Office Hours</h3>
           <p class="text-sm text-gray-700 leading-relaxed mb-3">
             Office hours: <strong>{{ seo_business.hours_display|default:"Monday–Saturday, 8:00 AM – 6:00 PM PHT" }}</strong>.
             {% if pickup_locations %}
               Pickup locations include
               {% for loc in pickup_locations|slice:":4" %}{{ loc.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.
             {% else %}
-              Convenient Cebu City pickup and return at our main rental office.
+              Convenient Tagbilaran City, Bohol pickup and return at our main rental office.
             {% endif %}
           </p>
           <a href="{% url 'about' %}" class="text-sm font-semibold text-blue-600 hover:underline">
@@ -392,7 +440,7 @@
       {% if brand_links %}
         <div class="mt-8 pt-6 border-t border-gray-100">
           <h3 class="text-sm font-semibold uppercase tracking-wider text-gray-600 mb-3">
-            Browse Cebu Fleet by Brand
+            Browse Bohol Fleet by Brand
           </h3>
           <div class="flex flex-wrap gap-2">
             {% for b in brand_links %}

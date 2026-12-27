@@ -11,7 +11,7 @@
         {% with srcset=car.image.url|car_image_srcset %}
           <img src="{{ car.image.url|optimize_car_image }}"
                {% if srcset %}srcset="{{ srcset }}" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"{% endif %}
-               alt="{{ car.get_brand_display }} {{ car.name }} {{ car.get_category_display }} for rent in Cebu City"
+               alt="{{ car.get_brand_display }} {{ car.name }} {{ car.get_category_display }} for rent in Bohol"
                width="800"
                height="500"
                {% if forloop.counter|default:4 > 3 %}loading="lazy"{% endif %}

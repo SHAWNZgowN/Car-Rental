@@ -161,7 +161,7 @@ def sitemap_xml(request):
                 changefreq="daily",
                 priority="0.9",
                 image_url=_abs_image_url(origin, car),
-                image_title=f"{car.name} — {car.get_brand_display()} Rental in Cebu City",
+                image_title=f"{car.name} — {car.get_brand_display()} Rental in Bohol",
             )
 
         xml_bytes = ET.tostring(urlset, encoding="utf-8", xml_declaration=True)

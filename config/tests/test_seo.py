@@ -208,17 +208,17 @@ class SEOAuditInvariantTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.office = PickupLocation.objects.create(
-            name="Cebu City Main Office — IT Park",
-            google_maps_link="https://maps.google.com/?q=10.3300,123.9060",
-            latitude=10.3300,
-            longitude=123.9060,
+            name="Tagbilaran City Main Office",
+            google_maps_link="https://maps.google.com/?q=9.6500,123.8530",
+            latitude=9.6500,
+            longitude=123.8530,
             is_rental_office=True,
         )
         cls.airport = PickupLocation.objects.create(
-            name="Mactan-Cebu International Airport",
-            google_maps_link="https://maps.google.com/?q=10.3075,123.9794",
-            latitude=10.3075,
-            longitude=123.9794,
+            name="Bohol-Panglao International Airport",
+            google_maps_link="https://maps.google.com/?q=9.5764,123.7736",
+            latitude=9.5764,
+            longitude=123.7736,
             is_rental_office=False,
         )
 
@@ -646,7 +646,7 @@ class SEOAuditInvariantTests(TestCase):
     # ------------------------------------------------------------------
     # 5. /llms.txt and /llms-full.txt
     # ------------------------------------------------------------------
-    def test_llms_txt_and_llms_full_txt_contain_complete_cebu_facts(self):
+    def test_llms_txt_and_llms_full_txt_contain_complete_bohol_facts(self):
         resp_index = self.client.get("/llms.txt")
         self.assertEqual(resp_index.status_code, 200)
         self.assertTrue(resp_index["Content-Type"].lower().startswith("text/plain"))
@@ -659,23 +659,25 @@ class SEOAuditInvariantTests(TestCase):
 
         for body in (txt_index, txt_full):
             self.assertIn("LCR Car Rentals", body)
-            self.assertIn("Cebu City", body)
+            self.assertIn("Bohol", body)
+            self.assertIn("Tagbilaran City", body)
             self.assertIn("Vios 1.3 XLE", body)
             self.assertIn("2,200", body)
             self.assertIn("₱1,500", body)
             self.assertIn("₱2,000", body)
-            self.assertIn("Cebu City Main Office — IT Park", body)
-            self.assertIn("Mactan-Cebu International Airport", body)
+            self.assertIn("Tagbilaran City Main Office", body)
+            self.assertIn("Bohol-Panglao International Airport", body)
             self.assertIn("Monday–Saturday, 8:00 AM – 6:00 PM PHT", body)
             self.assertIn("2.6%", body)
             self.assertIn("0%", body)
+            self.assertNotIn("cebu", body.lower())
 
         # Full knowledge base also verifies policies, disambiguation & FAQs
         self.assertIn("No-Refund", txt_full)
         self.assertIn("Valid Government-Issued ID", txt_full)
         self.assertIn("Valid Driver's License", txt_full)
         self.assertIn("## Frequently Asked Questions", txt_full)
-        self.assertIn("unrelated to any LCR businesses outside Cebu", txt_full)
+        self.assertIn("unrelated to any LCR businesses outside Bohol", txt_full)
 
     # ------------------------------------------------------------------
     # 6. /favicon.ico and /site.webmanifest
@@ -762,7 +764,9 @@ class SEOAuditInvariantTests(TestCase):
     # 9. CANONICAL_HOST Middleware Redirect + /healthz Exemption
     # ------------------------------------------------------------------
     def test_canonical_host_middleware_redirects_mismatched_host_except_healthz(self):
-        with patch.dict(os.environ, {"CANONICAL_HOST": "lcrrentals.com"}):
+        with self.settings(ALLOWED_HOSTS=["*"]), patch.dict(
+            os.environ, {"CANONICAL_HOST": "lcrrentals.com"}
+        ):
             resp = self.client.get(
                 "/about/?ref=promo",
                 HTTP_HOST="car-rental-4di1.onrender.com",
@@ -863,9 +867,39 @@ class SEOAuditInvariantTests(TestCase):
         resp = self.client.get(solo_truck.get_absolute_url())
         self.assertEqual(resp.status_code, 200)
         html = resp.content.decode("utf-8")
-        self.assertIn("Similar Vehicles in Cebu City", html)
+        self.assertIn("Similar Vehicles in Bohol", html)
         self.assertIn(self.sedan.get_absolute_url(), html)
         self.assertIn(self.suv.get_absolute_url(), html)
+
+    def test_bohol_targeting_restored_hero_images_and_nav_order(self):
+        """Lock Bohol localization, restored customer hero images, and exact nav sequence."""
+        home_html = self.client.get("/").content.decode("utf-8")
+        about_html = self.client.get("/about/").content.decode("utf-8")
+
+        # Restored customer-page hero images
+        self.assertIn("images.pexels.com/photos/3764984", home_html)
+        self.assertIn("images.unsplash.com/photo-1568605117036", home_html)
+        self.assertIn("images.unsplash.com/photo-1492144534655", about_html)
+
+        # Single H1 invariant preserved even with 2-slide carousel
+        self.assertEqual(_parse_html(home_html).h1_count, 1)
+        self.assertEqual(_parse_html(about_html).h1_count, 1)
+
+        # Zero Cebu leftovers on public pages
+        for route in ("/", "/about/", "/services/", "/faq/", "/terms/", "/privacy/"):
+            body = self.client.get(route).content.decode("utf-8")
+            self.assertNotIn("cebu", body.lower(), f"Unexpected 'cebu' on {route}")
+
+        # Exact nav bar sequence for both anonymous and authenticated users
+        expected_order = ["Fleet", "Bookings", "Services", "FAQ", "About"]
+        for html in (home_html, about_html):
+            positions = [html.index(f">{label}") for label in expected_order]
+            self.assertEqual(positions, sorted(positions))
+
+        self.client.force_login(self.customer)
+        auth_html = self.client.get("/").content.decode("utf-8")
+        auth_positions = [auth_html.index(f">{label}") for label in expected_order]
+        self.assertEqual(auth_positions, sorted(auth_positions))
 
     def test_filtered_home_and_empty_collection_emit_noindex_follow(self):
         filtered = self.client.get("/?category=suv")

@@ -4,7 +4,7 @@
 
 {% block og_type %}product{% endblock %}
 
-{% block og_image_alt %}{{ car.get_brand_display }} {{ car.name }} {{ car.get_category_display }} rental in Cebu City{% endblock %}
+{% block og_image_alt %}{{ car.get_brand_display }} {{ car.name }} {{ car.get_category_display }} rental in Bohol{% endblock %}
 
 {% block content %}
   <div class="pt-24 pb-16 bg-gray-50 min-h-screen">
@@ -34,7 +34,7 @@
               {% with srcset=car.image.url|car_image_srcset %}
                 <img src="{{ car.image.url|optimize_car_image:1200 }}"
                      {% if srcset %}srcset="{{ srcset }}" sizes="(max-width: 1024px) 100vw, 58vw"{% endif %}
-                     alt="{{ car.get_brand_display }} {{ car.name }} {{ car.get_category_display }} for rent in Cebu City"
+                     alt="{{ car.get_brand_display }} {{ car.name }} {{ car.get_category_display }} for rent in Bohol"
                      width="1200"
                      height="750"
                      fetchpriority="high"
@@ -85,7 +85,7 @@
               </div>
 
               <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">
-                {{ car.name }} Rental in Cebu City
+                {{ car.name }} Rental in Bohol
               </h1>
 
               <div class="flex items-baseline gap-1.5 mb-6">
@@ -176,7 +176,7 @@
       <!-- Pickup Locations & Requirements -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
         <section class="bg-white rounded-2xl border border-gray-200 p-6 sm:p-7">
-          <h2 class="text-xl font-bold text-gray-900 mb-4">Cebu Pickup &amp; Return Locations</h2>
+          <h2 class="text-xl font-bold text-gray-900 mb-4">Bohol Pickup &amp; Return Locations</h2>
           {% if pickup_locations %}
             <ul class="space-y-3 text-sm">
               {% for loc in pickup_locations %}
@@ -202,7 +202,7 @@
             </ul>
           {% else %}
             <p class="text-sm text-gray-700">
-              Available for pickup and return at our Cebu City rental office ({{ seo_business.hours_display|default:"Monday–Saturday, 8:00 AM – 6:00 PM PHT" }}).
+              Available for pickup and return at our Bohol rental office ({{ seo_business.hours_display|default:"Monday–Saturday, 8:00 AM – 6:00 PM PHT" }}).
             </p>
           {% endif %}
         </section>
@@ -235,7 +235,7 @@
         <section aria-labelledby="related-vehicles-heading">
           <div class="flex items-center justify-between mb-6">
             <h2 id="related-vehicles-heading" class="text-2xl font-bold text-gray-900">
-              Similar Vehicles in Cebu City
+              Similar Vehicles in Bohol
             </h2>
             <a href="{% url 'landing' %}" class="text-sm font-semibold text-blue-600 hover:underline">
               View All Vehicles &rarr;

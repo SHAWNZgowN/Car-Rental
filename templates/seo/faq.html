@@ -20,10 +20,10 @@
       </nav>
 
       <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-4">
-        Cebu Car Rental FAQ &amp; Pickup Locations
+        Bohol Car Rental FAQ &amp; Pickup Locations
       </h1>
       <p class="text-lg text-blue-100 max-w-3xl leading-relaxed">
-        Everything you need to know about renting a car in Cebu City with {{ seo_business.name|default:"LCR Car Rentals" }}
+        Everything you need to know about renting a car in Bohol with {{ seo_business.name|default:"LCR Car Rentals" }}
         — daily PHP rates, chauffeur fees, ID verification, payment options, pickup locations, and rental policies.
       </p>
     </div>
@@ -50,10 +50,10 @@
     </div>
   </section>
 
-  <!-- Cebu Pickup Locations & Business Hours -->
+  <!-- Bohol Pickup Locations & Business Hours -->
   <section id="pickup-locations" class="py-14 bg-white border-t border-gray-100">
     <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-      <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">Cebu Pickup Locations &amp; Office Hours</h2>
+      <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">Bohol Pickup Locations &amp; Office Hours</h2>
       <p class="text-gray-600 mb-8">
         Operating Hours: <strong class="text-gray-900">{{ seo_business.hours_display|default:"Monday–Saturday, 8:00 AM – 6:00 PM PHT" }}</strong>
         &middot; Email:
@@ -80,9 +80,9 @@
               </div>
               <p class="text-sm text-gray-600 mb-4">
                 {% if loc.is_rental_office %}
-                  Main office for counter payments, vehicle handovers, and all vehicle returns in Cebu City.
+                  Main office for counter payments, vehicle handovers, and all vehicle returns in Tagbilaran City, Bohol.
                 {% else %}
-                  Available Cebu vehicle pickup location selectable during checkout.
+                  Available Bohol vehicle pickup location selectable during checkout.
                 {% endif %}
               </p>
               {% if loc.google_maps_link %}
@@ -100,7 +100,7 @@
       {% else %}
         <div class="rounded-2xl border border-gray-200 bg-gray-50 p-6">
           <p class="text-gray-700">
-            Pickup and return are available at our Cebu City main office ({{ seo_business.address_display|default:"Cebu City, Cebu, Philippines" }}).
+            Pickup and return are available at our Tagbilaran City, Bohol main office ({{ seo_business.address_display|default:"Tagbilaran City, Bohol, Philippines" }}).
           </p>
         </div>
       {% endif %}

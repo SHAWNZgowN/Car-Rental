@@ -52,7 +52,7 @@ def about(request: HttpRequest) -> HttpResponse:
 
 
 def home(request: HttpRequest) -> HttpResponse:
-    """Render the public Cebu City car rental storefront and fleet catalog."""
+    """Render the public Bohol car rental storefront and fleet catalog."""
     filters = CarCatalogService.build_catalog_filters(request.GET, include_search=True)
     page_obj = CarCatalogService.build_paginated_catalog_page(filters)
     can_book = user_can_start_booking(request.user)
@@ -132,12 +132,12 @@ def car_detail(request: HttpRequest, slug: str) -> HttpResponse:
         (car.name, car.get_absolute_url()),
     ]
     page_title = (
-        f"Rent {car.name} in Cebu City — ₱{car.price:,.0f}/day | LCR Car Rentals"
+        f"Rent {car.name} in Bohol — ₱{car.price:,.0f}/day | LCR Car Rentals"
     )
     meta_description = (
         f"Rent the {car.get_brand_display()} {car.name} ({car.get_category_display()}, "
         f"{car.get_transmission_display()}, {car.get_fuel_type_display()}, "
-        f"{car.seats} seats) in Cebu City for ₱{car.price:,.0f}/day. "
+        f"{car.seats} seats) in Bohol for ₱{car.price:,.0f}/day. "
         "Self-drive or with-driver service from LCR Car Rentals."
     )
     context = {
@@ -180,7 +180,7 @@ def _render_fleet_collection(
         "collection_type": collection_type,
         "active_slug": slug_value,
         "collection_label": label,
-        "heading": f"{label} Car Rentals in Cebu City",
+        "heading": f"{label} Car Rentals in Bohol",
         "intro_copy": description,
         "cars": cars,
         "collection_stats": get_collection_stats(cars),
@@ -221,7 +221,7 @@ def fleet_category(request: HttpRequest, category_slug: str) -> HttpResponse:
         label=category_label,
         url_name="fleet_category",
         url_kwarg="category_slug",
-        title=f"{category_label} Rentals in Cebu City | LCR Car Rentals",
+        title=f"{category_label} Rentals in Bohol | LCR Car Rentals",
         description=build_category_description(category_value, category_label),
         cars=cars,
     )
@@ -242,7 +242,7 @@ def fleet_brand(request: HttpRequest, brand_slug: str) -> HttpResponse:
         label=brand_label,
         url_name="fleet_brand",
         url_kwarg="brand_slug",
-        title=f"{brand_label} Car Rentals in Cebu City | LCR Car Rentals",
+        title=f"{brand_label} Car Rentals in Bohol | LCR Car Rentals",
         description=build_brand_description(brand_label),
         cars=cars,
     )

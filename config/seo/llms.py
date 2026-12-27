@@ -97,7 +97,7 @@ def llms_txt(request):
         (
             f"> {biz['name']} is a local car rental provider in {biz['address_display']}"
             f" (founded {biz['founded_year']}), offering transparent PHP-priced self-drive"
-            " and with-driver (chauffeur) vehicle rentals across Cebu."
+            " and with-driver (chauffeur) vehicle rentals across Bohol."
         ),
         "",
         (
@@ -110,10 +110,10 @@ def llms_txt(request):
         ),
         "",
         "## Core Pages",
-        f"- [Vehicle Fleet & Live Rates]({origin}/): Browse all available Cebu rental cars, daily PHP prices, and filters.",
+        f"- [Vehicle Fleet & Live Rates]({origin}/): Browse all available Bohol rental cars, daily PHP prices, and filters.",
         f"- [Car Rental Services & Driver Rates]({origin}/services/): Self-drive rentals, chauffeur rates, and pickup options.",
-        f"- [Frequently Asked Questions]({origin}/faq/): Answers on pricing, Cebu pickup locations, ID/license verification, payments, and policies.",
-        f"- [About LCR Car Rentals]({origin}/about/): Company background in Cebu City since 2020 and live fleet overview.",
+        f"- [Frequently Asked Questions]({origin}/faq/): Answers on pricing, Bohol pickup locations, ID/license verification, payments, and policies.",
+        f"- [About LCR Car Rentals]({origin}/about/): Company background in Bohol since 2020 and live fleet overview.",
         f"- [Terms & Conditions]({origin}/terms/): No-refund policy, driver's license rules, fuel, late return, and damage policies.",
         f"- [Privacy Policy]({origin}/privacy/): Account data, encrypted ID/license verification documents, and PayMongo payment security.",
         f"- [Full AI Knowledge Base]({origin}/llms-full.txt): Complete self-contained Markdown reference of fleet pricing, locations, policies, and FAQs.",
@@ -124,14 +124,14 @@ def llms_txt(request):
         lines.extend(["", "## Fleet Categories"])
         for slug, label in fleet_summary["categories"]:
             lines.append(
-                f"- [{label} Rentals in Cebu City]({origin}/fleet/category/{slug}/)"
+                f"- [{label} Rentals in Bohol]({origin}/fleet/category/{slug}/)"
             )
 
     if fleet_summary["brands"]:
         lines.extend(["", "## Fleet Brands"])
         for slug, label in fleet_summary["brands"]:
             lines.append(
-                f"- [{label} Rentals in Cebu City]({origin}/fleet/brand/{slug}/)"
+                f"- [{label} Rentals in Bohol]({origin}/fleet/brand/{slug}/)"
             )
 
     if cars:
@@ -147,7 +147,7 @@ def llms_txt(request):
             )
 
     if pickup_locations:
-        lines.extend(["", "## Cebu Pickup Locations"])
+        lines.extend(["", "## Bohol Pickup Locations"])
         for loc in pickup_locations:
             office_note = (
                 " (Main Rental Office / Return Location)"
@@ -190,13 +190,13 @@ def llms_full_txt(request):
         (
             f"> {biz['name']} ({biz['short_name']}) is a car rental company operating in"
             f" {biz['address_display']} since {biz['founded_year']}. This document provides"
-            " verified fleet pricing in Philippine Pesos (PHP), Cebu pickup locations,"
+            " verified fleet pricing in Philippine Pesos (PHP), Bohol pickup locations,"
             " chauffeur rates, verification rules, payment options, rental policies, and FAQs."
         ),
         "",
         "## Brand Identity & Disambiguation",
         f"- **Official Name:** {biz['name']} (short name: {biz['short_name']})",
-        f"- **Location:** {biz['address_display']} (local Cebu car rental operator; unrelated to any LCR businesses outside Cebu, Philippines)",
+        f"- **Location:** {biz['address_display']} (local Bohol car rental operator; unrelated to any LCR businesses outside Bohol, Philippines)",
         f"- **Founded:** {biz['founded_year']}",
         f"- **Website:** {origin}/",
         f"- **Business Hours:** {biz['hours_display']} ({biz['hours_schema']})",
@@ -241,7 +241,7 @@ def llms_full_txt(request):
     else:
         lines.append("No vehicles are currently listed as bookable.")
 
-    lines.extend(["", "## Cebu Pickup & Return Locations"])
+    lines.extend(["", "## Bohol Pickup & Return Locations"])
     if pickup_locations:
         for loc in pickup_locations:
             role = (
@@ -257,7 +257,7 @@ def llms_full_txt(request):
             map_part = f" — Map: {loc.google_maps_link}" if loc.google_maps_link else ""
             lines.append(f"- **{loc.name}** — {role}{coords}{map_part}")
     else:
-        lines.append("- Cebu City Main Rental Office, Cebu, Philippines")
+        lines.append("- Tagbilaran City Main Rental Office, Bohol, Philippines")
 
     lines.extend(
         [
@@ -269,7 +269,7 @@ def llms_full_txt(request):
             "",
             "## Payment Methods, Fees & Payment Windows",
             f"- **Online Payment (GCash via PayMongo):** {biz['online_fee_percent']} online convenience fee; payment must be completed within **{biz['online_payment_window_hours']} hours** of booking approval.",
-            f"- **Counter Payment (Cebu Rental Office):** **0% convenience fee**; payment must be completed at the rental office within **{biz['counter_payment_window_hours']} hours** during office hours ({biz['hours_display']}).",
+            f"- **Counter Payment (Bohol Rental Office):** **0% convenience fee**; payment must be completed at the rental office within **{biz['counter_payment_window_hours']} hours** during office hours ({biz['hours_display']}).",
             "",
             "## Verification & Required Documents",
             "- **Valid Government-Issued ID:** Front and back photos required for all renters (PNG/JPG, up to 5 MB).",
