@@ -25,150 +25,193 @@
         </ol>
       </nav>
 
-      <!-- Main Vehicle Showcase -->
-      <article class="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden mb-12">
-        <div class="grid grid-cols-1 lg:grid-cols-12">
-          <!-- Hero Image -->
-          <div class="lg:col-span-7 relative bg-gray-100">
-            {% if car.image %}
-              {% with srcset=car.image.url|car_image_srcset %}
-                <img src="{{ car.image.url|optimize_car_image:1200 }}"
-                     {% if srcset %}srcset="{{ srcset }}" sizes="(max-width: 1024px) 100vw, 58vw"{% endif %}
-                     alt="{{ car.get_brand_display }} {{ car.name }} {{ car.get_category_display }} for rent in Bohol"
-                     width="1200"
-                     height="750"
-                     fetchpriority="high"
-                     class="w-full h-72 sm:h-96 lg:h-full object-cover" />
-              {% endwith %}
+      <!-- Main Vehicle Showcase (Horizontal Showroom Card Matching Booking Layout) -->
+      <article class="card lg:card-side bg-white shadow-xl mb-10 overflow-hidden border border-blue-100/50 hover:shadow-2xl transition-all duration-300"
+               style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);">
+        <!-- Left Showroom Car Image -->
+        <figure class="lg:w-2/5 relative group overflow-hidden bg-gradient-to-b from-slate-50 via-white to-slate-200 flex items-center justify-center min-h-[260px] sm:min-h-[300px] lg:min-h-[340px]">
+          {% if car.image %}
+            {% with srcset=car.image.url|car_image_srcset %}
+              <img src="{{ car.image.url|optimize_car_image:1200 }}"
+                   {% if srcset %}srcset="{{ srcset }}" sizes="(max-width: 1024px) 100vw, 40vw"{% endif %}
+                   alt="{{ car.get_brand_display }} {{ car.name }} {{ car.get_category_display }} for rent in Bohol"
+                   width="1200"
+                   height="750"
+                   fetchpriority="high"
+                   class="w-full h-full max-h-[320px] object-contain p-5 sm:p-6 pb-14 group-hover:scale-105 transition-transform duration-500 relative z-[1]" />
+            {% endwith %}
+          {% else %}
+            <div class="w-full h-full min-h-[260px] flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 text-gray-400">
+              <div class="text-center">
+                <i class="fas fa-car text-6xl mb-3" aria-hidden="true"></i>
+                <p class="text-sm font-medium">{{ car.get_brand_display }} {{ car.name }}</p>
+              </div>
+            </div>
+          {% endif %}
+
+          <!-- Subtle Studio Floor Gradient -->
+          <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-transparent pointer-events-none"
+               aria-hidden="true"></div>
+
+          <!-- Category & Live Availability Badges -->
+          <div class="absolute bottom-4 left-4 flex flex-wrap items-center gap-2 w-fit !h-auto z-10">
+            <a href="{{ category_url }}"
+               class="px-3 py-1.5 rounded-full text-xs font-bold bg-blue-500 hover:bg-blue-600 text-white shadow-lg transition-colors">
+              {{ car.get_category_display }}
+            </a>
+            {% if car.available_count > 0 %}
+              <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-green-500 text-white shadow-lg">
+                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                Available
+              </span>
+            {% elif car.in_use_count > 0 %}
+              <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500 text-white shadow-lg">
+                <i class="fas fa-clock" aria-hidden="true"></i>
+                Advance Booking
+              </span>
             {% else %}
-              <div class="w-full h-72 sm:h-96 lg:h-full flex items-center justify-center bg-slate-100 text-gray-400">
-                <div class="text-center">
-                  <i class="fas fa-car text-6xl mb-3" aria-hidden="true"></i>
-                  <p class="text-sm font-medium">{{ car.get_brand_display }} {{ car.name }}</p>
+              <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-gray-700 text-white shadow-lg">
+                <i class="fas fa-calendar-times" aria-hidden="true"></i>
+                Reserved
+              </span>
+            {% endif %}
+          </div>
+        </figure>
+
+        <!-- Right Specs & CTA Column -->
+        <div class="card-body lg:w-3/5 p-6 lg:p-8 flex flex-col justify-between">
+          <div>
+            <!-- Title & Price Pill -->
+            <div class="flex flex-col md:flex-row md:justify-between md:items-start gap-4 mb-2">
+              <div>
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-800">
+                  {{ car.name }}
+                </h1>
+                <p class="text-gray-500 mt-1 text-sm">
+                  <a href="{{ brand_url }}"
+                     class="hover:text-blue-600 hover:underline font-medium">{{ car.get_brand_display }}</a>
+                  &middot; Car Rental in Bohol
+                </p>
+              </div>
+              <div class="flex items-baseline bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-xl shadow-lg shadow-blue-500/25 shrink-0 w-fit">
+                <span class="text-2xl md:text-3xl font-bold">₱{{ car.price|intcomma }}</span>
+                <span class="text-blue-100 ml-1 text-sm">/day</span>
+              </div>
+            </div>
+
+            <!-- Soft Divider -->
+            <div class="h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent my-4"></div>
+
+            <!-- 6-Tile Car Features Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+              <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
+                <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-gas-pump text-blue-600" aria-hidden="true"></i>
                 </div>
+                <div>
+                  <p class="text-xs text-gray-500">Fuel</p>
+                  <p class="font-semibold text-gray-800 text-sm">{{ car.get_fuel_type_display }}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
+                <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-gear text-blue-600" aria-hidden="true"></i>
+                </div>
+                <div>
+                  <p class="text-xs text-gray-500">Transmission</p>
+                  <p class="font-semibold text-gray-800 text-sm">{{ car.get_transmission_display }}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
+                <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-user-group text-blue-600" aria-hidden="true"></i>
+                </div>
+                <div>
+                  <p class="text-xs text-gray-500">Seats</p>
+                  <p class="font-semibold text-gray-800 text-sm">{{ car.seats }} Passengers</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
+                <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-tag text-blue-600" aria-hidden="true"></i>
+                </div>
+                <div>
+                  <p class="text-xs text-gray-500">Category</p>
+                  <p class="font-semibold text-gray-800 text-sm">{{ car.get_category_display }}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
+                <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-car text-green-600" aria-hidden="true"></i>
+                </div>
+                <div>
+                  <p class="text-xs text-gray-500">Available</p>
+                  <p class="font-semibold text-gray-800 text-sm">
+                    {% if car.available_count > 0 %}
+                      {{ car.available_count }} Unit{{ car.available_count|pluralize }}
+                    {% elif car.in_use_count > 0 %}
+                      Advance Only
+                    {% else %}
+                      Reserved
+                    {% endif %}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 bg-gray-50/80 rounded-xl p-3 hover:bg-blue-50/50 transition-colors">
+                <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-car-side text-blue-600" aria-hidden="true"></i>
+                </div>
+                <div>
+                  <p class="text-xs text-gray-500">Brand</p>
+                  <p class="font-semibold text-gray-800 text-sm">{{ car.get_brand_display }}</p>
+                </div>
+              </div>
+            </div>
+
+            {% if car.driver_available %}
+              <div class="mt-4 rounded-xl bg-blue-50/70 border border-blue-100 px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-2">
+                <span class="font-semibold text-blue-900">
+                  <i class="fas fa-user-tie mr-1.5 text-blue-600" aria-hidden="true"></i>
+                  Optional Driver Service
+                </span>
+                <span class="text-gray-700">
+                  Weekday: <strong>₱{{ car.driver_price_per_day|floatformat:0|intcomma }}/day</strong>
+                  &middot;
+                  Weekend: <strong>₱{{ car.driver_weekend_rate|floatformat:0|intcomma }}/day</strong>
+                </span>
+                {% if car.driver_notes %}
+                  <p class="w-full text-xs text-gray-600 mt-0.5">{{ car.driver_notes }}</p>
+                {% endif %}
               </div>
             {% endif %}
-
-            <!-- Live Availability Badge -->
-            <div class="absolute bottom-4 left-4 flex flex-wrap gap-2">
-              {% if car.available_count > 0 %}
-                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold bg-green-600 text-white shadow">
-                  <i class="fas fa-check-circle" aria-hidden="true"></i>
-                  Available Now ({{ car.available_count }} unit{{ car.available_count|pluralize }})
-                </span>
-              {% elif car.in_use_count > 0 %}
-                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold bg-amber-600 text-white shadow">
-                  <i class="fas fa-clock" aria-hidden="true"></i>
-                  Available for Advance Booking
-                </span>
-              {% else %}
-                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold bg-gray-700 text-white shadow">
-                  <i class="fas fa-calendar-times" aria-hidden="true"></i>
-                  Currently Reserved
-                </span>
-              {% endif %}
-            </div>
           </div>
 
-          <!-- Specs & CTA Column -->
-          <div class="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between">
-            <div>
-              <div class="flex flex-wrap items-center gap-2 mb-3">
-                <a href="{{ brand_url }}"
-                   class="px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100">
-                  {{ car.get_brand_display }}
-                </a>
-                <a href="{{ category_url }}"
-                   class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">
-                  {{ car.get_category_display }}
-                </a>
-              </div>
-
-              <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">
-                {{ car.name }} Rental in Bohol
-              </h1>
-
-              <div class="flex items-baseline gap-1.5 mb-6">
-                <span class="text-3xl sm:text-4xl font-extrabold text-blue-700">
-                  ₱{{ car.price|intcomma }}
-                </span>
-                <span class="text-gray-600 font-medium">/day (PHP)</span>
-              </div>
-
-              <!-- Full Specifications Definition List -->
-              <dl class="grid grid-cols-2 gap-4 py-5 border-y border-gray-100 text-sm">
-                <div>
-                  <dt class="text-gray-500">Brand</dt>
-                  <dd class="font-semibold text-gray-900 mt-0.5">{{ car.get_brand_display }}</dd>
-                </div>
-                <div>
-                  <dt class="text-gray-500">Category</dt>
-                  <dd class="font-semibold text-gray-900 mt-0.5">{{ car.get_category_display }}</dd>
-                </div>
-                <div>
-                  <dt class="text-gray-500">Transmission</dt>
-                  <dd class="font-semibold text-gray-900 mt-0.5">{{ car.get_transmission_display }}</dd>
-                </div>
-                <div>
-                  <dt class="text-gray-500">Fuel Type</dt>
-                  <dd class="font-semibold text-gray-900 mt-0.5">{{ car.get_fuel_type_display }}</dd>
-                </div>
-                <div>
-                  <dt class="text-gray-500">Seating Capacity</dt>
-                  <dd class="font-semibold text-gray-900 mt-0.5">{{ car.seats }} Passengers</dd>
-                </div>
-                <div>
-                  <dt class="text-gray-500">Service Mode</dt>
-                  <dd class="font-semibold text-gray-900 mt-0.5">
-                    {% if car.driver_available %}
-                      Self-Drive or With Driver
-                    {% else %}
-                      Self-Drive Only
-                    {% endif %}
-                  </dd>
-                </div>
-              </dl>
-
-              {% if car.driver_available %}
-                <div class="mt-5 rounded-xl bg-blue-50/70 border border-blue-100 p-4 text-sm">
-                  <p class="font-semibold text-blue-900 mb-1">
-                    <i class="fas fa-user-tie mr-1.5" aria-hidden="true"></i>
-                    Optional Professional Driver Rates
-                  </p>
-                  <p class="text-gray-700">
-                    Weekday: <strong>₱{{ car.driver_price_per_day|floatformat:0|intcomma }}/day</strong>
-                    &middot;
-                    Weekend: <strong>₱{{ car.driver_weekend_rate|floatformat:0|intcomma }}/day</strong>
-                  </p>
-                  {% if car.driver_notes %}
-                    <p class="text-xs text-gray-600 mt-1">{{ car.driver_notes }}</p>
-                  {% endif %}
-                </div>
-              {% endif %}
-            </div>
-
-            <!-- Booking CTA -->
-            <div class="mt-6 pt-4">
-              {% if user_can_book %}
-                <a href="{% url 'book_car' car.id %}"
-                   class="btn btn-primary w-full h-12 text-base font-semibold text-white rounded-xl normal-case shadow-md">
-                  <i class="fas fa-calendar-check mr-2" aria-hidden="true"></i>Book Now
-                </a>
-              {% else %}
-                <button type="button"
-                        class="btn btn-primary w-full h-12 text-base font-semibold rounded-xl normal-case opacity-50 pointer-events-none cursor-not-allowed"
-                        aria-disabled="true"
-                        disabled
-                        title="Booking disabled — you have a paid reservation that is still reserved (booked).">
-                  <i class="fas fa-calendar-check mr-2" aria-hidden="true"></i>Book Now
-                </button>
-              {% endif %}
-              {% if not user.is_authenticated %}
-                <p class="text-xs text-gray-500 text-center mt-2">
-                  Sign in or create a free account during checkout to reserve your dates.
-                </p>
-              {% endif %}
-            </div>
+          <!-- Booking CTA -->
+          <div class="mt-5 pt-2">
+            {% if user_can_book %}
+              <a href="{% url 'book_car' car.id %}"
+                 class="btn w-full h-12 text-base font-semibold text-white rounded-xl normal-case border-0 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-md shadow-blue-500/20">
+                <i class="fas fa-calendar-check mr-2" aria-hidden="true"></i>Book Now
+              </a>
+            {% else %}
+              <button type="button"
+                      class="btn w-full h-12 text-base font-semibold text-white rounded-xl normal-case border-0 bg-gradient-to-r from-blue-600 to-blue-700 opacity-50 pointer-events-none cursor-not-allowed"
+                      aria-disabled="true"
+                      disabled
+                      title="Booking disabled — you have a paid reservation that is still reserved (booked).">
+                <i class="fas fa-calendar-check mr-2" aria-hidden="true"></i>Book Now
+              </button>
+            {% endif %}
+            {% if not user.is_authenticated %}
+              <p class="text-xs text-gray-500 text-center mt-2">
+                Sign in or create a free account during checkout to reserve your dates.
+              </p>
+            {% endif %}
           </div>
         </div>
       </article>
