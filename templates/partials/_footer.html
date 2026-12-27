@@ -1,12 +1,6 @@
 {% load static %}
 
-<footer class="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white to-blue-100">
-  <!-- Background Decorations -->
-  <div class="absolute inset-0 overflow-hidden pointer-events-none">
-    <div class="absolute -top-40 -right-40 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl"></div>
-    <div class="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-400/10 rounded-full blur-3xl"></div>
-  </div>
-
+<footer class="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white to-blue-100 border-t border-blue-100">
   <div class="relative z-10">
     <!-- Main Footer Content -->
     <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
@@ -14,55 +8,70 @@
 
         <!-- Brand Section -->
         <div class="sm:col-span-2 lg:col-span-1">
-          <div class="mb-4">
+          <a href="{% url 'landing' %}" class="inline-block mb-4" aria-label="{{ seo_business.name|default:'LCR Car Rentals' }} Home">
             <img src="{% static 'img/logo/lcr-logo-horizontal.svg' %}"
-                 alt="LCR Car Rentals"
+                 alt="{{ seo_business.name|default:'LCR Car Rentals' }}"
+                 width="180"
+                 height="44"
                  class="h-11 w-auto" />
-          </div>
+          </a>
           <p class="text-gray-600 text-sm leading-relaxed max-w-xs">
-            Your trusted partner for premium car rentals. Experience reliability, comfort, and excellent service since 2020.
+            {{ seo_business.name|default:"LCR Car Rentals" }} — Cebu City's trusted partner for self-drive and with-driver car rentals since {{ seo_business.founded_year|default:"2020" }}.
           </p>
 
-          <!-- Social Links - Mobile friendly -->
+          <!-- Verified Contact & Social Links -->
           <div class="flex items-center gap-3 mt-6">
-            <a href="#"
-               class="w-10 h-10 bg-blue-100 hover:bg-blue-500 border border-blue-200 hover:border-blue-500 rounded-xl flex items-center justify-center text-blue-600 hover:text-white transition-all duration-300">
-              <i class="fab fa-facebook-f"></i>
+            <a href="mailto:{{ seo_business.email|default:'info@lcrrentals.com' }}"
+               aria-label="Email {{ seo_business.name|default:'LCR Car Rentals' }}"
+               class="w-10 h-10 bg-blue-100 hover:bg-blue-600 border border-blue-200 hover:border-blue-600 rounded-xl flex items-center justify-center text-blue-700 hover:text-white transition-all duration-200">
+              <i class="fas fa-envelope" aria-hidden="true"></i>
             </a>
-            <a href="mailto:example@gmail.com"
-               class="w-10 h-10 bg-blue-100 hover:bg-blue-500 border border-blue-200 hover:border-blue-500 rounded-xl flex items-center justify-center text-blue-600 hover:text-white transition-all duration-300">
-              <i class="fas fa-envelope"></i>
-            </a>
-            <a href="#"
-               class="w-10 h-10 bg-blue-100 hover:bg-green-500 border border-blue-200 hover:border-green-500 rounded-xl flex items-center justify-center text-blue-600 hover:text-white transition-all duration-300">
-              <i class="fab fa-whatsapp"></i>
-            </a>
+            {% if seo_business.phone %}
+              <a href="{% if seo_business.phone_href %}{{ seo_business.phone_href }}{% else %}tel:{{ seo_business.phone }}{% endif %}"
+                 aria-label="Call {{ seo_business.name|default:'LCR Car Rentals' }}"
+                 class="w-10 h-10 bg-blue-100 hover:bg-blue-600 border border-blue-200 hover:border-blue-600 rounded-xl flex items-center justify-center text-blue-700 hover:text-white transition-all duration-200">
+                <i class="fas fa-phone" aria-hidden="true"></i>
+              </a>
+            {% endif %}
+            {% for social in seo_business.social_links %}
+              <a href="{{ social.url }}"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 aria-label="{{ social.name|default:'Social link' }}"
+                 class="w-10 h-10 bg-blue-100 hover:bg-blue-600 border border-blue-200 hover:border-blue-600 rounded-xl flex items-center justify-center text-blue-700 hover:text-white transition-all duration-200">
+                <i class="{% if social.slug == 'facebook' %}fab fa-facebook-f{% elif social.slug == 'whatsapp' %}fab fa-whatsapp{% else %}fas fa-external-link-alt{% endif %}"
+                   aria-hidden="true"></i>
+              </a>
+            {% endfor %}
           </div>
         </div>
 
         <!-- Quick Links -->
         <div>
-          <h3 class="text-sm font-semibold text-blue-900 uppercase tracking-wider mb-4">Quick Links</h3>
+          <h2 class="text-sm font-semibold text-blue-900 uppercase tracking-wider mb-4">Quick Links</h2>
           <ul class="space-y-3">
             <li>
-              <a href="{% url 'home' %}"
-                 class="text-gray-600 hover:text-blue-600 text-sm flex items-center gap-2 group transition-colors">
-                <i class="fas fa-chevron-right text-xs text-blue-500 opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-200"></i>
-                Home
+              <a href="{% url 'landing' %}"
+                 class="text-gray-600 hover:text-blue-600 text-sm transition-colors">
+                Browse Fleet
               </a>
             </li>
             <li>
               <a href="{% url 'about' %}"
-                 class="text-gray-600 hover:text-blue-600 text-sm flex items-center gap-2 group transition-colors">
-                <i class="fas fa-chevron-right text-xs text-blue-500 opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-200"></i>
+                 class="text-gray-600 hover:text-blue-600 text-sm transition-colors">
                 About Us
               </a>
             </li>
             <li>
-              <a href="{% url 'home' %}"
-                 class="text-gray-600 hover:text-blue-600 text-sm flex items-center gap-2 group transition-colors">
-                <i class="fas fa-chevron-right text-xs text-blue-500 opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-200"></i>
-                Our Fleet
+              <a href="{% url 'services' %}"
+                 class="text-gray-600 hover:text-blue-600 text-sm transition-colors">
+                Rental Services
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'faq' %}"
+                 class="text-gray-600 hover:text-blue-600 text-sm transition-colors">
+                FAQ &amp; Pickup Locations
               </a>
             </li>
           </ul>
@@ -70,27 +79,24 @@
 
         <!-- Services -->
         <div>
-          <h3 class="text-sm font-semibold text-blue-900 uppercase tracking-wider mb-4">Services</h3>
+          <h2 class="text-sm font-semibold text-blue-900 uppercase tracking-wider mb-4">Services</h2>
           <ul class="space-y-3">
             <li>
-              <a href="#"
-                 class="text-gray-600 hover:text-blue-600 text-sm flex items-center gap-2 group transition-colors">
-                <i class="fas fa-chevron-right text-xs text-blue-500 opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-200"></i>
+              <a href="{% url 'services' %}#self-drive"
+                 class="text-gray-600 hover:text-blue-600 text-sm transition-colors">
                 Self-Drive Rentals
               </a>
             </li>
             <li>
-              <a href="#"
-                 class="text-gray-600 hover:text-blue-600 text-sm flex items-center gap-2 group transition-colors">
-                <i class="fas fa-chevron-right text-xs text-blue-500 opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-200"></i>
-                With Driver
+              <a href="{% url 'services' %}#with-driver"
+                 class="text-gray-600 hover:text-blue-600 text-sm transition-colors">
+                With-Driver / Chauffeur
               </a>
             </li>
             <li>
-              <a href="#"
-                 class="text-gray-600 hover:text-blue-600 text-sm flex items-center gap-2 group transition-colors">
-                <i class="fas fa-chevron-right text-xs text-blue-500 opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-200"></i>
-                Long-Term Lease
+              <a href="{% url 'services' %}#long-term"
+                 class="text-gray-600 hover:text-blue-600 text-sm transition-colors">
+                Airport Pickup &amp; Long-Term
               </a>
             </li>
           </ul>
@@ -98,25 +104,39 @@
 
         <!-- Contact Info -->
         <div>
-          <h3 class="text-sm font-semibold text-blue-900 uppercase tracking-wider mb-4">Contact Us</h3>
+          <h2 class="text-sm font-semibold text-blue-900 uppercase tracking-wider mb-4">Contact Us</h2>
           <ul class="space-y-3">
             <li class="flex items-start gap-3">
               <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
-                <i class="fas fa-map-marker-alt text-blue-600 text-xs"></i>
+                <i class="fas fa-map-marker-alt text-blue-600 text-xs" aria-hidden="true"></i>
               </div>
-              <span class="text-gray-600 text-sm">Cebu City, Philippines</span>
+              <span class="text-gray-700 text-sm">{{ seo_business.address_display|default:"Cebu City, Cebu, Philippines" }}</span>
             </li>
             <li class="flex items-start gap-3">
               <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
-                <i class="fas fa-phone text-blue-600 text-xs"></i>
+                <i class="fas fa-clock text-blue-600 text-xs" aria-hidden="true"></i>
               </div>
-              <span class="text-gray-600 text-sm">+63 912 345 6789</span>
+              <span class="text-gray-700 text-sm">{{ seo_business.hours_display|default:"Monday–Saturday, 8:00 AM – 6:00 PM PHT" }}</span>
             </li>
+            {% if seo_business.phone %}
+              <li class="flex items-start gap-3">
+                <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <i class="fas fa-phone text-blue-600 text-xs" aria-hidden="true"></i>
+                </div>
+                <a href="{% if seo_business.phone_href %}{{ seo_business.phone_href }}{% else %}tel:{{ seo_business.phone }}{% endif %}"
+                   class="text-gray-700 hover:text-blue-600 text-sm transition-colors">
+                  {{ seo_business.phone }}
+                </a>
+              </li>
+            {% endif %}
             <li class="flex items-start gap-3">
               <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
-                <i class="fas fa-envelope text-blue-600 text-xs"></i>
+                <i class="fas fa-envelope text-blue-600 text-xs" aria-hidden="true"></i>
               </div>
-              <span class="text-gray-600 text-sm break-all">info@lcrrentals.com</span>
+              <a href="mailto:{{ seo_business.email|default:'info@lcrrentals.com' }}"
+                 class="text-gray-700 hover:text-blue-600 text-sm break-all transition-colors">
+                {{ seo_business.email|default:"info@lcrrentals.com" }}
+              </a>
             </li>
           </ul>
         </div>
@@ -127,14 +147,14 @@
     <div class="border-t border-blue-200">
       <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p class="text-gray-500 text-sm text-center sm:text-left">
-            © {{ "now"|date:"Y" }} LCR Car Rentals. All rights reserved.
+          <p class="text-gray-600 text-sm text-center sm:text-left">
+            &copy; {{ "now"|date:"Y" }} {{ seo_business.name|default:"LCR Car Rentals" }}. All rights reserved.
           </p>
           <div class="flex items-center gap-6">
-            <a href="#"
-               class="text-gray-500 hover:text-blue-600 text-sm transition-colors">Privacy Policy</a>
-            <a href="#"
-               class="text-gray-500 hover:text-blue-600 text-sm transition-colors">Terms of Service</a>
+            <a href="{% url 'privacy' %}"
+               class="text-gray-600 hover:text-blue-600 text-sm transition-colors">Privacy Policy</a>
+            <a href="{% url 'terms' %}"
+               class="text-gray-600 hover:text-blue-600 text-sm transition-colors">Terms of Service</a>
           </div>
         </div>
       </div>

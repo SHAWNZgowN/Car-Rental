@@ -1,18 +1,5 @@
 """
 URL configuration for config project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
 from django.conf import settings
@@ -21,7 +8,20 @@ from django.contrib import admin
 from django.http import HttpResponse
 from django.urls import include, path
 
-from apps.users.views import logout_user, signUp
+from apps.rentals.views import home as landing_home
+from apps.users.views import logout_user
+from config.seo.llms import llms_full_txt, llms_txt
+from config.seo.sitemaps import sitemap_xml
+from config.seo.views import (
+    about_page,
+    faq_page,
+    favicon_ico,
+    privacy_page,
+    robots_txt,
+    services_page,
+    site_webmanifest,
+    terms_page,
+)
 
 
 def healthz(request):
@@ -31,10 +31,23 @@ def healthz(request):
         headers={"Cache-Control": "no-store"},
     )
 
+
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
     path("admin/", admin.site.urls),
-    path("", signUp),
+    path("", landing_home, name="landing"),
+    path("fleet/", include("apps.rentals.fleet_urls")),
+    path("about/", about_page, name="about"),
+    path("services/", services_page, name="services"),
+    path("faq/", faq_page, name="faq"),
+    path("terms/", terms_page, name="terms"),
+    path("privacy/", privacy_page, name="privacy"),
+    path("robots.txt", robots_txt, name="robots_txt"),
+    path("sitemap.xml", sitemap_xml, name="sitemap_xml"),
+    path("llms.txt", llms_txt, name="llms_txt"),
+    path("llms-full.txt", llms_full_txt, name="llms_full_txt"),
+    path("favicon.ico", favicon_ico, name="favicon_ico"),
+    path("site.webmanifest", site_webmanifest, name="site_webmanifest"),
     # Override allauth's logout before it reaches allauth.urls.
     # Allauth 65.x requires account/logout.html (a confirmation page) which we
     # don't supply; our modal already handles confirmation on the client side.

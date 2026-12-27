@@ -19,7 +19,7 @@ class GoogleOAuthFallbackTests(TestCase):
         cache.clear()
 
     def test_login_and_signup_render_200_without_google_socialapp(self):
-        for url in (reverse("login"), reverse("signup"), "/"):
+        for url in (reverse("login"), reverse("signup")):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)

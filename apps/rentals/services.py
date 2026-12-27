@@ -67,10 +67,16 @@ class CarCatalogService:
         )
 
     @staticmethod
-    def build_home_context(page_obj: Page, *, user_can_book: bool = False) -> dict[str, Any]:
+    def build_home_context(
+        page_obj: Page,
+        *,
+        user_can_book: bool = False,
+        clean_filter_query: str = "",
+    ) -> dict[str, Any]:
         return {
             "page_obj": page_obj,
             "user_can_book": user_can_book,
+            "clean_filter_query": clean_filter_query,
             "brand_choices": Car.Brand.choices,
             "category_choices": Car.Category.choices,
             "transmission_choices": Car.Transmission.choices,
@@ -79,11 +85,16 @@ class CarCatalogService:
 
     @staticmethod
     def build_listing_context(
-        page_obj: Page, filter_params: Any, *, user_can_book: bool = False
+        page_obj: Page,
+        filter_params: Any,
+        *,
+        user_can_book: bool = False,
+        clean_filter_query: str = "",
     ) -> dict[str, Any]:
         return {
             "page_obj": page_obj,
             "filter_params": filter_params,
+            "clean_filter_query": clean_filter_query,
             "user_can_book": user_can_book,
         }
 
@@ -155,6 +166,8 @@ paginate_catalog_queryset = CarCatalogService.paginate_catalog_queryset
 
 
 def user_can_start_booking(user) -> bool:
+    if not getattr(user, "is_authenticated", False):
+        return True
     return user.profile.can_book()
 
 

@@ -1,38 +1,49 @@
 {% load humanize media_tags %}
 
-<div class="card glass w-full max-w-sm shadow-xl hover:shadow-2xl transition-all duration-300"
-     x-data="{ hover: false }">
+<article class="card glass w-full max-w-sm shadow-xl hover:shadow-2xl transition-all duration-300"
+         x-data="{ hover: false }">
   <!-- Car Image with Consistent Height -->
   <figure class="relative h-48 w-full overflow-hidden">
-    {% if car.image %}
-      <img src="{{ car.image.url|optimize_car_image }}"
-           alt="{{ car.name }}"
-           loading="lazy"
-           class="w-full h-full object-cover transition-transform duration-300"
-           :class="{ 'scale-110': hover }"
-           @mouseenter="hover = true"
-           @mouseleave="hover = false" />
-    {% else %}
-      <div class="w-full h-full bg-gray-100 flex items-center justify-center">
-        <div class="text-center">
-          <i class="fas fa-image text-4xl text-gray-300 mb-2"></i>
-          <p class="text-xs text-gray-400">No image available</p>
+    <a href="{{ car.get_absolute_url }}"
+       class="block w-full h-full"
+       aria-label="View {{ car.get_brand_display }} {{ car.name }} details">
+      {% if car.image %}
+        {% with srcset=car.image.url|car_image_srcset %}
+          <img src="{{ car.image.url|optimize_car_image }}"
+               {% if srcset %}srcset="{{ srcset }}" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"{% endif %}
+               alt="{{ car.get_brand_display }} {{ car.name }} {{ car.get_category_display }} for rent in Cebu City"
+               width="800"
+               height="500"
+               {% if forloop.counter|default:4 > 3 %}loading="lazy"{% endif %}
+               decoding="async"
+               class="w-full h-full object-cover transition-transform duration-300"
+               :class="{ 'scale-110': hover }"
+               @mouseenter="hover = true"
+               @mouseleave="hover = false" />
+        {% endwith %}
+      {% else %}
+        <div class="w-full h-full bg-gray-100 flex items-center justify-center">
+          <div class="text-center">
+            <i class="fas fa-car text-4xl text-gray-300 mb-2" aria-hidden="true"></i>
+            <p class="text-xs text-gray-500">{{ car.get_brand_display }} {{ car.name }}</p>
+          </div>
         </div>
-      </div>
-    {% endif %}
-    <div class="absolute top-0 right-0 bg-blue-700 text-white px-3 py-1 rounded-bl-lg font-medium">
-      <i class="fas fa-tag mr-1"></i>
+      {% endif %}
+    </a>
+
+    <div class="absolute top-0 right-0 bg-blue-700 text-white px-3 py-1 rounded-bl-lg font-medium text-xs">
+      {{ car.get_category_display }}
     </div>
 
     <!-- Availability Status Badge -->
     {% if car.available_count > 0 %}
-      <div class="absolute bottom-2 left-2 bg-green-500 text-white px-3 py-1.5 rounded-lg font-semibold text-sm shadow-lg flex items-center gap-1.5">
-        <i class="fas fa-check-circle"></i>
+      <div class="absolute bottom-2 left-2 bg-green-600 text-white px-3 py-1.5 rounded-lg font-semibold text-sm shadow-lg flex items-center gap-1.5">
+        <i class="fas fa-check-circle" aria-hidden="true"></i>
         <span>Available Now</span>
       </div>
     {% elif car.in_use_count > 0 %}
-      <div class="absolute bottom-2 left-2 bg-amber-500 text-white px-3 py-1.5 rounded-lg font-semibold text-sm shadow-lg flex items-center gap-1.5">
-        <i class="fas fa-clock"></i>
+      <div class="absolute bottom-2 left-2 bg-amber-600 text-white px-3 py-1.5 rounded-lg font-semibold text-sm shadow-lg flex items-center gap-1.5">
+        <i class="fas fa-clock" aria-hidden="true"></i>
         <span>In Use</span>
       </div>
     {% endif %}
@@ -40,60 +51,58 @@
 
   <!-- Car Details -->
   <div class="card-body p-4">
-    <!-- Car Name with Ellipsis for Long Names -->
-    <h2 class="card-title font-bold text-stone-950 text-2x1  mb-3 justify-center text-center truncate">{{ car.name }}</h2>
+    <h3 class="card-title font-bold text-stone-950 text-2xl mb-3 justify-center text-center truncate">
+      <a href="{{ car.get_absolute_url }}"
+         class="hover:text-blue-700 transition-colors truncate">
+        {{ car.name }}
+      </a>
+    </h3>
 
     <!-- Car Specifications Grid -->
-    <div class="mb-4 mt-4">
+    <div class="mb-4 mt-2">
       <div class="grid grid-cols-3 gap-3 px-2">
-        <!-- Brand -->
         <div class="flex flex-col items-center text-center">
-          <i class="fas fa-car-side text-blue-700 text-lg mb-1"></i>
+          <i class="fas fa-car-side text-blue-700 text-lg mb-1" aria-hidden="true"></i>
           <p class="text-xs">
             <span class="text-gray-500 block">Brand</span>
             <span class="font-semibold block">{{ car.get_brand_display }}</span>
           </p>
         </div>
 
-        <!-- Fuel -->
         <div class="flex flex-col items-center text-center">
-          <i class="fas fa-gas-pump text-blue-700 text-lg mb-1"></i>
+          <i class="fas fa-gas-pump text-blue-700 text-lg mb-1" aria-hidden="true"></i>
           <p class="text-xs">
             <span class="text-gray-500 block">Fuel</span>
             <span class="font-semibold block">{{ car.get_fuel_type_display }}</span>
           </p>
         </div>
 
-        <!-- Transmission -->
         <div class="flex flex-col items-center text-center">
-          <i class="fas fa-cog text-blue-700 text-lg mb-1"></i>
+          <i class="fas fa-cog text-blue-700 text-lg mb-1" aria-hidden="true"></i>
           <p class="text-xs">
             <span class="text-gray-500 block">Transmission</span>
             <span class="font-semibold block">{{ car.get_transmission_display }}</span>
           </p>
         </div>
 
-        <!-- Mileage -->
         <div class="flex flex-col items-center text-center">
-          <i class="fas fa-check-circle text-blue-700 text-lg mb-1"></i>
+          <i class="fas fa-check-circle text-blue-700 text-lg mb-1" aria-hidden="true"></i>
           <p class="text-xs">
             <span class="text-gray-500 block">Available</span>
             <span class="font-semibold block">{{ car.available_count }}</span>
           </p>
         </div>
 
-        <!-- Seats -->
         <div class="flex flex-col items-center text-center">
-          <i class="fas fa-users text-blue-700 text-lg mb-1"></i>
+          <i class="fas fa-users text-blue-700 text-lg mb-1" aria-hidden="true"></i>
           <p class="text-xs">
             <span class="text-gray-500 block">Seats</span>
             <span class="font-semibold block">{{ car.seats }}</span>
           </p>
         </div>
 
-        <!-- Category -->
         <div class="flex flex-col items-center text-center">
-          <i class="fas fa-th-large text-blue-700 text-lg mb-1"></i>
+          <i class="fas fa-th-large text-blue-700 text-lg mb-1" aria-hidden="true"></i>
           <p class="text-xs">
             <span class="text-gray-500 block">Category</span>
             <span class="font-semibold block">{{ car.get_category_display }}</span>
@@ -102,7 +111,7 @@
       </div>
     </div>
 
-    <!-- Pricing -->
+    <!-- Pricing & Actions -->
     <div class="divider my-2"></div>
     <div class="text-center">
       <p class="text-2xl font-bold text-blue-700 flex items-center justify-center">
@@ -110,22 +119,27 @@
         <span class="text-lg font-normal text-gray-600 ml-1">/day</span>
       </p>
 
-      <!-- Book Now Button -->
-      <!-- Allow booking when profile.can_book is true (no blocking booking). -->
-      {% if user_can_book %}
-        <a href="{% url 'book_car' car.id %}"
-           class="btn btn-primary w-full mt-3 text-base normal-case flex items-center justify-center gap-2">
-          <i class="fas fa-calendar-check"></i> Book Now
+      <div class="mt-3 flex flex-col gap-2">
+        {% if user_can_book %}
+          <a href="{% url 'book_car' car.id %}"
+             class="btn btn-primary w-full text-base text-white normal-case flex items-center justify-center gap-2">
+            <i class="fas fa-calendar-check" aria-hidden="true"></i> Book Now
+          </a>
+        {% else %}
+          <button type="button"
+                  class="btn btn-primary w-full text-base normal-case flex items-center justify-center gap-2 opacity-50 pointer-events-none cursor-not-allowed"
+                  aria-disabled="true"
+                  disabled
+                  title="Booking disabled — you have a paid reservation that is still reserved (booked). You may book another car once that reservation is picked up or completed.">
+            <i class="fas fa-calendar-check" aria-hidden="true"></i> Book Now
+          </button>
+        {% endif %}
+
+        <a href="{{ car.get_absolute_url }}"
+           class="btn btn-ghost btn-sm w-full text-blue-700 hover:bg-blue-50 normal-case font-medium">
+          View Details
         </a>
-      {% else %}
-        <button type="button"
-                class="btn btn-primary w-full mt-3 text-base normal-case flex items-center justify-center gap-2 opacity-50 pointer-events-none cursor-not-allowed"
-                aria-disabled="true"
-                disabled
-                title="Booking disabled — you have a paid reservation that is still reserved (booked). You may book another car once that reservation is picked up or completed.">
-          <i class="fas fa-calendar-check"></i> Book Now
-        </button>
-      {% endif %}
+      </div>
     </div>
   </div>
-</div>
+</article>

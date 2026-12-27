@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% load humanize %}
+
+{% block content %}
+  <!-- Hero Section -->
+  <section class="pt-28 pb-16 bg-gradient-to-br from-slate-900 via-blue-900 to-blue-800 text-white">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+      <nav aria-label="Breadcrumb" class="mb-6 text-sm text-blue-200">
+        <ol class="flex flex-wrap items-center gap-2">
+          {% for label, url in breadcrumbs %}
+            <li class="flex items-center gap-2">
+              {% if not forloop.last %}
+                <a href="{{ url }}" class="hover:text-white underline-offset-4 hover:underline">{{ label }}</a>
+                <span aria-hidden="true">/</span>
+              {% else %}
+                <span class="text-white font-medium" aria-current="page">{{ label }}</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </nav>
+
+      <div class="max-w-3xl">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-blue-100 text-xs font-semibold uppercase tracking-wider mb-4">
+          <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+          {{ seo_business.address_display|default:"Cebu City, Cebu, Philippines" }} &middot; Since {{ seo_business.founded_year|default:"2020" }}
+        </span>
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-5">
+          About {{ seo_business.name|default:"LCR Car Rentals" }}
+        </h1>
+        <p class="text-lg sm:text-xl text-blue-100 leading-relaxed">
+          Serving residents, corporate travelers, and visitors in Cebu City since {{ seo_business.founded_year|default:"2020" }}
+          with well-maintained vehicles, transparent Philippine Peso (PHP) daily rates, and dependable self-drive or chauffeur service.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Fleet Snapshot -->
+  <section class="py-12 bg-white border-b border-gray-100">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+      <h2 class="text-2xl font-bold text-gray-900 mb-6">Live Cebu Fleet Overview</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-6">
+          <p class="text-sm font-medium text-blue-800">Active Vehicle Models</p>
+          <p class="text-3xl font-bold text-gray-900 mt-1">{{ fleet_summary.model_count|default:0 }}</p>
+          <p class="text-xs text-gray-600 mt-1">Sedans, SUVs, vans &amp; more</p>
+        </div>
+        <div class="bg-green-50/70 border border-green-100 rounded-2xl p-6">
+          <p class="text-sm font-medium text-green-800">Ready-to-Book Units</p>
+          <p class="text-3xl font-bold text-gray-900 mt-1">{{ fleet_summary.total_bookable_units|default:0 }}</p>
+          <p class="text-xs text-gray-600 mt-1">{{ fleet_summary.available_units|default:0 }} available immediately</p>
+        </div>
+        <div class="bg-slate-50 border border-gray-200 rounded-2xl p-6">
+          <p class="text-sm font-medium text-gray-700">Daily Rental Rates</p>
+          <p class="text-3xl font-bold text-gray-900 mt-1">
+            {% if fleet_summary.min_price %}
+              ₱{{ fleet_summary.min_price|floatformat:0|intcomma }}+
+            {% else %}
+              PHP
+            {% endif %}
+          </p>
+          <p class="text-xs text-gray-600 mt-1">
+            {% if fleet_summary.min_price and fleet_summary.max_price %}
+              Range: ₱{{ fleet_summary.min_price|floatformat:0|intcomma }} – ₱{{ fleet_summary.max_price|floatformat:0|intcomma }}/day
+            {% else %}
+              Transparent daily PHP pricing
+            {% endif %}
+          </p>
+        </div>
+        <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-6">
+          <p class="text-sm font-medium text-indigo-800">Office Hours</p>
+          <p class="text-lg font-bold text-gray-900 mt-2">Mon–Sat</p>
+          <p class="text-xs text-gray-600 mt-1">8:00 AM – 6:00 PM PHT</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Our Story & Commitment -->
+  <section class="py-14 bg-gray-50">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+        <article class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">Who We Are</h2>
+          <p class="text-gray-700 leading-relaxed mb-4">
+            {{ seo_business.name|default:"LCR Car Rentals" }} is a Cebu City car rental operator founded in
+            {{ seo_business.founded_year|default:"2020" }}. We provide clean, regularly inspected vehicles for
+            everyday city driving, corporate trips, family outings, Mactan-Cebu airport transfers, and provincial
+            island travel across Cebu.
+          </p>
+          <p class="text-gray-700 leading-relaxed">
+            Every vehicle listing shows upfront daily Philippine Peso (PHP) pricing, transmission type, fuel type,
+            seating capacity, and live availability. Renters can choose self-drive or add a professional LCR driver
+            starting at ₱{{ seo_business.driver_weekday_rate|default:1500|intcomma }}/day on weekdays and
+            ₱{{ seo_business.driver_weekend_rate|default:2000|intcomma }}/day on weekends.
+          </p>
+        </article>
+
+        <article class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">Why Rent with LCR Car Rentals</h2>
+          <ul class="space-y-4 text-gray-700">
+            <li class="flex items-start gap-3">
+              <i class="fas fa-check-circle text-blue-600 mt-1" aria-hidden="true"></i>
+              <span><strong>Verified Safety &amp; Maintenance:</strong> Each unit undergoes inspection and a {{ seo_business.advance_turnaround_hours|default:48 }}-hour turnaround buffer between advance rentals.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <i class="fas fa-check-circle text-blue-600 mt-1" aria-hidden="true"></i>
+              <span><strong>Transparent Rates &amp; Payment Options:</strong> Pay online via GCash/PayMongo ({{ seo_business.online_fee_percent|default:"2.6%" }} convenience fee) or at our Cebu City counter (0% fee).</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <i class="fas fa-check-circle text-blue-600 mt-1" aria-hidden="true"></i>
+              <span><strong>Self-Drive or With Driver:</strong> Flexible rental modes tailored for independent drivers, business executives, and tourists exploring Cebu.</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pickup Locations in Cebu -->
+  <section class="py-14 bg-white">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-gray-900">Cebu Pickup &amp; Return Locations</h2>
+          <p class="text-gray-600 mt-2">
+            Select your preferred Cebu pickup point during online booking. All vehicles are returned to our designated Cebu City rental office.
+          </p>
+        </div>
+        <a href="{% url 'faq' %}#pickup-locations"
+           class="text-blue-600 hover:text-blue-700 font-semibold text-sm">
+          View Pickup FAQ &rarr;
+        </a>
+      </div>
+
+      {% if pickup_locations %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {% for loc in pickup_locations %}
+            <article class="rounded-2xl border border-gray-200 bg-gray-50/70 p-6">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <h3 class="font-bold text-gray-900 text-lg">{{ loc.name }}</h3>
+                {% if loc.is_rental_office %}
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 whitespace-nowrap">
+                    Main Office
+                  </span>
+                {% endif %}
+              </div>
+              <p class="text-sm text-gray-600 mb-4">
+                {% if loc.is_rental_office %}
+                  Main rental office for counter payments, vehicle pickup, and vehicle returns.
+                {% else %}
+                  Designated Cebu vehicle pickup location.
+                {% endif %}
+              </p>
+              {% if loc.google_maps_link %}
+                <a href="{{ loc.google_maps_link }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-700">
+                  <i class="fas fa-map-marked-alt" aria-hidden="true"></i>
+                  Open in Google Maps
+                </a>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-gray-600">
+          Pickup and return are coordinated at our main rental office in {{ seo_business.address_display|default:"Cebu City, Cebu, Philippines" }}.
+        </p>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="py-14 bg-blue-600 text-white">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl text-center">
+      <h2 class="text-2xl sm:text-3xl font-bold mb-4">Ready to Book Your Cebu Vehicle?</h2>
+      <p class="text-blue-100 text-lg mb-8">
+        Compare daily PHP rates, specs, and live availability across our Cebu City fleet.
+      </p>
+      <div class="flex flex-col sm:flex-row justify-center gap-4">
+        <a href="{% url 'landing' %}"
+           class="btn bg-white text-blue-700 hover:bg-blue-50 border-0 rounded-xl normal-case font-semibold px-8">
+          Browse Available Fleet
+        </a>
+        <a href="{% url 'services' %}"
+           class="btn btn-outline border-white text-white hover:bg-white/10 rounded-xl normal-case font-semibold px-8">
+          Explore Rental Services
+        </a>
+      </div>
+    </div>
+  </section>
+{% endblock %}

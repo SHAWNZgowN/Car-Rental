@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <!-- Hero Section -->
+  <section class="pt-28 pb-12 bg-gradient-to-br from-slate-900 via-blue-900 to-blue-800 text-white">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
+      <nav aria-label="Breadcrumb" class="mb-6 text-sm text-blue-200">
+        <ol class="flex flex-wrap items-center gap-2">
+          {% for label, url in breadcrumbs %}
+            <li class="flex items-center gap-2">
+              {% if not forloop.last %}
+                <a href="{{ url }}" class="hover:text-white underline-offset-4 hover:underline">{{ label }}</a>
+                <span aria-hidden="true">/</span>
+              {% else %}
+                <span class="text-white font-medium" aria-current="page">{{ label }}</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </nav>
+
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight mb-3">
+        Privacy Policy
+      </h1>
+      <p class="text-blue-100 text-lg">
+        How {{ seo_business.name|default:"LCR Car Rentals" }} collects, protects, and uses customer information in Cebu City, Philippines.
+      </p>
+    </div>
+  </section>
+
+  <!-- Privacy Sections -->
+  <section class="py-12 bg-gray-50">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-10 space-y-8">
+        <article>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">1. Information We Collect</h2>
+          <p class="text-gray-700 leading-relaxed">
+            When you create an account or reserve a vehicle with {{ seo_business.name|default:"LCR Car Rentals" }}, we collect
+            your name, email address, phone number, pickup/return booking details, and required identity verification
+            documents (valid government ID and, for self-drive rentals, a valid driver's license).
+          </p>
+        </article>
+
+        <article>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">2. Private Storage of Government ID &amp; Driver's License Documents</h2>
+          <p class="text-gray-700 leading-relaxed">
+            Identity and license images are uploaded strictly for renter verification and vehicle release compliance.
+            These files are stored in private, non-public document storage and served exclusively through authenticated,
+            role-checked endpoints accessible only to the document owner and authorized {{ seo_business.short_name|default:"LCR" }}
+            staff. Private verification documents are never published, indexed by search engines, or shared with third
+            parties for marketing.
+          </p>
+        </article>
+
+        <article>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">3. Online Payment Processing (PayMongo / GCash)</h2>
+          <p class="text-gray-700 leading-relaxed">
+            Online GCash payments are processed securely via PayMongo. {{ seo_business.name|default:"LCR Car Rentals" }}
+            does not store your GCash MPIN, banking passwords, or raw payment credentials on our servers. We retain
+            only booking payment references, status records, and digital receipt details needed for accounting and
+            customer support.
+          </p>
+        </article>
+
+        <article>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">4. How We Use Your Information</h2>
+          <ul class="list-disc pl-6 space-y-2 text-gray-700">
+            <li>Verify renter identity and eligibility before releasing a rental vehicle.</li>
+            <li>Process reservations, extensions, counter payments, and PayMongo receipts.</li>
+            <li>Coordinate Cebu pickup/return schedules and send essential booking notifications.</li>
+            <li>Comply with Philippine legal, safety, and vehicle-insurance obligations.</li>
+          </ul>
+        </article>
+
+        <article>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">5. Data Security &amp; Contact</h2>
+          <p class="text-gray-700 leading-relaxed">
+            We protect all traffic over HTTPS with strict transport security and access-controlled administrative tools.
+            For privacy inquiries, data correction, or account questions, contact our Cebu City team at
+            <a href="mailto:{{ seo_business.email|default:'info@lcrrentals.com' }}" class="text-blue-600 hover:underline font-medium">{{ seo_business.email|default:"info@lcrrentals.com" }}</a>
+            during office hours ({{ seo_business.hours_display|default:"Monday–Saturday, 8:00 AM – 6:00 PM PHT" }}).
+          </p>
+        </article>
+
+        <div class="pt-6 border-t border-gray-200 flex flex-wrap gap-4">
+          <a href="{% url 'landing' %}" class="btn btn-primary text-white rounded-xl normal-case">
+            Browse Available Fleet
+          </a>
+          <a href="{% url 'terms' %}" class="btn btn-outline btn-primary rounded-xl normal-case">
+            Read Terms &amp; Conditions
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

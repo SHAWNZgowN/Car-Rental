@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <!-- Hero Section -->
+  <section class="pt-28 pb-12 bg-gradient-to-br from-slate-900 via-blue-900 to-blue-800 text-white">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
+      <nav aria-label="Breadcrumb" class="mb-6 text-sm text-blue-200">
+        <ol class="flex flex-wrap items-center gap-2">
+          {% for label, url in breadcrumbs %}
+            <li class="flex items-center gap-2">
+              {% if not forloop.last %}
+                <a href="{{ url }}" class="hover:text-white underline-offset-4 hover:underline">{{ label }}</a>
+                <span aria-hidden="true">/</span>
+              {% else %}
+                <span class="text-white font-medium" aria-current="page">{{ label }}</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </nav>
+
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight mb-3">
+        Terms &amp; Conditions
+      </h1>
+      <p class="text-blue-100 text-lg">
+        Rental rules and booking policies for {{ seo_business.name|default:"LCR Car Rentals" }} ({{ seo_business.address_display|default:"Cebu City, Cebu, Philippines" }}).
+      </p>
+    </div>
+  </section>
+
+  <!-- Policy Sections -->
+  <section class="py-12 bg-gray-50">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-10 space-y-8">
+        <article>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">1. Booking and Cancellation Policy (Strict No Refund)</h2>
+          <p class="text-gray-700 leading-relaxed">
+            All bookings confirmed and paid through {{ seo_business.name|default:"LCR Car Rentals" }} are final. We operate under
+            a strict <strong>No Refund Policy</strong>. Once a reservation is confirmed and payment is processed,
+            cancellations or modifications are not eligible for a refund. Unpaid online reservations automatically
+            expire after {{ seo_business.online_payment_window_hours|default:24 }} hours, and unpaid counter-payment
+            reservations automatically expire after {{ seo_business.counter_payment_window_hours|default:48 }} hours.
+          </p>
+        </article>
+
+        <article>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">2. Driver's License and Government ID Requirements</h2>
+          <p class="text-gray-700 leading-relaxed">
+            Every renter must upload clear front and back images of a valid government-issued ID for verification.
+            For all self-drive rentals, the renter must also hold and present a valid, government-issued driver's
+            license at pickup. Failure to present the required valid license or ID at pickup results in booking
+            forfeiture without refund.
+          </p>
+        </article>
+
+        <article>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">3. Account Security and Authorized Renter Only</h2>
+          <p class="text-gray-700 leading-relaxed">
+            Renters are strictly prohibited from allowing unauthorized third parties to access their accounts or
+            operate a rented vehicle. The registered account holder is solely responsible for the vehicle throughout
+            the rental period, including any damages, traffic violations, fines, or legal liabilities resulting from
+            unauthorized operation.
+          </p>
+        </article>
+
+        <article>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">4. Vehicle Return Standards (Full-to-Full Fuel &amp; Cleanliness)</h2>
+          <p class="text-gray-700 leading-relaxed mb-3">
+            Vehicles must be returned to our designated Cebu City rental office in the same condition received:
+          </p>
+          <ul class="list-disc pl-6 space-y-2 text-gray-700">
+            <li><strong>Full-to-Full Fuel Policy:</strong> Vehicles must be returned with a full tank of fuel matching the pickup level.</li>
+            <li><strong>Cleanliness Standard:</strong> Vehicles must be returned clean (interior and exterior). Excessive dirt, odor, or staining incurs cleaning fees.</li>
+          </ul>
+          <p class="text-gray-600 text-sm mt-3">
+            Failure to meet fuel or cleanliness return standards results in additional refueling and/or cleaning penalty charges.
+          </p>
+        </article>
+
+        <article>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">5. Late Returns and Rental Extensions</h2>
+          <p class="text-gray-700 leading-relaxed">
+            Vehicles must be returned on or before the agreed return date and time. Overdue returns incur a
+            <strong>Late Return Penalty</strong> based on the duration of the delay. If you need additional time,
+            request a rental extension through your bookings dashboard prior to your scheduled return time (subject
+            to vehicle availability and staff approval).
+          </p>
+        </article>
+
+        <article>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">6. Damages, Accidents, and Liability</h2>
+          <p class="text-gray-700 leading-relaxed mb-3">
+            Every vehicle undergoes inspection upon return. The renter is financially liable for any new scratches,
+            dents, missing accessories, mechanical damage, or loss occurring during the rental period.
+          </p>
+          <p class="text-gray-700 leading-relaxed">
+            In the event of an accident or breakdown, the renter must notify {{ seo_business.name|default:"LCR Car Rentals" }}
+            immediately via <a href="mailto:{{ seo_business.email|default:'info@lcrrentals.com' }}" class="text-blue-600 hover:underline">{{ seo_business.email|default:"info@lcrrentals.com" }}</a>.
+            Failure to report an incident promptly may result in additional penalties and legal liability.
+          </p>
+        </article>
+
+        <div class="pt-6 border-t border-gray-200 flex flex-wrap gap-4">
+          <a href="{% url 'landing' %}" class="btn btn-primary text-white rounded-xl normal-case">
+            Browse Available Fleet
+          </a>
+          <a href="{% url 'privacy' %}" class="btn btn-outline btn-primary rounded-xl normal-case">
+            View Privacy Policy
+          </a>
+          <a href="{% url 'faq' %}" class="btn btn-ghost rounded-xl normal-case">
+            View FAQ
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

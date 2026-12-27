@@ -2,120 +2,103 @@
 
 {% load static %}
 
-{% block title %}Sign Up{% endblock %}
+{% block title %}Create Account | LCR Car Rentals{% endblock %}
+
+{% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block navbar %}{% endblock %}
 
 {% block content %}
-  <div class="min-h-screen flex"
-       x-data="{ loaded: false }"
-       x-init="setTimeout(() => loaded = true, 100)">
+  <div class="min-h-screen flex">
 
     <!-- Left Side - Brand/Image (Hidden on mobile) -->
     <div class="hidden lg:flex lg:w-1/2 xl:w-3/5 relative overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700">
-      <!-- Animated Background Elements -->
-      <div class="absolute inset-0 overflow-hidden">
-        <div class="absolute -top-40 -left-40 w-80 h-80 bg-white/10 rounded-full blur-3xl animate-pulse"></div>
-        <div class="absolute top-1/2 -right-20 w-96 h-96 bg-blue-400/20 rounded-full blur-3xl animate-pulse"
-             style="animation-delay: 1s"></div>
-        <div class="absolute -bottom-20 left-1/3 w-72 h-72 bg-purple-400/20 rounded-full blur-3xl animate-pulse"
-             style="animation-delay: 2s"></div>
+      <div class="absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div class="absolute -top-40 -left-40 w-80 h-80 bg-white/10 rounded-full blur-3xl"></div>
+        <div class="absolute top-1/2 -right-20 w-96 h-96 bg-blue-400/20 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-20 left-1/3 w-72 h-72 bg-purple-400/20 rounded-full blur-3xl"></div>
       </div>
 
       <!-- Content -->
-      <div class="relative z-10 flex flex-col justify-center items-center w-full p-12 text-white"
-           x-show="loaded"
-           x-transition:enter="transition ease-out duration-700 delay-300"
-           x-transition:enter-start="opacity-0 -translate-x-8"
-           x-transition:enter-end="opacity-100 translate-x-0">
-
-        <!-- Logo/Brand -->
+      <div class="relative z-10 flex flex-col justify-center items-center w-full p-12 text-white">
         <div class="mb-8">
-          <img src="{% static 'img/logo/lcr-icon-badge-glass.svg' %}"
-               alt="LCR Car Rentals"
-               class="w-24 h-24 mx-auto mb-6 drop-shadow-2xl" />
-          <h1 class="text-4xl xl:text-5xl font-bold text-center mb-4">Join LCR Today</h1>
+          <a href="{% url 'landing' %}" aria-label="LCR Car Rentals Home">
+            <img src="{% static 'img/logo/lcr-icon-badge-glass.svg' %}"
+                 alt="LCR Car Rentals"
+                 width="96"
+                 height="96"
+                 class="w-24 h-24 mx-auto mb-6 drop-shadow-2xl" />
+          </a>
+          <p class="text-4xl xl:text-5xl font-bold text-center mb-4">Join LCR Today</p>
           <p class="text-lg xl:text-xl text-white/80 text-center max-w-md">
-            Start your journey with the most trusted car rental service.
+            Start your journey with Cebu City's trusted car rental service.
           </p>
         </div>
 
-        <!-- Benefits List -->
         <div class="space-y-4 mt-8">
           <div class="flex items-center gap-4 text-white/90">
             <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
-              <i class="fas fa-rocket"></i>
+              <i class="fas fa-rocket" aria-hidden="true"></i>
             </div>
-            <span class="text-lg">Quick & easy booking</span>
+            <span class="text-lg">Quick &amp; easy booking</span>
           </div>
           <div class="flex items-center gap-4 text-white/90">
             <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
-              <i class="fas fa-gift"></i>
+              <i class="fas fa-car-side" aria-hidden="true"></i>
             </div>
-            <span class="text-lg">Exclusive member discounts</span>
+            <span class="text-lg">Self-drive or with-driver options</span>
           </div>
           <div class="flex items-center gap-4 text-white/90">
             <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
-              <i class="fas fa-history"></i>
+              <i class="fas fa-history" aria-hidden="true"></i>
             </div>
             <span class="text-lg">Easy booking management</span>
           </div>
         </div>
       </div>
 
-      <!-- Decorative Car Silhouette -->
-      <div class="absolute bottom-0 right-0 opacity-10">
+      <div class="absolute bottom-0 right-0 opacity-10" aria-hidden="true">
         <i class="fas fa-car-side text-[20rem]"></i>
       </div>
     </div>
 
     <!-- Right Side - Signup Form -->
     <div class="w-full lg:w-1/2 xl:w-2/5 flex items-center justify-center p-6 sm:p-8 lg:p-12 bg-gradient-to-br from-gray-50 to-blue-50 lg:bg-white relative">
-
-      <!-- Mobile Background Decoration -->
-      <div class="absolute inset-0 lg:hidden overflow-hidden">
-        <div class="absolute -top-20 -right-20 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl"></div>
-        <div class="absolute -bottom-20 -left-20 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl"></div>
-      </div>
-
-      <!-- Form Container -->
-      <div class="w-full max-w-md relative z-10"
-           x-show="loaded"
-           x-transition:enter="transition ease-out duration-700"
-           x-transition:enter-start="opacity-0 translate-y-8"
-           x-transition:enter-end="opacity-100 translate-y-0">
+      <div class="w-full max-w-md relative z-10">
 
         <!-- Mobile Logo (visible only on mobile) -->
         <div class="lg:hidden text-center mb-8">
-          <img src="{% static 'img/logo/lcr-icon-badge.svg' %}"
-               alt="LCR Car Rentals"
-               class="w-16 h-16 mx-auto mb-3 drop-shadow-lg" />
-          <h1 class="text-2xl font-bold text-gray-900">LCR Car Rentals</h1>
+          <a href="{% url 'landing' %}" aria-label="LCR Car Rentals Home">
+            <img src="{% static 'img/logo/lcr-icon-badge.svg' %}"
+                 alt="LCR Car Rentals"
+                 width="64"
+                 height="64"
+                 class="w-16 h-16 mx-auto mb-3 drop-shadow-lg" />
+          </a>
+          <p class="text-2xl font-bold text-gray-900">LCR Car Rentals</p>
         </div>
 
-        <!-- Glass Card -->
-        <div class="bg-white/80 lg:bg-white backdrop-blur-xl rounded-3xl shadow-xl lg:shadow-2xl p-8 border border-white/20 lg:border-gray-100">
+        <!-- Card -->
+        <div class="bg-white/90 lg:bg-white backdrop-blur-xl rounded-3xl shadow-xl lg:shadow-2xl p-8 border border-white/20 lg:border-gray-100">
 
-          <!-- Header -->
           <div class="text-center mb-8">
-            <h2 class="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">Create Account</h2>
-            <p class="text-gray-500">Sign up to get started</p>
+            <h1 class="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">Create Account</h1>
+            <p class="text-gray-500">Sign up to reserve your Cebu rental vehicle</p>
           </div>
 
-          <!-- Signup Form -->
           <form method="POST" action="{% url 'register' %}" class="space-y-5">
             {% csrf_token %}
 
-            <!-- Email Field -->
             <div class="form-control">
-              <label class="label">
+              <label for="signup-email" class="label">
                 <span class="label-text font-medium text-gray-700">Email Address</span>
               </label>
               <div class="relative">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-400">
-                  <i class="fas fa-envelope"></i>
+                  <i class="fas fa-envelope" aria-hidden="true"></i>
                 </span>
-                <input type="email"
+                <input id="signup-email"
+                       type="email"
                        name="email"
                        placeholder="you@example.com"
                        class="input input-bordered w-full pl-11 h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white transition-all duration-200 rounded-xl"
@@ -123,16 +106,16 @@
               </div>
             </div>
 
-            <!-- Password Field -->
             <div class="form-control">
-              <label class="label">
+              <label for="signup-password" class="label">
                 <span class="label-text font-medium text-gray-700">Password</span>
               </label>
               <div class="relative">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-400">
-                  <i class="fas fa-lock"></i>
+                  <i class="fas fa-lock" aria-hidden="true"></i>
                 </span>
-                <input type="password"
+                <input id="signup-password"
+                       type="password"
                        name="password"
                        placeholder="Create a strong password"
                        class="input input-bordered w-full pl-11 h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white transition-all duration-200 rounded-xl"
@@ -140,16 +123,16 @@
               </div>
             </div>
 
-            <!-- Confirm Password Field -->
             <div class="form-control">
-              <label class="label">
+              <label for="signup-confirm-password" class="label">
                 <span class="label-text font-medium text-gray-700">Confirm Password</span>
               </label>
               <div class="relative">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-400">
-                  <i class="fas fa-lock"></i>
+                  <i class="fas fa-lock" aria-hidden="true"></i>
                 </span>
-                <input type="password"
+                <input id="signup-confirm-password"
+                       type="password"
                        name="confirm_password"
                        placeholder="Confirm your password"
                        class="input input-bordered w-full pl-11 h-12 bg-gray-50/50 border-gray-200 focus:border-blue-500 focus:bg-white transition-all duration-200 rounded-xl"
@@ -157,26 +140,23 @@
               </div>
             </div>
 
-            <!-- Submit Button -->
             <button type="submit"
-                    class="btn btn-primary w-full h-12 text-base font-semibold rounded-xl shadow-lg shadow-blue-500/30 hover:shadow-blue-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200">
-              <i class="fas fa-user-plus mr-2"></i>
+                    class="btn btn-primary w-full h-12 text-base font-semibold text-white rounded-xl shadow-lg shadow-blue-500/30 hover:shadow-blue-500/40 transition-all duration-200">
+              <i class="fas fa-user-plus mr-2" aria-hidden="true"></i>
               Create Account
             </button>
           </form>
 
           {% if google_oauth_available %}
-            <!-- Divider -->
             <div class="divider my-6 text-gray-400 text-sm">or continue with</div>
 
-            <!-- Social Login -->
             <div class="space-y-3">
               {% load socialaccount %}
 
               <button type="button"
                       onclick="window.location.href = '{% provider_login_url 'google' %}'"
                       class="btn btn-outline w-full h-12 gap-3 rounded-xl border-gray-200 hover:border-gray-300 hover:bg-gray-50 font-medium transition-all duration-200 group">
-                <svg class="w-5 h-5" viewBox="0 0 24 24">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                   <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                   <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
@@ -187,19 +167,20 @@
             </div>
           {% endif %}
 
-          <!-- Login Link -->
           <p class="text-center mt-8 text-gray-600">
             Already have an account?
             <a href="{% url 'login' %}"
                class="text-blue-600 hover:text-blue-700 font-semibold hover:underline transition-colors">Sign in</a>
           </p>
+          <p class="text-center mt-3 text-sm text-gray-500">
+            <a href="{% url 'landing' %}" class="hover:text-blue-600 hover:underline">&larr; Back to Cebu Fleet</a>
+          </p>
         </div>
 
-        <!-- Footer Note -->
-        <p class="text-center mt-6 text-sm text-gray-400">
+        <p class="text-center mt-6 text-sm text-gray-500">
           By signing up, you agree to our
-          <a href="#" class="hover:text-gray-600 underline">Terms</a> and
-          <a href="#" class="hover:text-gray-600 underline">Privacy Policy</a>
+          <a href="{% url 'terms' %}" class="hover:text-gray-700 underline">Terms</a> and
+          <a href="{% url 'privacy' %}" class="hover:text-gray-700 underline">Privacy Policy</a>
         </p>
       </div>
     </div>

@@ -19,7 +19,7 @@ urlpatterns = [
     path("login/", userLogin, name="login"),
     path("register/", register, name="register"),
     path("signin/", signIn, name="signin"),
-    path("about/", about, name="about"),
+    path("about/", about, name="users_about_legacy"),
     path("profile/", profile_view, name="profile"),
     path(
         "documents/<int:profile_id>/<str:field_name>/",
