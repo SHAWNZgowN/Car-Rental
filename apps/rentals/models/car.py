@@ -2,6 +2,8 @@ from decimal import Decimal
 
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.urls import reverse
+from django.utils.text import slugify
 
 
 class CarQuerySet(models.QuerySet):
@@ -123,6 +125,7 @@ class Car(models.Model):
 
     # Fields
     name = models.CharField(max_length=100)
+    slug = models.SlugField(max_length=140, unique=True, blank=True, db_index=True)
     brand = models.CharField(max_length=50, choices=Brand.choices)
     image = models.ImageField(upload_to="cars/")
     fuel_type = models.CharField(max_length=50, choices=FuelType.choices)
@@ -205,6 +208,38 @@ class Car(models.Model):
     def __str__(self):
         """Returns the car's brand, name, plate number, and status as a string."""
         return f"{self.brand} {self.name} - {self.plate_number} ({self.status})"
+
+    def _generate_unique_slug(self) -> str:
+        brand_slug = slugify(self.get_brand_display() or self.brand or "")
+        name_slug = slugify(self.name or "")
+        if (
+            brand_slug
+            and name_slug
+            and name_slug != brand_slug
+            and not name_slug.startswith(f"{brand_slug}-")
+        ):
+            base = f"{brand_slug}-{name_slug}"
+        else:
+            base = name_slug or brand_slug or "vehicle"
+        base = base[:130].strip("-") or "vehicle"
+        candidate = base
+        suffix = 2
+        qs = Car.objects.exclude(pk=self.pk) if self.pk else Car.objects.all()
+        while qs.filter(slug=candidate).exists():
+            candidate = f"{base[: 130 - len(str(suffix)) - 1]}-{suffix}"
+            suffix += 1
+        return candidate
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = self._generate_unique_slug()
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = list(set(update_fields) | {"slug"})
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self) -> str:
+        return reverse("car_detail", kwargs={"slug": self.slug})
 
     def get_available_count_for_dates(
         self, pickup_date, return_date, exclude_booking_pk=None

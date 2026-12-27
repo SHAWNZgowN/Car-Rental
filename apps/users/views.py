@@ -66,8 +66,8 @@ def rate_limit(key_prefix: str, limit: int = 60, period: int = 60):
 
 
 def about(request):
-    """Render the about-us page."""
-    return render(request, "users/aboutUs.html")
+    """Redirect legacy /users/about/ permanently to canonical /about/."""
+    return redirect("about", permanent=True)
 
 
 def signUp(request):

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% load humanize %}
+
+{% block meta_robots %}{% if cars %}index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1{% else %}noindex, follow{% endif %}{% endblock %}
+
+{% block content %}
+  <!-- Collection Hero -->
+  <section class="pt-28 pb-14 bg-gradient-to-br from-slate-900 via-blue-900 to-blue-800 text-white">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+      <nav aria-label="Breadcrumb" class="mb-6 text-sm text-blue-200">
+        <ol class="flex flex-wrap items-center gap-2">
+          {% for label, url in breadcrumbs %}
+            <li class="flex items-center gap-2">
+              {% if not forloop.last %}
+                <a href="{{ url }}" class="hover:text-white underline-offset-4 hover:underline">{{ label }}</a>
+                <span aria-hidden="true">/</span>
+              {% else %}
+                <span class="text-white font-medium" aria-current="page">{{ label }}</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </nav>
+
+      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-4">
+        {{ heading }}
+      </h1>
+      <p class="text-lg text-blue-100 max-w-3xl leading-relaxed mb-6">
+        {{ intro_copy }}
+      </p>
+
+      <!-- Collection Summary Stats -->
+      <div class="flex flex-wrap gap-3 text-sm">
+        <span class="px-3.5 py-1.5 rounded-lg bg-white/10 text-white font-medium">
+          {{ collection_stats.total_models }} Model{{ collection_stats.total_models|pluralize }} Listed
+        </span>
+        {% if collection_stats.min_price %}
+          <span class="px-3.5 py-1.5 rounded-lg bg-white/10 text-white font-medium">
+            Daily Rates: ₱{{ collection_stats.min_price|floatformat:0|intcomma }}
+            {% if collection_stats.max_price and collection_stats.max_price != collection_stats.min_price %}
+              – ₱{{ collection_stats.max_price|floatformat:0|intcomma }}
+            {% endif %}
+            /day
+          </span>
+        {% endif %}
+        <span class="px-3.5 py-1.5 rounded-lg bg-white/10 text-white font-medium">
+          Self-Drive &amp; With-Driver Options
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Vehicle Grid -->
+  <section class="py-12 bg-gray-50">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+      {% if cars %}
+        <h2 class="text-2xl font-bold text-gray-900 mb-6">
+          Available {{ collection_label }} Vehicles in Cebu City
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+          {% for car in cars %}
+            {% include "rentals/partials/_car_card.html" with car=car user_can_book=user_can_book %}
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="bg-white rounded-2xl border border-gray-200 p-10 text-center">
+          <i class="fas fa-car text-5xl text-gray-300 mb-4" aria-hidden="true"></i>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">
+            No {{ collection_label }} Vehicles Currently Bookable
+          </h2>
+          <p class="text-gray-600 mb-6">
+            Our {{ collection_label }} units are currently undergoing maintenance or fully scheduled.
+            Browse our full Cebu City fleet for immediately available alternatives.
+          </p>
+          <a href="{% url 'landing' %}" class="btn btn-primary text-white rounded-xl normal-case">
+            Browse All Available Cars
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Cross-Links to Other Categories & Brands -->
+  <section class="py-12 bg-white border-t border-gray-100">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl space-y-8">
+      <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-3">Browse by Category</h2>
+        <div class="flex flex-wrap gap-2">
+          {% for cat in category_links %}
+            <a href="{{ cat.url }}"
+               class="px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors {% if collection_type == 'category' and active_slug == cat.slug %}bg-blue-600 text-white{% else %}bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white{% endif %}">
+              {{ cat.label }} Rentals
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-3">Browse by Brand</h2>
+        <div class="flex flex-wrap gap-2">
+          {% for b in brand_links %}
+            <a href="{{ b.url }}"
+               class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors {% if collection_type == 'brand' and active_slug == b.slug %}bg-blue-600 text-white{% else %}bg-gray-100 text-gray-800 hover:bg-blue-600 hover:text-white{% endif %}">
+              {{ b.label }}
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

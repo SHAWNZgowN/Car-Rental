@@ -1,103 +1,133 @@
 {% extends "base.html" %}
 
-{% block title %}Home{% endblock %}
+{% load static humanize %}
+
+{% block title %}Cebu City Car Rentals — Self-Drive &amp; With-Driver Fleet{% if page_obj.number > 1 %} (Page {{ page_obj.number }}){% endif %} | LCR Car Rentals{% endblock %}
+
+{% block meta_description %}Rent well-maintained sedans, SUVs, vans, and trucks in Cebu City from LCR Car Rentals. Transparent daily PHP rates, optional driver service (₱1,500 weekday / ₱2,000 weekend), and flexible Cebu pickup locations.{% if page_obj.number > 1 %} (Page {{ page_obj.number }}){% endif %}{% endblock %}
+
+{% block meta_robots %}{% if has_active_filters %}noindex, follow{% else %}index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1{% endif %}{% endblock %}
+
+{% block extra_head %}
+  {% if prev_page_url %}
+    <link rel="prev" href="{{ prev_page_url }}" />
+  {% endif %}
+  {% if next_page_url %}
+    <link rel="next" href="{{ next_page_url }}" />
+  {% endif %}
+{% endblock %}
+
+{% block og_title %}Cebu City Car Rentals — Self-Drive &amp; With-Driver Fleet | LCR Car Rentals{% endblock %}
+
+{% block og_description %}Browse live Cebu City rental cars with transparent PHP daily rates, automatic and manual options, self-drive or chauffeur service, and online GCash or counter payment.{% endblock %}
+
+{% block twitter_title %}Cebu City Car Rentals — Self-Drive &amp; With-Driver Fleet | LCR Car Rentals{% endblock %}
+
+{% block twitter_description %}Browse live Cebu City rental cars with transparent PHP daily rates, self-drive or with-driver options, and convenient Cebu pickup locations.{% endblock %}
+
 {% block content %}
-  {% load static %}
+  <!-- Hero Section (High-Contrast Local CSS/SVG — Fast LCP, Zero External Hotlinks) -->
+  <section class="pt-24 pb-20 sm:pt-28 sm:pb-24 bg-gradient-to-br from-slate-900 via-blue-900 to-blue-700 text-white relative overflow-hidden">
+    <div class="absolute inset-0 pointer-events-none opacity-15" aria-hidden="true">
+      <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 1200 400">
+        <defs>
+          <pattern id="lcr-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+            <path d="M 48 0 L 0 0 0 48" fill="none" stroke="white" stroke-width="0.75" />
+          </pattern>
+        </defs>
+        <rect width="1200" height="400" fill="url(#lcr-grid)" />
+      </svg>
+    </div>
 
-  <!-- Hero Section (Carousel) -->
-  <div class="pt-16">
-    <div class="carousel w-full h-[50vh] md:h-[60vh] lg:h-[70vh]">
-      <!-- Slide 1 -->
-      <div id="slide1" class="carousel-item relative w-full">
-        <img src="https://images.pexels.com/photos/3764984/pexels-photo-3764984.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2"
-             class="w-full h-full object-cover"
-             alt="Luxury Car" />
-        <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-          <div class="text-center text-white">
-            <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-4">Premium Car Rental</h1>
-            <p class="text-xl md:text-2xl">Experience Luxury on Your Terms</p>
-          </div>
-        </div>
-        <div class="absolute left-5 right-5 top-1/2 flex -translate-y-1/2 transform justify-between">
-          <a href="#slide2" class="btn btn-circle bg-opacity-50">❮</a>
-          <a href="#slide2" class="btn btn-circle bg-opacity-50">❯</a>
-        </div>
-      </div>
-
-      <!-- Slide 2 -->
-      <div id="slide2" class="carousel-item relative w-full">
-        <img src="https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?fm=jpg&q=60&w=3000&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGNhciUyMHdhbGxwYXBlcnxlbnwwfHwwfHx8MA%3D%3D"
-             loading="lazy"
-             class="w-full h-full object-cover"
-             alt="Luxury Car" />
-        <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-          <div class="text-center text-white">
-            <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-4">Premium Car Rental</h1>
-            <p class="text-xl md:text-2xl">Experience Luxury on Your Terms</p>
-          </div>
-        </div>
-        <div class="absolute left-5 right-5 top-1/2 flex -translate-y-1/2 transform justify-between">
-          <a href="#slide1" class="btn btn-circle bg-opacity-50">❮</a>
-          <a href="#slide1" class="btn btn-circle bg-opacity-50">❯</a>
+    <div class="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+      <div class="max-w-3xl">
+        <p class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-blue-100 text-xs sm:text-sm font-semibold mb-5">
+          <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+          {{ seo_business.address_display|default:"Cebu City, Cebu, Philippines" }} &middot; Trusted Since {{ seo_business.founded_year|default:"2020" }}
+        </p>
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-5">
+          Cebu City Car Rentals — Self-Drive &amp; With-Driver Fleet
+        </h1>
+        <p class="text-base sm:text-xl text-blue-100 leading-relaxed mb-7">
+          Transparent daily Philippine Peso (PHP) rates on clean, regularly inspected sedans, SUVs, vans, and
+          trucks. Book self-drive or add an experienced local driver starting at
+          ₱{{ seo_business.driver_weekday_rate|default:1500|intcomma }}/day.
+        </p>
+        <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-blue-50">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10">
+            <i class="fas fa-car text-blue-300" aria-hidden="true"></i>
+            {{ seo_summary_stats.model_count|default:0 }} Active Models
+          </span>
+          {% if seo_summary_stats.min_price %}
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10">
+              <i class="fas fa-tag text-blue-300" aria-hidden="true"></i>
+              From ₱{{ seo_summary_stats.min_price|floatformat:0|intcomma }}/day
+            </span>
+          {% endif %}
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10">
+            <i class="fas fa-clock text-blue-300" aria-hidden="true"></i>
+            {{ seo_business.hours_display|default:"Mon–Sat, 8:00 AM – 6:00 PM PHT" }}
+          </span>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
   <!-- Search & Filter Section -->
-  <div class="relative z-10 mx-2 sm:mx-4 md:mx-auto max-w-screen-lg -mt-12 sm:-mt-16">
-    <div class="bg-white shadow-xl rounded-xl p-4 sm:p-6 md:p-8 backdrop-blur-lg border border-gray-100">
+  <section class="relative z-10 mx-2 sm:mx-4 md:mx-auto max-w-screen-lg -mt-10 sm:-mt-12"
+           aria-label="Search and filter rental vehicles">
+    <div class="bg-white shadow-xl rounded-2xl p-4 sm:p-6 md:p-8 border border-gray-100">
       <div class="mb-4 sm:mb-6">
-        <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-2 flex items-center">
-          <i class="fas fa-search text-primary mr-2 text-lg sm:text-xl"></i>
+        <h2 class="text-xl sm:text-2xl font-bold text-gray-900 mb-1 flex items-center">
+          <i class="fas fa-search text-primary mr-2 text-lg sm:text-xl" aria-hidden="true"></i>
           <span>Find Your Perfect Ride</span>
         </h2>
-        <p class="text-sm sm:text-base text-gray-600">Customize your search to discover the ideal vehicle for your needs</p>
+        <p class="text-sm sm:text-base text-gray-600">
+          Search by model or filter by brand, category, transmission, and fuel type.
+        </p>
       </div>
 
       <!-- Search Bar -->
       <div class="mb-4 sm:mb-6">
         <div class="relative group">
+          <label for="search-input" class="sr-only">Search Vehicles</label>
           <input type="text"
                  id="search-input"
                  name="search"
+                 value="{{ active_filters.search_query|default:'' }}"
                  placeholder="Search Vehicles"
-                 class="input input-bordered w-full h-12 sm:h-14 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-12 pr-10 sm:pr-12 text-sm sm:text-base md:text-lg transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20 focus:bg-white shadow-sm hover:shadow-md focus:shadow-lg"
+                 class="input input-bordered w-full h-12 sm:h-14 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-12 pr-10 sm:pr-12 text-sm sm:text-base md:text-lg transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20 focus:bg-white shadow-sm"
                  hx-get="{% url 'search_cars' %}"
                  hx-trigger="keyup changed delay:300ms"
                  hx-target="#car-listings"
                  hx-indicator="#loading-indicator"
                  hx-include="#filter-form"
                  autocomplete="off" />
-          <!-- Search Icon -->
           <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-4 pointer-events-none">
-            <i class="fas fa-search text-gray-400 text-base sm:text-lg md:text-xl transition-colors duration-200 group-focus-within:text-primary"></i>
+            <i class="fas fa-search text-gray-400 text-base sm:text-lg md:text-xl" aria-hidden="true"></i>
           </div>
-          <!-- Clear Button -->
           <button type="button"
                   id="clear-search"
-                  class="absolute inset-y-0 right-0 pr-3 sm:pr-4 text-gray-400 hover:text-primary transition-all duration-200 hidden opacity-0"
+                  class="absolute inset-y-0 right-0 pr-3 sm:pr-4 text-gray-400 hover:text-primary transition-all duration-200 {% if active_filters.search_query %}flex opacity-100{% else %}hidden opacity-0{% endif %}"
                   onclick="document.getElementById('search-input').value = ''; document.getElementById('search-input').dispatchEvent(new Event('keyup')); this.classList.add('hidden'); this.classList.remove('flex');"
                   aria-label="Clear search">
-            <i class="fas fa-times-circle text-base sm:text-lg md:text-xl hover:scale-110 transition-transform duration-200"></i>
+            <i class="fas fa-times-circle text-base sm:text-lg md:text-xl" aria-hidden="true"></i>
           </button>
         </div>
-        <!-- Helper Text -->
         <div class="mt-2 flex items-center justify-between flex-wrap gap-2">
           <p class="text-xs sm:text-sm text-gray-500 flex items-center">
-            <i class="fas fa-info-circle mr-1 text-xs sm:text-sm"></i>
+            <i class="fas fa-info-circle mr-1 text-xs sm:text-sm" aria-hidden="true"></i>
             <span class="hidden sm:inline">Start typing to see instant results</span>
             <span class="sm:hidden">Type to search instantly</span>
           </p>
-          <!-- Search status indicator -->
-          <span id="search-status" class="text-xs text-gray-400 hidden">
-            <i class="fas fa-spinner fa-spin mr-1"></i>
+          <span id="search-status" class="text-xs text-gray-500 hidden">
+            <i class="fas fa-spinner fa-spin mr-1" aria-hidden="true"></i>
             Searching...
           </span>
         </div>
       </div>
 
-      <form id="filter-form">
+      <form id="filter-form" method="get" action="{% url 'landing' %}">
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 sm:gap-6"
              x-data="{ showMobileFilters: false }">
 
@@ -106,229 +136,289 @@
             <button @click="showMobileFilters = !showMobileFilters"
                     type="button"
                     class="btn btn-outline btn-primary gap-2 w-full h-12 text-sm sm:text-base">
-              <i class="fas fa-sliders-h text-sm sm:text-base"></i>
+              <i class="fas fa-sliders-h text-sm sm:text-base" aria-hidden="true"></i>
               <span x-text="showMobileFilters ? 'Hide Filters' : 'Show Filters'"></span>
               <i :class="showMobileFilters ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"
-                 class="ml-auto text-sm"></i>
+                 class="ml-auto text-sm"
+                 aria-hidden="true"></i>
             </button>
           </div>
 
           <!-- Filters Container -->
           <div class="md:contents"
-               x-show="showMobileFilters || window.innerWidth >= 768"
-               x-transition:enter="transition ease-out duration-300"
-               x-transition:enter-start="opacity-0 transform -translate-y-4"
-               x-transition:enter-end="opacity-100 transform translate-y-0">
+               x-show="showMobileFilters || window.innerWidth >= 768">
 
-            <!-- Brand Filter (Populated) -->
+            <!-- Brand Filter -->
             <div class="flex flex-col">
-              <label class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
-                <i class="fas fa-tag text-primary mr-2 text-xs sm:text-sm"></i>
+              <label for="filter-brand"
+                     class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
+                <i class="fas fa-tag text-primary mr-2 text-xs sm:text-sm" aria-hidden="true"></i>
                 <span>Brand</span>
               </label>
               <div class="relative">
-                <select name="brand"
-                        class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20">
-                  <option value="" selected>All</option>
-                  {% for value, display_name in brand_choices %}<option value="{{ value }}">{{ display_name }}</option>{% endfor %}
-                </select>
-                <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
-                  <i class="fas fa-car"></i>
-                </div>
-              </div>
-            </div>
-            <!-- Category Filter (Populated) -->
-            <div class="flex flex-col">
-              <label class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
-                <i class="fas fa-car-side text-primary mr-2 text-xs sm:text-sm"></i>
-                <span>Category</span>
-              </label>
-              <div class="relative">
-                <select name="category"
-                        class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20">
-                  <option value="" selected>All</option>
-                  {% for value, display_name in category_choices %}<option value="{{ value }}">{{ display_name }}</option>{% endfor %}
-                </select>
-                <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
-                  <i class="fas fa-layer-group"></i>
-                </div>
-              </div>
-            </div>
-            <!-- Transmission Filter (Populated) -->
-            <div class="flex flex-col">
-              <label class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
-                <i class="fas fa-cogs text-primary mr-2 text-xs sm:text-sm"></i>
-                <span>Transmission</span>
-              </label>
-              <div class="relative">
-                <select name="transmission"
-                        class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20">
-                  <option value="" selected>All</option>
-                  {% for value, display_name in transmission_choices %}
-
-                    <option value="{{ value }}">{{ display_name }}</option>
+                <select id="filter-brand"
+                        name="brand"
+                        class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base">
+                  <option value="" {% if not active_filters.brand %}selected{% endif %}>All</option>
+                  {% for value, display_name in brand_choices %}
+                    <option value="{{ value }}"
+                            {% if active_filters.brand == value %}selected{% endif %}>
+                      {{ display_name }}
+                    </option>
                   {% endfor %}
                 </select>
                 <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
-                  <i class="fas fa-sliders-h"></i>
-                </div>
-              </div>
-            </div>
-            <!-- Fuel Type Filter (Populated) -->
-            <div class="flex flex-col">
-              <label class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
-                <i class="fas fa-gas-pump text-primary mr-2 text-xs sm:text-sm"></i>
-                <span>Fuel Type</span>
-              </label>
-              <div class="relative">
-                <select name="fuel_type"
-                        class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base transition-all duration-300 hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20">
-                  <option value="" selected>All</option>
-                  {% for value, display_name in fuel_type_choices %}<option value="{{ value }}">{{ display_name }}</option>{% endfor %}
-                </select>
-                <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
-                  <i class="fas fa-tint"></i>
+                  <i class="fas fa-car" aria-hidden="true"></i>
                 </div>
               </div>
             </div>
 
-            <!-- Filter Button (Configured) -->
+            <!-- Category Filter -->
+            <div class="flex flex-col">
+              <label for="filter-category"
+                     class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
+                <i class="fas fa-car-side text-primary mr-2 text-xs sm:text-sm" aria-hidden="true"></i>
+                <span>Category</span>
+              </label>
+              <div class="relative">
+                <select id="filter-category"
+                        name="category"
+                        class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base">
+                  <option value="" {% if not active_filters.category %}selected{% endif %}>All</option>
+                  {% for value, display_name in category_choices %}
+                    <option value="{{ value }}"
+                            {% if active_filters.category == value %}selected{% endif %}>
+                      {{ display_name }}
+                    </option>
+                  {% endfor %}
+                </select>
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
+                  <i class="fas fa-layer-group" aria-hidden="true"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Transmission Filter -->
+            <div class="flex flex-col">
+              <label for="filter-transmission"
+                     class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
+                <i class="fas fa-cogs text-primary mr-2 text-xs sm:text-sm" aria-hidden="true"></i>
+                <span>Transmission</span>
+              </label>
+              <div class="relative">
+                <select id="filter-transmission"
+                        name="transmission"
+                        class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base">
+                  <option value="" {% if not active_filters.transmission %}selected{% endif %}>All</option>
+                  {% for value, display_name in transmission_choices %}
+                    <option value="{{ value }}"
+                            {% if active_filters.transmission == value %}selected{% endif %}>
+                      {{ display_name }}
+                    </option>
+                  {% endfor %}
+                </select>
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
+                  <i class="fas fa-sliders-h" aria-hidden="true"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fuel Type Filter -->
+            <div class="flex flex-col">
+              <label for="filter-fuel"
+                     class="text-gray-700 font-medium mb-2 flex items-center text-sm sm:text-base">
+                <i class="fas fa-gas-pump text-primary mr-2 text-xs sm:text-sm" aria-hidden="true"></i>
+                <span>Fuel Type</span>
+              </label>
+              <div class="relative">
+                <select id="filter-fuel"
+                        name="fuel_type"
+                        class="select select-bordered w-full h-11 sm:h-12 rounded-lg bg-gray-50 text-gray-800 pl-10 sm:pl-11 text-sm sm:text-base">
+                  <option value="" {% if not active_filters.fuel_type %}selected{% endif %}>All</option>
+                  {% for value, display_name in fuel_type_choices %}
+                    <option value="{{ value }}"
+                            {% if active_filters.fuel_type == value %}selected{% endif %}>
+                      {{ display_name }}
+                    </option>
+                  {% endfor %}
+                </select>
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5 pointer-events-none text-gray-500 text-sm">
+                  <i class="fas fa-tint" aria-hidden="true"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filter Button -->
             <div class="flex items-end sm:col-span-2 md:col-span-1 md:col-start-5 mt-2 sm:mt-0">
               <button type="button"
                       class="btn btn-primary w-full px-4 sm:px-6 py-2 sm:py-3 text-white text-base sm:text-lg font-medium rounded-lg shadow-lg hover:shadow-primary/30 transition-all duration-300 gap-2 h-11 sm:h-12"
                       hx-get="{% url 'filter_cars' %}"
                       hx-target="#car-listings"
                       hx-indicator="#loading-indicator"
-                      hx-include="#filter-form">
-                <i class="fas fa-filter text-sm sm:text-base"></i>
-                <span class="hidden xs:inline sm:inline">FILTER</span>
-                <span class="xs:hidden">Apply</span>
+                      hx-include="#filter-form,#search-input">
+                <i class="fas fa-filter text-sm sm:text-base" aria-hidden="true"></i>
+                <span class="hidden sm:inline">FILTER</span>
+                <span class="sm:hidden">Apply</span>
               </button>
             </div>
           </div>
         </div>
       </form>
-    </div>
-  </div>
 
-  <!-- Featured Categories -->
-  {% comment %} <div class="py-16 px-4">
-  <div class="text-center mb-12">
-    <h2 class="text-3xl font-bold text-gray-800">Featured Categories</h2>
-    <p class="text-gray-600 mt-2">Browse our most popular vehicle types</p>
-  </div>
-
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-screen-xl mx-auto">
-    <!-- Category 1 -->
-    <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-all duration-300" x-data="{ hover: false }" @mouseenter="hover = true" @mouseleave="hover = false">
-      <figure class="pt-6">
-        <i class="fas fa-car-side text-5xl text-primary"></i>
-      </figure>
-      <div class="card-body items-center text-center p-4">
-        <h3 class="card-title text-lg">Luxury</h3>
-        <p class="text-sm text-gray-600">Premium vehicles with exceptional comfort</p>
-        <div class="card-actions">
-          <a href="" class="text-primary font-medium flex items-center gap-1" :class="{ 'translate-x-1': hover }">
-            Explore <i class="fas fa-arrow-right transition-transform duration-300" :class="{ 'translate-x-1': hover }"></i>
-          </a>
+      <!-- Crawlable Category Quick Links -->
+      {% if category_links %}
+        <div class="mt-6 pt-5 border-t border-gray-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 mr-1">
+              Browse by Category:
+            </span>
+            {% for cat in category_links %}
+              <a href="{{ cat.url }}"
+                 class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white transition-colors">
+                {{ cat.label }} Rentals
+              </a>
+            {% endfor %}
+          </div>
         </div>
-      </div>
+      {% endif %}
     </div>
+  </section>
 
-    <!-- Category 2 -->
-    <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-all duration-300" x-data="{ hover: false }" @mouseenter="hover = true" @mouseleave="hover = false">
-      <figure class="pt-6">
-        <i class="fas fa-truck-monster text-5xl text-primary"></i>
-      </figure>
-      <div class="card-body items-center text-center p-4">
-        <h3 class="card-title text-lg">SUVs</h3>
-        <p class="text-sm text-gray-600">Spacious vehicles for adventure and family</p>
-        <div class="card-actions">
-          <a href="" class="text-primary font-medium flex items-center gap-1" :class="{ 'translate-x-1': hover }">
-            Explore <i class="fas fa-arrow-right transition-transform duration-300" :class="{ 'translate-x-1': hover }"></i>
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <!-- Category 3 -->
-    <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-all duration-300" x-data="{ hover: false }" @mouseenter="hover = true" @mouseleave="hover = false">
-      <figure class="pt-6">
-        <i class="fas fa-bolt text-5xl text-primary"></i>
-      </figure>
-      <div class="card-body items-center text-center p-4">
-        <h3 class="card-title text-lg">Sports</h3>
-        <p class="text-sm text-gray-600">High-performance vehicles for thrill seekers</p>
-        <div class="card-actions">
-          <a href="" class="text-primary font-medium flex items-center gap-1" :class="{ 'translate-x-1': hover }">
-            Explore <i class="fas fa-arrow-right transition-transform duration-300" :class="{ 'translate-x-1': hover }"></i>
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <!-- Category 4 -->
-    <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-all duration-300" x-data="{ hover: false }" @mouseenter="hover = true" @mouseleave="hover = false">
-      <figure class="pt-6">
-        <i class="fas fa-leaf text-5xl text-primary"></i>
-      </figure>
-      <div class="card-body items-center text-center p-4">
-        <h3 class="card-title text-lg">Eco-Friendly</h3>
-        <p class="text-sm text-gray-600">Electric and hybrid vehicles for sustainable travel</p>
-        <div class="card-actions">
-          <a href="" class="text-primary font-medium flex items-center gap-1" :class="{ 'translate-x-1': hover }">
-            Explore <i class="fas fa-arrow-right transition-transform duration-300" :class="{ 'translate-x-1': hover }"></i>
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-  </div> {% endcomment %}
-
-  <!-- Car Listings with Loading Indicator -->
-  <div class="px-4 py-8 bg-gray-50">
+  <!-- Car Listings Section -->
+  <section class="px-4 py-10 bg-gray-50" aria-labelledby="available-vehicles-heading">
     <div class="max-w-screen-xl mx-auto">
-      <div class="flex justify-between items-center mb-8">
-        <h2 class="text-3xl font-bold text-gray-800">Available Vehicles</h2>
-        <div class="flex gap-2">
-          {% comment %} <button class="btn btn-sm btn-ghost" id="grid-view">
-          <i class="fas fa-th-large"></i>
-        </button>
-        <button class="btn btn-sm btn-ghost" id="list-view">
-          <i class="fas fa-list"></i>
-          </button> {% endcomment %}
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8">
+        <div>
+          <h2 id="available-vehicles-heading" class="text-2xl sm:text-3xl font-bold text-gray-900">
+            Available Vehicles
+          </h2>
+          <p class="text-sm text-gray-600 mt-1">
+            Daily rates in Philippine Pesos (PHP). Click any vehicle for full specs and chauffeur options.
+          </p>
         </div>
+        {% if brand_links %}
+          <div class="flex flex-wrap gap-1.5">
+            {% for b in brand_links|slice:":6" %}
+              <a href="{{ b.url }}"
+                 class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-gray-200 text-gray-700 hover:border-blue-400 hover:text-blue-600 transition-colors">
+                {{ b.label }}
+              </a>
+            {% endfor %}
+          </div>
+        {% endif %}
       </div>
 
       <!-- Car listings container (Target for HTMX) -->
-      <!-- Initially populated by the 'home' view using the results partial structure -->
       <div id="car-listings">
-        {# Include the results partial to display the initial page load content #}
-        {% include "rentals/partials/_car_listing_results.html" with page_obj=page_obj filter_params=request.GET %}
+        {% include "rentals/partials/_car_listing_results.html" with page_obj=page_obj filter_params=request.GET clean_filter_query=clean_filter_query %}
       </div>
 
       <!-- Loading Indicator for HTMX -->
       <div id="loading-indicator" class="htmx-indicator text-center py-4">
         <span class="loading loading-dots loading-lg text-primary"></span>
       </div>
-
     </div>
-  </div>
+  </section>
 
-  <!-- Custom Styles for Enhanced Mobile Experience -->
+  <!-- Cebu Pickup Locations, Rates & Rental Highlights (GEO/AEO SSR Section) -->
+  <section class="py-14 bg-white border-t border-gray-100"
+           aria-labelledby="cebu-rental-guide-heading">
+    <div class="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
+        <div>
+          <h2 id="cebu-rental-guide-heading" class="text-2xl sm:text-3xl font-bold text-gray-900">
+            Cebu Pickup Locations, Rates &amp; Rental Highlights
+          </h2>
+          <p class="text-gray-600 mt-2 max-w-2xl">
+            Key rental details for booking with {{ seo_business.name|default:"LCR Car Rentals" }} in
+            {{ seo_business.address_display|default:"Cebu City, Cebu, Philippines" }}.
+          </p>
+        </div>
+        <img src="{% static 'img/logo/lcr-logo-horizontal.svg' %}"
+             alt="LCR Car Rentals Cebu City"
+             width="180"
+             height="44"
+             loading="lazy"
+             class="h-10 w-auto hidden md:block" />
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Self-Drive & Driver Rates -->
+        <article class="rounded-2xl border border-gray-200 bg-gray-50/60 p-6">
+          <h3 class="text-lg font-bold text-gray-900 mb-2">Self-Drive &amp; Chauffeur Rates</h3>
+          <p class="text-sm text-gray-700 leading-relaxed mb-3">
+            Book self-drive or add an experienced LCR driver at
+            <strong>₱{{ seo_business.driver_weekday_rate|default:1500|intcomma }}/day</strong> on weekdays
+            and <strong>₱{{ seo_business.driver_weekend_rate|default:2000|intcomma }}/day</strong> on weekends.
+            All vehicle rates are listed in PHP per day.
+          </p>
+          <a href="{% url 'services' %}" class="text-sm font-semibold text-blue-600 hover:underline">
+            Explore Rental Services &rarr;
+          </a>
+        </article>
+
+        <!-- Payment & Policies -->
+        <article class="rounded-2xl border border-gray-200 bg-gray-50/60 p-6">
+          <h3 class="text-lg font-bold text-gray-900 mb-2">Payments, IDs &amp; Policies</h3>
+          <p class="text-sm text-gray-700 leading-relaxed mb-3">
+            Pay via GCash/PayMongo ({{ seo_business.online_fee_percent|default:"2.6%" }} fee, {{ seo_business.online_payment_window_hours|default:24 }}h window)
+            or at our Cebu office counter (0% fee, {{ seo_business.counter_payment_window_hours|default:48 }}h window).
+            Valid government ID is required (plus driver's license for self-drive). Strict no-refund and full-to-full fuel policies apply.
+          </p>
+          <a href="{% url 'faq' %}" class="text-sm font-semibold text-blue-600 hover:underline">
+            Read Full FAQ &amp; Policies &rarr;
+          </a>
+        </article>
+
+        <!-- Cebu Pickup & Hours -->
+        <article class="rounded-2xl border border-gray-200 bg-gray-50/60 p-6">
+          <h3 class="text-lg font-bold text-gray-900 mb-2">Cebu Pickup &amp; Office Hours</h3>
+          <p class="text-sm text-gray-700 leading-relaxed mb-3">
+            Office hours: <strong>{{ seo_business.hours_display|default:"Monday–Saturday, 8:00 AM – 6:00 PM PHT" }}</strong>.
+            {% if pickup_locations %}
+              Pickup locations include
+              {% for loc in pickup_locations|slice:":4" %}{{ loc.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+            {% else %}
+              Convenient Cebu City pickup and return at our main rental office.
+            {% endif %}
+          </p>
+          <a href="{% url 'about' %}" class="text-sm font-semibold text-blue-600 hover:underline">
+            About LCR Car Rentals &rarr;
+          </a>
+        </article>
+      </div>
+
+      <!-- Browse All Brands -->
+      {% if brand_links %}
+        <div class="mt-8 pt-6 border-t border-gray-100">
+          <h3 class="text-sm font-semibold uppercase tracking-wider text-gray-600 mb-3">
+            Browse Cebu Fleet by Brand
+          </h3>
+          <div class="flex flex-wrap gap-2">
+            {% for b in brand_links %}
+              <a href="{{ b.url }}"
+                 class="px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-800 hover:bg-blue-600 hover:text-white transition-colors">
+                {{ b.label }} Rentals
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Custom Styles for Mobile Experience -->
   <style>
-  /* Smooth transitions for search input */
   #search-input {
     -webkit-appearance: none;
     -moz-appearance: none;
     appearance: none;
   }
 
-  /* Ensure proper touch targets on mobile (min 44x44px) */
   @media (max-width: 640px) {
     #search-input {
       min-height: 44px;
-      font-size: 16px; /* Prevents iOS zoom on focus */
+      font-size: 16px;
     }
 
     #clear-search {
@@ -344,11 +434,10 @@
     }
 
     select {
-      font-size: 16px; /* Prevents iOS zoom on focus */
+      font-size: 16px;
     }
   }
 
-  /* Smooth opacity transition for clear button */
   #clear-search {
     transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
   }
@@ -359,57 +448,26 @@
     justify-content: center;
   }
 
-  #clear-search:active {
-    transform: scale(0.95);
-  }
-
-  /* Enhanced focus states for accessibility */
   #search-input:focus {
     outline: none;
   }
 
-  /* Prevent layout shift during loading */
   #loading-indicator {
     min-height: 60px;
   }
 
-  /* Smooth scroll behavior */
   html {
     scroll-behavior: smooth;
-  }
-
-  /* Custom scrollbar for webkit browsers */
-  @media (min-width: 768px) {
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-      border-radius: 4px;
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
   }
   </style>
 
   <script>
-  // Enhanced search bar functionality with improved UX
   document.addEventListener('DOMContentLoaded', function() {
     const searchInput = document.getElementById('search-input');
     const clearButton = document.getElementById('clear-search');
     const searchStatus = document.getElementById('search-status');
 
     if (searchInput && clearButton) {
-      // Show/hide clear button based on input
       searchInput.addEventListener('input', function() {
         if (this.value.length > 0) {
           clearButton.classList.remove('hidden', 'opacity-0');
@@ -420,7 +478,6 @@
         }
       });
 
-      // Show search status during HTMX requests
       searchInput.addEventListener('htmx:beforeRequest', function() {
         if (searchStatus && searchInput.value.length > 0) {
           searchStatus.classList.remove('hidden');
@@ -432,17 +489,7 @@
           searchStatus.classList.add('hidden');
         }
       });
-
-      // Add smooth focus animation
-      searchInput.addEventListener('focus', function() {
-        this.parentElement.classList.add('ring-2', 'ring-primary/20');
-      });
-
-      searchInput.addEventListener('blur', function() {
-        this.parentElement.classList.remove('ring-2', 'ring-primary/20');
-      });
     }
   });
   </script>
-
 {% endblock %}

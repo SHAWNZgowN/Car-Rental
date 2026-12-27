@@ -304,6 +304,8 @@ class ProductionFailFastTests(SimpleTestCase):
         self.assertNotIn("apexcharts", head.lower())
         self.assertNotIn("flatpickr", head.lower())
         for script_tag in re.findall(r"<script\b[^>]*>", head):
+            if 'type="application/ld+json"' in script_tag:
+                continue
             self.assertIn("defer", script_tag)
 
         report_html = (

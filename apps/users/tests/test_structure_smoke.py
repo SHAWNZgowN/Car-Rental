@@ -1,6 +1,7 @@
 from django.test import SimpleTestCase
 from django.urls import resolve
 
+from apps.rentals import views as rentals_views
 from apps.users import views
 from apps.users.views import (
     about,
@@ -40,9 +41,9 @@ class UsersStructureSmokeTests(SimpleTestCase):
         self.assertIs(views.signUp, signUp)
         self.assertIs(views.userLogin, userLogin)
 
-    def test_root_url_resolves_to_users_signup(self):
+    def test_root_url_resolves_to_public_storefront(self):
         match = resolve("/")
-        self.assertIs(match.func, views.signUp)
+        self.assertIs(match.func, rentals_views.home)
 
     def test_users_signup_url_resolves_to_users_signup(self):
         match = resolve("/users/")

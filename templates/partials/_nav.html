@@ -1,211 +1,231 @@
 {% load static %}
 
-<div class="navbar bg-white/95 backdrop-blur-md shadow-lg shadow-gray-200/50 fixed top-0 w-full z-50 border-b border-gray-100"
-     x-data="{ mobileMenuOpen: false, currentPath: window.location.pathname }">
-  <!-- Wider container with more horizontal space -->
-  <div class="container mx-auto px-4 md:px-8 lg:px-12 xl:px-20 2xl:px-24 max-w-full">
+<header class="fixed top-0 w-full z-50 bg-white/95 backdrop-blur-md shadow-lg shadow-gray-200/50 border-b border-gray-100"
+        x-data="{ mobileMenuOpen: false, currentPath: window.location.pathname }">
+  <nav aria-label="Main navigation"
+       class="navbar container mx-auto px-4 md:px-8 lg:px-12 xl:px-20 2xl:px-24 max-w-full">
     <!-- Mobile Navigation Toggle -->
     <div class="flex-none lg:hidden">
-      <button class="btn btn-square btn-ghost hover:bg-blue-50 transition-all duration-300"
+      <button type="button"
+              class="btn btn-square btn-ghost hover:bg-blue-50 transition-all duration-300"
               x-on:click="mobileMenuOpen = !mobileMenuOpen"
-              aria-label="Toggle menu">
+              :aria-expanded="mobileMenuOpen.toString()"
+              aria-label="Toggle navigation menu">
         <i class="fas fa-bars text-xl text-gray-700"
            x-show="!mobileMenuOpen"
-           x-transition:enter="transition ease-out duration-200"
-           x-transition:enter-start="opacity-0 rotate-90"
-           x-transition:enter-end="opacity-100 rotate-0"></i>
+           aria-hidden="true"></i>
         <i class="fas fa-times text-xl text-gray-700"
            x-show="mobileMenuOpen"
-           x-transition:enter="transition ease-out duration-200"
-           x-transition:enter-start="opacity-0 rotate-90"
-           x-transition:enter-end="opacity-100 rotate-0"></i>
+           x-cloak
+           aria-hidden="true"></i>
       </button>
     </div>
 
-    <!-- Logo (Left on desktop, centered on mobile) -->
+    <!-- Brand Logo -->
     <div class="flex-1 lg:flex-none">
-      <a href="{% url 'home' %}"
-         class="btn btn-ghost px-2 md:px-4 hover:bg-transparent group">
+      <a href="{% url 'landing' %}"
+         class="btn btn-ghost px-2 md:px-4 hover:bg-transparent group"
+         aria-label="LCR Car Rentals Home">
         <img src="{% static 'img/logo/lcr-logo-compact.svg' %}"
              alt="LCR Car Rentals"
+             width="120"
+             height="40"
              class="h-9 md:h-10 w-auto transition-transform duration-300 group-hover:scale-105" />
       </a>
     </div>
 
-    <!-- Desktop Navigation (Hidden on mobile) -->
+    <!-- Desktop Navigation -->
     <div class="hidden lg:flex flex-1 justify-center">
-      <ul class="menu menu-horizontal text-base md:text-lg font-medium gap-1 md:gap-8">
-        <!-- Home Link with active state -->
+      <ul class="menu menu-horizontal text-sm xl:text-base font-medium gap-1 xl:gap-4">
         <li>
-          <a href="{% url 'home' %}"
-             class="relative px-4 py-2 rounded-xl transition-all duration-300 hover:bg-blue-50"
-             x-bind:class="currentPath.includes('home') || currentPath === '/' ? 'text-blue-600 font-bold bg-blue-50' : 'text-gray-700 hover:text-blue-600'">
-            <i class="fas fa-home mr-2"
-               x-bind:class="currentPath.includes('home') || currentPath === '/' ? 'text-blue-600' : 'text-gray-400'"></i>HOME
-            <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-1 bg-blue-600 rounded-full transition-all duration-300"
-                  x-show="currentPath.includes('home') || currentPath === '/'"></span>
+          <a href="{% url 'landing' %}"
+             class="relative px-4 py-2 rounded-xl transition-all duration-200 hover:bg-blue-50"
+             x-bind:class="currentPath === '/' || currentPath.startsWith('/rentals/home') || currentPath.startsWith('/fleet/') ? 'text-blue-600 font-bold bg-blue-50' : 'text-gray-700 hover:text-blue-600'">
+            <i class="fas fa-car-side mr-1.5" aria-hidden="true"></i>Fleet
           </a>
         </li>
-
-        <!-- Bookings Link with active state -->
         <li>
-          <a href="{% url 'booking_list' %}"
-             class="relative px-4 py-2 rounded-xl transition-all duration-300 hover:bg-blue-50"
-             x-bind:class="currentPath.includes('booking') ? 'text-blue-600 font-bold bg-blue-50' : 'text-gray-700 hover:text-blue-600'">
-            <i class="fas fa-calendar-check mr-2"
-               x-bind:class="currentPath.includes('booking') ? 'text-blue-600' : 'text-gray-400'"></i>BOOKINGS
-            <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-1 bg-blue-600 rounded-full transition-all duration-300"
-                  x-show="currentPath.includes('booking')"></span>
+          <a href="{% url 'services' %}"
+             class="relative px-4 py-2 rounded-xl transition-all duration-200 hover:bg-blue-50"
+             x-bind:class="currentPath.startsWith('/services') ? 'text-blue-600 font-bold bg-blue-50' : 'text-gray-700 hover:text-blue-600'">
+            <i class="fas fa-concierge-bell mr-1.5" aria-hidden="true"></i>Services
           </a>
         </li>
-
-        <!-- About Us Link with active state -->
+        <li>
+          <a href="{% url 'faq' %}"
+             class="relative px-4 py-2 rounded-xl transition-all duration-200 hover:bg-blue-50"
+             x-bind:class="currentPath.startsWith('/faq') ? 'text-blue-600 font-bold bg-blue-50' : 'text-gray-700 hover:text-blue-600'">
+            <i class="fas fa-question-circle mr-1.5" aria-hidden="true"></i>FAQ
+          </a>
+        </li>
         <li>
           <a href="{% url 'about' %}"
-             class="relative px-4 py-2 rounded-xl transition-all duration-300 hover:bg-blue-50"
-             x-bind:class="currentPath.includes('about') ? 'text-blue-600 font-bold bg-blue-50' : 'text-gray-700 hover:text-blue-600'">
-            <i class="fas fa-info-circle mr-2"
-               x-bind:class="currentPath.includes('about') ? 'text-blue-600' : 'text-gray-400'"></i>ABOUT US
-            <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-1 bg-blue-600 rounded-full transition-all duration-300"
-                  x-show="currentPath.includes('about')"></span>
+             class="relative px-4 py-2 rounded-xl transition-all duration-200 hover:bg-blue-50"
+             x-bind:class="currentPath.startsWith('/about') ? 'text-blue-600 font-bold bg-blue-50' : 'text-gray-700 hover:text-blue-600'">
+            <i class="fas fa-info-circle mr-1.5" aria-hidden="true"></i>About
           </a>
         </li>
+        {% if user.is_authenticated %}
+          <li>
+            <a href="{% url 'booking_list' %}"
+               class="relative px-4 py-2 rounded-xl transition-all duration-200 hover:bg-blue-50"
+               x-bind:class="currentPath.includes('booking') ? 'text-blue-600 font-bold bg-blue-50' : 'text-gray-700 hover:text-blue-600'">
+              <i class="fas fa-calendar-check mr-1.5" aria-hidden="true"></i>Bookings
+            </a>
+          </li>
+        {% endif %}
       </ul>
     </div>
 
-    <!-- Right Section (Notifications & Profile - single responsive instance) -->
-    <div class="flex-none flex gap-3 lg:gap-5 items-center">
-      <!-- Customer Notification Bell (Only for authenticated non-staff users) -->
-      {% if user.is_authenticated and not user.is_staff %}
-        {% include "partials/_notification_bell_customer.html" %}
-      {% endif %}
+    <!-- Right Section -->
+    <div class="flex-none flex gap-2 sm:gap-3 lg:gap-4 items-center">
+      {% if user.is_authenticated %}
+        {% if not user.is_staff %}
+          {% include "partials/_notification_bell_customer.html" %}
+        {% endif %}
 
-      <!-- Profile Dropdown -->
-      <div class="dropdown dropdown-end" x-data="{ profileOpen: false }" x-cloak>
-        <div tabindex="0"
-             role="button"
-             @click="profileOpen = !profileOpen"
-             class="btn btn-ghost btn-circle avatar hover:scale-105 transition-transform duration-300">
-          <div class="w-9 lg:w-10 rounded-full ring-2 {% if user.is_authenticated and user.profile.status == 'Verified' %}ring-primary shadow-md lg:shadow-lg shadow-blue-200/50{% else %}ring-gray-300{% endif %} ring-offset-2 ring-offset-base-100 transition-all duration-300 hover:ring-offset-4">
-            {% if user.is_authenticated %}
+        <!-- Authenticated Profile Dropdown -->
+        <div class="dropdown dropdown-end" x-data="{ profileOpen: false }" x-cloak>
+          <div tabindex="0"
+               role="button"
+               @click="profileOpen = !profileOpen"
+               aria-label="Open account menu"
+               class="btn btn-ghost btn-circle avatar hover:scale-105 transition-transform duration-300">
+            <div class="w-9 lg:w-10 rounded-full ring-2 {% if user.profile.status == 'Verified' %}ring-primary shadow-md lg:shadow-lg shadow-blue-200/50{% else %}ring-gray-300{% endif %} ring-offset-2 ring-offset-base-100 transition-all duration-300 hover:ring-offset-4">
               {% with google_account=user.socialaccount_set.first %}
                 {% if google_account and google_account.extra_data.picture %}
-                  <img alt="Profile"
+                  <img alt="{{ user.username }} profile photo"
                        src="{{ google_account.extra_data.picture }}"
                        referrerpolicy="no-referrer" />
                 {% elif user.profile.profile_picture %}
-                  <img alt="Profile" src="{{ user.profile.profile_picture.url }}" />
+                  <img alt="{{ user.username }} profile photo"
+                       src="{{ user.profile.profile_picture.url }}" />
                 {% else %}
-                  <img alt="Profile"
-                       src="https://ui-avatars.com/api/?name={{ user.username|urlencode }}&background=3b82f6&color=fff&bold=true" />
+                  <span class="w-full h-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center uppercase">
+                    {{ user.username|slice:":2" }}
+                  </span>
                 {% endif %}
               {% endwith %}
-            {% else %}
-              <img alt="Profile"
-                   src="https://ui-avatars.com/api/?name=Guest&background=6b7280&color=fff" />
-            {% endif %}
+            </div>
           </div>
-        </div>
-        <ul tabindex="0"
-            class="menu menu-sm dropdown-content bg-white rounded-2xl z-[1] mt-4 w-60 lg:w-64 p-3 shadow-xl border border-gray-100"
-            x-show="profileOpen"
-            @click.away="profileOpen = false"
-            x-transition>
-          {% if user.is_authenticated %}
-            <!-- User Info Header -->
+          <ul tabindex="0"
+              class="menu menu-sm dropdown-content bg-white rounded-2xl z-[1] mt-4 w-60 lg:w-64 p-3 shadow-xl border border-gray-100"
+              x-show="profileOpen"
+              @click.away="profileOpen = false"
+              x-transition>
             <li class="px-4 py-3 border-b border-gray-100 mb-2 pointer-events-none">
               <div class="flex flex-col gap-1">
                 <div class="flex items-center gap-2">
                   <span class="font-semibold text-gray-900 truncate max-w-[120px]">{{ user.username }}</span>
                   {% if user.profile.status == 'Verified' %}
                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 flex-shrink-0">
-                      <i class="fas fa-check-circle mr-1 text-green-500"></i>Verified
+                      <i class="fas fa-check-circle mr-1 text-green-500" aria-hidden="true"></i>Verified
                     </span>
                   {% else %}
                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 flex-shrink-0">
-                      <i class="fas fa-clock mr-1 text-yellow-500"></i>Unverified
+                      <i class="fas fa-clock mr-1 text-yellow-500" aria-hidden="true"></i>Unverified
                     </span>
                   {% endif %}
                 </div>
                 <span class="text-sm text-gray-500 truncate max-w-[220px]">{{ user.email }}</span>
               </div>
             </li>
-          {% endif %}
-          <li>
-            {% if user.is_authenticated and user.profile.status == 'Verified' %}
-              <a href="{% url 'profile' %}"
-                 class="flex items-center py-3 px-4 rounded-xl transition-all duration-200 bg-transparent hover:bg-blue-50">
-                <i class="fas fa-user-circle mr-3 text-blue-500"></i>
-                <span class="font-medium text-gray-700">Profile</span>
-              </a>
-            {% else %}
-              <div class="flex items-center py-3 px-4 rounded-xl cursor-not-allowed opacity-50">
-                <i class="fas fa-user-circle mr-3 text-gray-400"></i>
-                <span class="font-medium text-gray-400">Profile</span>
-                <i class="fas fa-lock ml-auto text-gray-400 text-xs"></i>
-              </div>
-            {% endif %}
-          </li>
-          <li class="border-t border-gray-100 mt-2 pt-2">
-            <button type="button"
-                    class="flex items-center w-full text-left py-3 px-4 rounded-xl transition-all duration-200 bg-transparent hover:bg-red-50 text-red-600"
-                    onclick='showConfirmationModal({title: "Logout", message: "Are you sure you want to log out?", confirmUrl: "{% url "account_logout" %}", method: "POST", confirmText: "Logout", type: "danger"})'>
-              <i class="fas fa-sign-out-alt mr-3"></i>
-              <span class="font-medium">Logout</span>
-            </button>
-          </li>
-        </ul>
-      </div>
+            <li>
+              {% if user.profile.status == 'Verified' %}
+                <a href="{% url 'profile' %}"
+                   class="flex items-center py-3 px-4 rounded-xl transition-all duration-200 bg-transparent hover:bg-blue-50">
+                  <i class="fas fa-user-circle mr-3 text-blue-500" aria-hidden="true"></i>
+                  <span class="font-medium text-gray-700">Profile</span>
+                </a>
+              {% else %}
+                <div class="flex items-center py-3 px-4 rounded-xl cursor-not-allowed opacity-50">
+                  <i class="fas fa-user-circle mr-3 text-gray-400" aria-hidden="true"></i>
+                  <span class="font-medium text-gray-400">Profile</span>
+                  <i class="fas fa-lock ml-auto text-gray-400 text-xs" aria-hidden="true"></i>
+                </div>
+              {% endif %}
+            </li>
+            <li class="border-t border-gray-100 mt-2 pt-2">
+              <button type="button"
+                      class="flex items-center w-full text-left py-3 px-4 rounded-xl transition-all duration-200 bg-transparent hover:bg-red-50 text-red-600"
+                      onclick='showConfirmationModal({title: "Logout", message: "Are you sure you want to log out?", confirmUrl: "{% url "account_logout" %}", method: "POST", confirmText: "Logout", type: "danger"})'>
+                <i class="fas fa-sign-out-alt mr-3" aria-hidden="true"></i>
+                <span class="font-medium">Logout</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      {% else %}
+        <a href="{% url 'login' %}"
+           class="btn btn-ghost btn-sm sm:btn-md text-gray-700 hover:text-blue-600 hover:bg-blue-50 rounded-xl font-semibold normal-case">
+          Sign In
+        </a>
+        <a href="{% url 'signup' %}"
+           class="btn btn-primary btn-sm sm:btn-md text-white rounded-xl font-semibold normal-case shadow-sm">
+          Sign Up
+        </a>
+      {% endif %}
     </div>
-  </div>
+  </nav>
 
-  <!-- Mobile Menu (Slides down when open) with active state highlighting -->
+  <!-- Mobile Menu -->
   <div class="fixed top-16 left-0 right-0 bg-white/95 backdrop-blur-md shadow-xl z-40 lg:hidden overflow-hidden border-b border-gray-100"
        x-show="mobileMenuOpen"
-       x-transition:enter="transition ease-out duration-300"
+       x-cloak
+       x-transition:enter="transition ease-out duration-200"
        x-transition:enter-start="opacity-0 -translate-y-4"
        x-transition:enter-end="opacity-100 translate-y-0"
-       x-transition:leave="transition ease-in duration-200"
+       x-transition:leave="transition ease-in duration-150"
        x-transition:leave-start="opacity-100 translate-y-0"
        x-transition:leave-end="opacity-0 -translate-y-4"
        @click.away="mobileMenuOpen = false">
     <div class="container mx-auto px-4 py-5">
-      <!-- Mobile Nav Links with active state -->
       <ul class="menu w-full rounded-box p-0 space-y-1">
         <li>
-          <a href="{% url 'home' %}"
-             class="py-4 px-4 flex items-center text-base font-semibold rounded-xl transition-all duration-300 active:scale-98"
-             x-bind:class="currentPath === '/' || currentPath === '/home/' || currentPath.startsWith('/home') ? 'text-blue-600 bg-blue-50 shadow-sm' : 'text-gray-700 hover:bg-gray-50'">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center mr-3 transition-colors duration-300"
-                 x-bind:class="currentPath === '/' || currentPath === '/home/' || currentPath.startsWith('/home') ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'">
-              <i class="fas fa-home"></i>
-            </div>
-            HOME
+          <a href="{% url 'landing' %}"
+             class="py-3.5 px-4 flex items-center text-base font-semibold rounded-xl text-gray-700 hover:bg-blue-50 hover:text-blue-600">
+            <i class="fas fa-car-side w-6 text-blue-600" aria-hidden="true"></i>
+            Fleet
           </a>
         </li>
         <li>
-          <a href="{% url 'booking_list' %}"
-             class="py-4 px-4 flex items-center text-base font-semibold rounded-xl transition-all duration-300 active:scale-98"
-             x-bind:class="currentPath.includes('booking') ? 'text-blue-600 bg-blue-50 shadow-sm' : 'text-gray-700 hover:bg-gray-50'">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center mr-3 transition-colors duration-300"
-                 x-bind:class="currentPath.includes('booking') ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'">
-              <i class="fas fa-calendar-check"></i>
-            </div>
-            BOOKINGS
+          <a href="{% url 'services' %}"
+             class="py-3.5 px-4 flex items-center text-base font-semibold rounded-xl text-gray-700 hover:bg-blue-50 hover:text-blue-600">
+            <i class="fas fa-concierge-bell w-6 text-blue-600" aria-hidden="true"></i>
+            Services
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'faq' %}"
+             class="py-3.5 px-4 flex items-center text-base font-semibold rounded-xl text-gray-700 hover:bg-blue-50 hover:text-blue-600">
+            <i class="fas fa-question-circle w-6 text-blue-600" aria-hidden="true"></i>
+            FAQ
           </a>
         </li>
         <li>
           <a href="{% url 'about' %}"
-             class="py-4 px-4 flex items-center text-base font-semibold rounded-xl transition-all duration-300 active:scale-98"
-             x-bind:class="currentPath.includes('about') ? 'text-blue-600 bg-blue-50 shadow-sm' : 'text-gray-700 hover:bg-gray-50'">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center mr-3 transition-colors duration-300"
-                 x-bind:class="currentPath.includes('about') ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'">
-              <i class="fas fa-info-circle"></i>
-            </div>
-            ABOUT US
+             class="py-3.5 px-4 flex items-center text-base font-semibold rounded-xl text-gray-700 hover:bg-blue-50 hover:text-blue-600">
+            <i class="fas fa-info-circle w-6 text-blue-600" aria-hidden="true"></i>
+            About
           </a>
         </li>
+        {% if user.is_authenticated %}
+          <li>
+            <a href="{% url 'booking_list' %}"
+               class="py-3.5 px-4 flex items-center text-base font-semibold rounded-xl text-gray-700 hover:bg-blue-50 hover:text-blue-600">
+              <i class="fas fa-calendar-check w-6 text-blue-600" aria-hidden="true"></i>
+              Bookings
+            </a>
+          </li>
+        {% else %}
+          <li class="pt-3 mt-2 border-t border-gray-100 flex flex-row gap-2">
+            <a href="{% url 'login' %}"
+               class="btn btn-outline btn-primary flex-1 normal-case">Sign In</a>
+            <a href="{% url 'signup' %}"
+               class="btn btn-primary flex-1 text-white normal-case">Sign Up</a>
+          </li>
+        {% endif %}
       </ul>
     </div>
   </div>
-</div>
+</header>

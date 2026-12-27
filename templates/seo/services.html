@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% load humanize %}
+
+{% block content %}
+  <!-- Hero Section -->
+  <section class="pt-28 pb-16 bg-gradient-to-br from-slate-900 via-blue-900 to-blue-800 text-white">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+      <nav aria-label="Breadcrumb" class="mb-6 text-sm text-blue-200">
+        <ol class="flex flex-wrap items-center gap-2">
+          {% for label, url in breadcrumbs %}
+            <li class="flex items-center gap-2">
+              {% if not forloop.last %}
+                <a href="{{ url }}" class="hover:text-white underline-offset-4 hover:underline">{{ label }}</a>
+                <span aria-hidden="true">/</span>
+              {% else %}
+                <span class="text-white font-medium" aria-current="page">{{ label }}</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </nav>
+
+      <div class="max-w-3xl">
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-5">
+          Car Rental Services in Cebu City
+        </h1>
+        <p class="text-lg sm:text-xl text-blue-100 leading-relaxed">
+          Choose self-drive freedom or hire an experienced local driver across Cebu City and Mactan.
+          Clear daily rates in Philippine Pesos (PHP) with online GCash/PayMongo and office counter payment options.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Core Service Offerings -->
+  <section class="py-14 bg-gray-50">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl space-y-8">
+      <!-- Self-Drive -->
+      <article id="self-drive" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+          <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+              <i class="fas fa-key" aria-hidden="true"></i>
+            </span>
+            Self-Drive Car Rentals
+          </h2>
+          {% if fleet_summary.min_price %}
+            <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-blue-50 text-blue-800 font-semibold text-sm">
+              Starting at ₱{{ fleet_summary.min_price|floatformat:0|intcomma }}/day
+            </span>
+          {% endif %}
+        </div>
+        <p class="text-gray-700 leading-relaxed mb-4">
+          Drive on your own schedule across Cebu City, Mactan, Busay, Moalboal, or Oslob. Choose from fuel-efficient
+          automatic and manual sedans, family SUVs, passenger vans, and pickup trucks.
+        </p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-700">
+          <li class="flex items-start gap-2">
+            <i class="fas fa-check text-blue-600 mt-1" aria-hidden="true"></i>
+            <span>Valid government-issued ID and valid driver's license required (front &amp; back photos).</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <i class="fas fa-check text-blue-600 mt-1" aria-hidden="true"></i>
+            <span>Full-to-full fuel policy with thorough pre-pickup inspection.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <i class="fas fa-check text-blue-600 mt-1" aria-hidden="true"></i>
+            <span>Advance booking supported with {{ seo_business.advance_turnaround_hours|default:48 }}-hour inspection turnaround.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <i class="fas fa-check text-blue-600 mt-1" aria-hidden="true"></i>
+            <span>Only the verified registered renter is authorized to operate the vehicle.</span>
+          </li>
+        </ul>
+      </article>
+
+      <!-- With-Driver / Chauffeur -->
+      <article id="with-driver" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+          <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+              <i class="fas fa-user-tie" aria-hidden="true"></i>
+            </span>
+            Chauffeur / With-Driver Rentals
+          </h2>
+          <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-indigo-50 text-indigo-800 font-semibold text-sm">
+            ₱{{ seo_business.driver_weekday_rate|default:1500|intcomma }} Weekday &middot; ₱{{ seo_business.driver_weekend_rate|default:2000|intcomma }} Weekend
+          </span>
+        </div>
+        <p class="text-gray-700 leading-relaxed mb-4">
+          Relax while a licensed, experienced LCR driver navigates Cebu traffic and scenic provincial highways.
+          Ideal for visiting tourists, executives, weddings, and group itineraries.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 rounded-xl p-5 border border-gray-200">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Weekday Driver Rate (Mon–Fri)</p>
+            <p class="text-2xl font-bold text-gray-900 mt-1">₱{{ seo_business.driver_weekday_rate|default:1500|intcomma }} <span class="text-sm font-normal text-gray-600">/day</span></p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Weekend Driver Rate (Sat–Sun)</p>
+            <p class="text-2xl font-bold text-gray-900 mt-1">₱{{ seo_business.driver_weekend_rate|default:2000|intcomma }} <span class="text-sm font-normal text-gray-600">/day</span></p>
+          </div>
+        </div>
+        <p class="text-xs text-gray-600 mt-3">
+          Driver fee is added to the vehicle's daily rental rate. Valid government ID is still required for renter account verification; a renter's driver's license is not required when booking with an LCR driver.
+        </p>
+      </article>
+
+      <!-- Long-Term & Airport Pickup -->
+      <article id="long-term" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-3 mb-4">
+          <span class="w-10 h-10 rounded-xl bg-green-100 text-green-700 flex items-center justify-center">
+            <i class="fas fa-plane-arrival" aria-hidden="true"></i>
+          </span>
+          Airport Pickup, Multi-Day &amp; Extended Rentals
+        </h2>
+        <p class="text-gray-700 leading-relaxed mb-4">
+          Need a car waiting after landing in Cebu or for a multi-week business stay? Book multi-day reservations
+          online with designated Cebu pickup locations and request rental extensions directly from your customer
+          dashboard (subject to vehicle availability and staff approval).
+        </p>
+        {% if pickup_locations %}
+          <div class="flex flex-wrap gap-2 mt-4">
+            {% for loc in pickup_locations %}
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-800 text-sm font-medium">
+                <i class="fas fa-map-pin text-blue-600 text-xs" aria-hidden="true"></i>
+                {{ loc.name }}{% if loc.is_rental_office %} (Main Office){% endif %}
+              </span>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </article>
+
+      <!-- Payment Options -->
+      <article class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <h2 class="text-2xl font-bold text-gray-900 mb-5">Payment Options &amp; Booking Windows</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="rounded-xl border border-blue-100 bg-blue-50/50 p-6">
+            <h3 class="text-lg font-bold text-gray-900 mb-2">Online Payment (GCash via PayMongo)</h3>
+            <ul class="space-y-2 text-sm text-gray-700">
+              <li><strong>Convenience Fee:</strong> {{ seo_business.online_fee_percent|default:"2.6%" }}</li>
+              <li><strong>Payment Window:</strong> Complete within {{ seo_business.online_payment_window_hours|default:24 }} hours of approval</li>
+              <li><strong>Confirmation:</strong> Instant digital receipt and booking confirmation</li>
+            </ul>
+          </div>
+          <div class="rounded-xl border border-amber-100 bg-amber-50/50 p-6">
+            <h3 class="text-lg font-bold text-gray-900 mb-2">Counter Payment (Cebu City Office)</h3>
+            <ul class="space-y-2 text-sm text-gray-700">
+              <li><strong>Convenience Fee:</strong> 0% (Cash or GCash at counter)</li>
+              <li><strong>Payment Window:</strong> Settle within {{ seo_business.counter_payment_window_hours|default:48 }} hours of approval</li>
+              <li><strong>Office Hours:</strong> {{ seo_business.hours_display|default:"Monday–Saturday, 8:00 AM – 6:00 PM PHT" }}</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="py-14 bg-blue-600 text-white">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl text-center">
+      <h2 class="text-2xl sm:text-3xl font-bold mb-4">Find the Right Vehicle for Your Trip</h2>
+      <p class="text-blue-100 text-lg mb-8">
+        Filter by category, brand, transmission, and fuel type with real-time Cebu availability.
+      </p>
+      <div class="flex flex-col sm:flex-row justify-center gap-4">
+        <a href="{% url 'landing' %}"
+           class="btn bg-white text-blue-700 hover:bg-blue-50 border-0 rounded-xl normal-case font-semibold px-8">
+          Browse Fleet Now
+        </a>
+        <a href="{% url 'faq' %}"
+           class="btn btn-outline border-white text-white hover:bg-white/10 rounded-xl normal-case font-semibold px-8">
+          Read Rental FAQ
+        </a>
+      </div>
+    </div>
+  </section>
+{% endblock %}

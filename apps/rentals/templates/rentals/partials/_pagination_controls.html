@@ -1,51 +1,59 @@
 {# rentals/templates/rentals/partials/_pagination_controls.html #}
-{# Receives page_obj and filter_params (request.GET) #}
+{# Receives page_obj and clean_filter_query (without duplicate page= params) #}
 
 {% if page_obj.has_other_pages %}
-  <div class="flex justify-center mt-10 mb-6">
+  <nav aria-label="Fleet pagination" class="flex justify-center mt-10 mb-6">
     <div class="join">
-      {# --- Previous Page Link --- #}
+      {# Previous Page Link #}
       {% if page_obj.has_previous %}
-        <a href="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ page_obj.previous_page_number }}"
-           hx-get="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ page_obj.previous_page_number }}"
+        <a href="{% url 'landing' %}?{% if clean_filter_query %}{{ clean_filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}"
+           hx-get="{% url 'filter_cars' %}?{% if clean_filter_query %}{{ clean_filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}"
            hx-target="#car-listings"
            hx-indicator="#loading-indicator"
-           class="join-item btn btn-primary btn-sm">
-          <i class="fas fa-angle-left"></i>
+           aria-label="Previous page"
+           class="join-item btn btn-primary btn-sm text-white">
+          <i class="fas fa-angle-left" aria-hidden="true"></i>
         </a>
       {% else %}
-        <button class="join-item btn btn-sm btn-disabled">
-          <i class="fas fa-angle-left"></i>
+        <button type="button"
+                class="join-item btn btn-sm btn-disabled"
+                aria-label="Previous page"
+                disabled>
+          <i class="fas fa-angle-left" aria-hidden="true"></i>
         </button>
       {% endif %}
 
-      {# --- Page Number Links (example - adjust for more complex logic if needed) --- #}
+      {# Page Number Links #}
       {% for i in page_obj.paginator.page_range %}
         {% if page_obj.number == i %}
-          <button class="join-item btn btn-sm btn-active">{{ i }}</button>
+          <span aria-current="page" class="join-item btn btn-sm btn-active">{{ i }}</span>
         {% else %}
-          <a href="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ i }}"
-             hx-get="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ i }}"
+          <a href="{% if i == 1 and not clean_filter_query %}{% url 'landing' %}{% else %}{% url 'landing' %}?{% if clean_filter_query %}{{ clean_filter_query }}&amp;{% endif %}page={{ i }}{% endif %}"
+             hx-get="{% url 'filter_cars' %}?{% if clean_filter_query %}{{ clean_filter_query }}&amp;{% endif %}page={{ i }}"
              hx-target="#car-listings"
              hx-indicator="#loading-indicator"
              class="join-item btn btn-sm">{{ i }}</a>
         {% endif %}
       {% endfor %}
 
-      {# --- Next Page Link --- #}
+      {# Next Page Link #}
       {% if page_obj.has_next %}
-        <a href="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ page_obj.next_page_number }}"
-           hx-get="{% url 'filter_cars' %}?{{ filter_params.urlencode }}&page={{ page_obj.next_page_number }}"
+        <a href="{% url 'landing' %}?{% if clean_filter_query %}{{ clean_filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}"
+           hx-get="{% url 'filter_cars' %}?{% if clean_filter_query %}{{ clean_filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}"
            hx-target="#car-listings"
            hx-indicator="#loading-indicator"
-           class="join-item btn btn-primary btn-sm">
-          <i class="fas fa-angle-right"></i>
+           aria-label="Next page"
+           class="join-item btn btn-primary btn-sm text-white">
+          <i class="fas fa-angle-right" aria-hidden="true"></i>
         </a>
       {% else %}
-        <button class="join-item btn btn-sm btn-disabled">
-          <i class="fas fa-angle-right"></i>
+        <button type="button"
+                class="join-item btn btn-sm btn-disabled"
+                aria-label="Next page"
+                disabled>
+          <i class="fas fa-angle-right" aria-hidden="true"></i>
         </button>
       {% endif %}
     </div>
-  </div>
+  </nav>
 {% endif %}

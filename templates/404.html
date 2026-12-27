@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found (404) | LCR Car Rentals{% endblock %}
+
+{% block meta_description %}The page you requested could not be found on LCR Car Rentals Cebu City. Browse our available fleet or visit our FAQ.{% endblock %}
+
+{% block meta_robots %}noindex, nofollow{% endblock %}
+
+{% block content %}
+  <section class="min-h-[70vh] flex items-center justify-center px-4 pt-28 pb-16">
+    <div class="max-w-xl w-full bg-white rounded-2xl shadow-lg border border-gray-100 p-8 sm:p-10 text-center">
+      <p class="text-sm font-semibold uppercase tracking-wider text-blue-600 mb-2">Error 404</p>
+      <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">Page Not Found</h1>
+      <p class="text-gray-600 mb-8">
+        The vehicle or page you are looking for may have been moved or is no longer available.
+        Explore our active Cebu City car rental fleet or check our frequently asked questions.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="{% url 'landing' %}"
+           class="btn btn-primary text-white rounded-xl normal-case">
+          <i class="fas fa-car-side mr-2" aria-hidden="true"></i>Browse Available Fleet
+        </a>
+        <a href="{% url 'faq' %}"
+           class="btn btn-outline btn-primary rounded-xl normal-case">
+          <i class="fas fa-question-circle mr-2" aria-hidden="true"></i>View FAQ &amp; Locations
+        </a>
+      </div>
+    </div>
+  </section>
+{% endblock %}
