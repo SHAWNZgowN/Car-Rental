@@ -475,8 +475,8 @@ def evaluate_rag_dimensions(combined_text: str) -> dict[str, Any]:
         "brand_name": [
             ("LCR Car Rentals", r"\bLCR\s+Car\s+Rentals?\b"),
         ],
-        "cebu_city_address": [
-            ("Cebu City / Philippines", r"\bCebu\s+City\b.*\bPhilippines\b|\bCebu\s+City\b"),
+        "bohol_address": [
+            ("Bohol / Philippines", r"\b(Bohol|Tagbilaran(\s+City)?)\b.*\bPhilippines\b|\bBohol\b"),
         ],
         "contact_email": [
             ("Contact email", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
@@ -497,7 +497,7 @@ def evaluate_rag_dimensions(combined_text: str) -> dict[str, Any]:
         "pickup_locations": [
             (
                 "Pickup / return location",
-                r"\b(pick[\s-]?up\s+location|rental\s+office|Mactan|airport|return\s+location|Cebu\s+pickup)\b",
+                r"\b(pick[\s-]?up\s+location|rental\s+office|Tagbilaran|Panglao|Dauis|airport|return\s+location|Bohol\s+pickup)\b",
             ),
         ],
         "payment_cancellation_terms": [
@@ -673,7 +673,7 @@ def run_audit(
         llms["final_status"] == 200
         and "text/plain" in llms["headers"].get("content-type", "").lower()
         and "LCR Car Rentals" in llms["text"]
-        and "Cebu City" in llms["text"]
+        and "Bohol" in llms["text"]
     )
     discovery["/llms.txt"] = {
         "status": llms["final_status"],

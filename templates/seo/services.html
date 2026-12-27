@@ -4,8 +4,15 @@
 
 {% block content %}
   <!-- Hero Section -->
-  <section class="pt-28 pb-16 bg-gradient-to-br from-slate-900 via-blue-900 to-blue-800 text-white">
-    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+  <section class="relative pt-28 pb-20 bg-slate-900 text-white overflow-hidden">
+    <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=80"
+         alt="LCR Car Rentals Bohol self-drive and chauffeur fleet"
+         fetchpriority="high"
+         decoding="async"
+         class="absolute inset-0 w-full h-full object-cover" />
+    <div class="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-blue-950/75 to-slate-900/75"
+         aria-hidden="true"></div>
+    <div class="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
       <nav aria-label="Breadcrumb" class="mb-6 text-sm text-blue-200">
         <ol class="flex flex-wrap items-center gap-2">
           {% for label, url in breadcrumbs %}
@@ -23,10 +30,10 @@
 
       <div class="max-w-3xl">
         <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-5">
-          Car Rental Services in Cebu City
+          Car Rental Services in Bohol
         </h1>
         <p class="text-lg sm:text-xl text-blue-100 leading-relaxed">
-          Choose self-drive freedom or hire an experienced local driver across Cebu City and Mactan.
+          Choose self-drive freedom or hire an experienced local driver across Tagbilaran City, Dauis, Panglao, and Bohol.
           Clear daily rates in Philippine Pesos (PHP) with online GCash/PayMongo and office counter payment options.
         </p>
       </div>
@@ -37,99 +44,132 @@
   <section class="py-14 bg-gray-50">
     <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl space-y-8">
       <!-- Self-Drive -->
-      <article id="self-drive" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-          <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-3">
-            <span class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
-              <i class="fas fa-key" aria-hidden="true"></i>
-            </span>
-            Self-Drive Car Rentals
-          </h2>
-          {% if fleet_summary.min_price %}
-            <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-blue-50 text-blue-800 font-semibold text-sm">
-              Starting at ₱{{ fleet_summary.min_price|floatformat:0|intcomma }}/day
-            </span>
-          {% endif %}
+      <article id="self-drive" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5">
+            <img src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1600&q=80"
+                 alt="Self-drive car rental in Bohol"
+                 loading="lazy"
+                 decoding="async"
+                 class="w-full h-56 sm:h-64 object-cover rounded-xl shadow-sm" />
+          </div>
+          <div class="lg:col-span-7">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+              <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+                  <i class="fas fa-key" aria-hidden="true"></i>
+                </span>
+                Self-Drive Car Rentals
+              </h2>
+              {% if fleet_summary.min_price %}
+                <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-blue-50 text-blue-800 font-semibold text-sm">
+                  Starting at ₱{{ fleet_summary.min_price|floatformat:0|intcomma }}/day
+                </span>
+              {% endif %}
+            </div>
+            <p class="text-gray-700 leading-relaxed mb-4">
+              Drive on your own schedule across Tagbilaran City, Panglao, Dauis, Chocolate Hills, or Loboc. Choose from fuel-efficient
+              automatic and manual sedans, family SUVs, passenger vans, and pickup trucks.
+            </p>
+            <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-700">
+              <li class="flex items-start gap-2">
+                <i class="fas fa-check text-blue-600 mt-1" aria-hidden="true"></i>
+                <span>Valid government-issued ID and valid driver's license required (front &amp; back photos).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <i class="fas fa-check text-blue-600 mt-1" aria-hidden="true"></i>
+                <span>Full-to-full fuel policy with thorough pre-pickup inspection.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <i class="fas fa-check text-blue-600 mt-1" aria-hidden="true"></i>
+                <span>Advance booking supported with {{ seo_business.advance_turnaround_hours|default:48 }}-hour inspection turnaround.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <i class="fas fa-check text-blue-600 mt-1" aria-hidden="true"></i>
+                <span>Only the verified registered renter is authorized to operate the vehicle.</span>
+              </li>
+            </ul>
+          </div>
         </div>
-        <p class="text-gray-700 leading-relaxed mb-4">
-          Drive on your own schedule across Cebu City, Mactan, Busay, Moalboal, or Oslob. Choose from fuel-efficient
-          automatic and manual sedans, family SUVs, passenger vans, and pickup trucks.
-        </p>
-        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-700">
-          <li class="flex items-start gap-2">
-            <i class="fas fa-check text-blue-600 mt-1" aria-hidden="true"></i>
-            <span>Valid government-issued ID and valid driver's license required (front &amp; back photos).</span>
-          </li>
-          <li class="flex items-start gap-2">
-            <i class="fas fa-check text-blue-600 mt-1" aria-hidden="true"></i>
-            <span>Full-to-full fuel policy with thorough pre-pickup inspection.</span>
-          </li>
-          <li class="flex items-start gap-2">
-            <i class="fas fa-check text-blue-600 mt-1" aria-hidden="true"></i>
-            <span>Advance booking supported with {{ seo_business.advance_turnaround_hours|default:48 }}-hour inspection turnaround.</span>
-          </li>
-          <li class="flex items-start gap-2">
-            <i class="fas fa-check text-blue-600 mt-1" aria-hidden="true"></i>
-            <span>Only the verified registered renter is authorized to operate the vehicle.</span>
-          </li>
-        </ul>
       </article>
 
       <!-- With-Driver / Chauffeur -->
-      <article id="with-driver" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-          <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-3">
-            <span class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
-              <i class="fas fa-user-tie" aria-hidden="true"></i>
-            </span>
-            Chauffeur / With-Driver Rentals
-          </h2>
-          <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-indigo-50 text-indigo-800 font-semibold text-sm">
-            ₱{{ seo_business.driver_weekday_rate|default:1500|intcomma }} Weekday &middot; ₱{{ seo_business.driver_weekend_rate|default:2000|intcomma }} Weekend
-          </span>
-        </div>
-        <p class="text-gray-700 leading-relaxed mb-4">
-          Relax while a licensed, experienced LCR driver navigates Cebu traffic and scenic provincial highways.
-          Ideal for visiting tourists, executives, weddings, and group itineraries.
-        </p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 rounded-xl p-5 border border-gray-200">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Weekday Driver Rate (Mon–Fri)</p>
-            <p class="text-2xl font-bold text-gray-900 mt-1">₱{{ seo_business.driver_weekday_rate|default:1500|intcomma }} <span class="text-sm font-normal text-gray-600">/day</span></p>
+      <article id="with-driver" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-7 order-2 lg:order-1">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+              <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                  <i class="fas fa-user-tie" aria-hidden="true"></i>
+                </span>
+                Chauffeur / With-Driver Rentals
+              </h2>
+              <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-indigo-50 text-indigo-800 font-semibold text-sm">
+                ₱{{ seo_business.driver_weekday_rate|default:1500|intcomma }} Weekday &middot; ₱{{ seo_business.driver_weekend_rate|default:2000|intcomma }} Weekend
+              </span>
+            </div>
+            <p class="text-gray-700 leading-relaxed mb-4">
+              Relax while a licensed, experienced LCR driver navigates Bohol roads and scenic countryside highways.
+              Ideal for visiting tourists, executives, weddings, and group itineraries.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 rounded-xl p-5 border border-gray-200">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Weekday Driver Rate (Mon–Fri)</p>
+                <p class="text-2xl font-bold text-gray-900 mt-1">₱{{ seo_business.driver_weekday_rate|default:1500|intcomma }} <span class="text-sm font-normal text-gray-600">/day</span></p>
+              </div>
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Weekend Driver Rate (Sat–Sun)</p>
+                <p class="text-2xl font-bold text-gray-900 mt-1">₱{{ seo_business.driver_weekend_rate|default:2000|intcomma }} <span class="text-sm font-normal text-gray-600">/day</span></p>
+              </div>
+            </div>
+            <p class="text-xs text-gray-600 mt-3">
+              Driver fee is added to the vehicle's daily rental rate. Valid government ID is still required for renter account verification; a renter's driver's license is not required when booking with an LCR driver.
+            </p>
           </div>
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Weekend Driver Rate (Sat–Sun)</p>
-            <p class="text-2xl font-bold text-gray-900 mt-1">₱{{ seo_business.driver_weekend_rate|default:2000|intcomma }} <span class="text-sm font-normal text-gray-600">/day</span></p>
+          <div class="lg:col-span-5 order-1 lg:order-2">
+            <img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=80"
+                 alt="Chauffeur and with-driver car rental service in Bohol"
+                 loading="lazy"
+                 decoding="async"
+                 class="w-full h-56 sm:h-64 object-cover rounded-xl shadow-sm" />
           </div>
         </div>
-        <p class="text-xs text-gray-600 mt-3">
-          Driver fee is added to the vehicle's daily rental rate. Valid government ID is still required for renter account verification; a renter's driver's license is not required when booking with an LCR driver.
-        </p>
       </article>
 
       <!-- Long-Term & Airport Pickup -->
-      <article id="long-term" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
-        <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-3 mb-4">
-          <span class="w-10 h-10 rounded-xl bg-green-100 text-green-700 flex items-center justify-center">
-            <i class="fas fa-plane-arrival" aria-hidden="true"></i>
-          </span>
-          Airport Pickup, Multi-Day &amp; Extended Rentals
-        </h2>
-        <p class="text-gray-700 leading-relaxed mb-4">
-          Need a car waiting after landing in Cebu or for a multi-week business stay? Book multi-day reservations
-          online with designated Cebu pickup locations and request rental extensions directly from your customer
-          dashboard (subject to vehicle availability and staff approval).
-        </p>
-        {% if pickup_locations %}
-          <div class="flex flex-wrap gap-2 mt-4">
-            {% for loc in pickup_locations %}
-              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-800 text-sm font-medium">
-                <i class="fas fa-map-pin text-blue-600 text-xs" aria-hidden="true"></i>
-                {{ loc.name }}{% if loc.is_rental_office %} (Main Office){% endif %}
-              </span>
-            {% endfor %}
+      <article id="long-term" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5">
+            <img src="https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1600&q=80"
+                 alt="Bohol-Panglao airport pickup and multi-day car rental"
+                 loading="lazy"
+                 decoding="async"
+                 class="w-full h-56 sm:h-64 object-cover rounded-xl shadow-sm" />
           </div>
-        {% endif %}
+          <div class="lg:col-span-7">
+            <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-3 mb-4">
+              <span class="w-10 h-10 rounded-xl bg-green-100 text-green-700 flex items-center justify-center">
+                <i class="fas fa-plane-arrival" aria-hidden="true"></i>
+              </span>
+              Airport Pickup, Multi-Day &amp; Extended Rentals
+            </h2>
+            <p class="text-gray-700 leading-relaxed mb-4">
+              Need a car waiting after landing at Bohol-Panglao International Airport or for a multi-week business stay? Book multi-day reservations
+              online with designated Bohol pickup locations and request rental extensions directly from your customer
+              dashboard (subject to vehicle availability and staff approval).
+            </p>
+            {% if pickup_locations %}
+              <div class="flex flex-wrap gap-2 mt-4">
+                {% for loc in pickup_locations %}
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-800 text-sm font-medium">
+                    <i class="fas fa-map-pin text-blue-600 text-xs" aria-hidden="true"></i>
+                    {{ loc.name }}{% if loc.is_rental_office %} (Main Office){% endif %}
+                  </span>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
       </article>
 
       <!-- Payment Options -->
@@ -145,7 +185,7 @@
             </ul>
           </div>
           <div class="rounded-xl border border-amber-100 bg-amber-50/50 p-6">
-            <h3 class="text-lg font-bold text-gray-900 mb-2">Counter Payment (Cebu City Office)</h3>
+            <h3 class="text-lg font-bold text-gray-900 mb-2">Counter Payment (Bohol Rental Office)</h3>
             <ul class="space-y-2 text-sm text-gray-700">
               <li><strong>Convenience Fee:</strong> 0% (Cash or GCash at counter)</li>
               <li><strong>Payment Window:</strong> Settle within {{ seo_business.counter_payment_window_hours|default:48 }} hours of approval</li>
@@ -162,7 +202,7 @@
     <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl text-center">
       <h2 class="text-2xl sm:text-3xl font-bold mb-4">Find the Right Vehicle for Your Trip</h2>
       <p class="text-blue-100 text-lg mb-8">
-        Filter by category, brand, transmission, and fuel type with real-time Cebu availability.
+        Filter by category, brand, transmission, and fuel type with real-time Bohol availability.
       </p>
       <div class="flex flex-col sm:flex-row justify-center gap-4">
         <a href="{% url 'landing' %}"

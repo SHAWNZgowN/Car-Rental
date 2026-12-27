@@ -17,24 +17,24 @@ ALLOWED_FILTER_KEYS = ("brand", "category", "transmission", "fuel_type", "search
 
 CATEGORY_DESCRIPTIONS: dict[str, str] = {
     Car.Category.SEDAN: (
-        "Fuel-efficient automatic and manual sedans ideal for Cebu City errands, "
-        "business trips, Mactan airport transfers, and coastal day drives."
+        "Fuel-efficient automatic and manual sedans ideal for Tagbilaran City errands, "
+        "business trips, Bohol-Panglao airport transfers, and coastal day drives."
     ),
     Car.Category.SUV: (
-        "Spacious 7-seater and family SUVs built for Cebu highland routes, "
-        "Busay, Moalboal, Oslob, and group out-of-town travel."
+        "Spacious 7-seater and family SUVs built for Bohol countryside routes, "
+        "Chocolate Hills, Loboc, Panglao, and group out-of-town travel."
     ),
     Car.Category.VAN: (
         "Comfortable passenger vans for corporate teams, family vacations, "
-        "airport group pickups, and Cebu island tours with optional chauffeur."
+        "airport group pickups, and Bohol island tours with optional chauffeur."
     ),
     Car.Category.TRUCK: (
         "Rugged pickup trucks for heavy-duty transport, outdoor adventures, "
-        "and provincial roads across Cebu."
+        "and provincial roads across Bohol."
     ),
     Car.Category.CONVERTIBLE: (
         "Stylish convertible vehicles for weddings, special occasions, "
-        "and scenic coastal drives around Cebu."
+        "and scenic coastal drives around Bohol and Panglao."
     ),
 }
 
@@ -224,7 +224,7 @@ def build_category_description(category_value: str, category_label: str) -> str:
     return CATEGORY_DESCRIPTIONS.get(
         category_value,
         (
-            f"Browse well-maintained {category_label} rentals in Cebu City from "
+            f"Browse well-maintained {category_label} rentals in Bohol from "
             "LCR Car Rentals. Available for self-drive or with a professional driver."
         ),
     )
@@ -233,7 +233,7 @@ def build_category_description(category_value: str, category_label: str) -> str:
 def build_brand_description(brand_label: str) -> str:
     """Return SEO intro copy for a brand collection page."""
     return (
-        f"Rent reliable {brand_label} vehicles in Cebu City with transparent daily PHP "
-        "rates, verified units, flexible Cebu pickup locations, and optional chauffeur "
+        f"Rent reliable {brand_label} vehicles in Bohol with transparent daily PHP "
+        "rates, verified units, flexible Bohol pickup locations, and optional chauffeur "
         "service from LCR Car Rentals."
     )

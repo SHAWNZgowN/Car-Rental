@@ -13,10 +13,10 @@ from apps.rentals.templatetags.media_tags import optimize_car_image
 from .business import get_business_info, get_canonical_origin
 
 _KNOWS_ABOUT = [
-    "Car Rental in Cebu City",
+    "Car Rental in Bohol",
     "Self-Drive Car Rental",
     "With-Driver Chauffeur Service",
-    "Cebu Airport Pickup & Transfers",
+    "Bohol-Panglao Airport Pickup & Transfers",
     "Long-Term Vehicle Lease",
 ]
 
@@ -96,7 +96,7 @@ def _build_vehicle_offer(origin: str, car: Any, car_url: str) -> dict[str, Any]:
         "availability": _car_availability_url(car),
         "url": car_url,
         "seller": {"@id": f"{origin}/#business"},
-        "areaServed": "Cebu City, Cebu, Philippines",
+        "areaServed": "Tagbilaran City, Bohol, Philippines",
         "priceSpecification": {
             "@type": "UnitPriceSpecification",
             "price": price_str,
@@ -307,7 +307,7 @@ def build_home_json_ld(
     if car_list:
         graph.append(
             _build_car_list_node(
-                origin, car_list, "LCR Car Rentals Available Fleet in Cebu City"
+                origin, car_list, "LCR Car Rentals Available Fleet in Bohol"
             )
         )
     return serialize_json_ld({"@context": "https://schema.org", "@graph": graph})
@@ -329,7 +329,7 @@ def build_car_detail_json_ld(
 
     description = (
         f"Rent the {car.name} ({brand_label} {category_label}, {trans_label}, {fuel_label},"
-        f" {car.seats} seats) in Cebu City for ₱{car.price:,.0f}/day with LCR Car Rentals."
+        f" {car.seats} seats) in Bohol for ₱{car.price:,.0f}/day with LCR Car Rentals."
     )
     if car.driver_available:
         description += (
@@ -428,7 +428,7 @@ def build_services_json_ld(
 
     self_drive_offer: dict[str, Any] = {
         "@type": "Offer",
-        "name": "Self-Drive Car Rental in Cebu City",
+        "name": "Self-Drive Car Rental in Bohol",
         "description": (
             "Daily self-drive rentals across Sedans, SUVs, Vans, and Trucks with"
             " valid government ID and driver's license verification."
@@ -456,7 +456,7 @@ def build_services_json_ld(
         "@type": "Offer",
         "name": "With-Driver (Chauffeur) Service — Weekday",
         "description": (
-            f"Optional professional driver add-on in Cebu City at"
+            f"Optional professional driver add-on in Bohol at"
             f" ₱{biz['driver_weekday_rate']:,}/day on weekdays."
         ),
         "price": weekday_str,
@@ -476,7 +476,7 @@ def build_services_json_ld(
         "@type": "Offer",
         "name": "With-Driver (Chauffeur) Service — Weekend",
         "description": (
-            f"Optional professional driver add-on in Cebu City at"
+            f"Optional professional driver add-on in Bohol at"
             f" ₱{biz['driver_weekend_rate']:,}/day on weekends."
         ),
         "price": weekend_str,
@@ -494,10 +494,10 @@ def build_services_json_ld(
     }
     long_term_offer = {
         "@type": "Offer",
-        "name": "Long-Term Rentals & Cebu Airport / City Pickup",
+        "name": "Long-Term Rentals & Bohol-Panglao Airport / Tagbilaran Pickup",
         "description": (
-            "Extended multi-day rentals and scheduled pickups at designated Cebu City"
-            " and airport pickup locations with return at our main Cebu rental office."
+            "Extended multi-day rentals and scheduled pickups at designated Tagbilaran,"
+            " Dauis, Panglao, and airport pickup locations with return at our main Bohol rental office."
         ),
         "priceCurrency": "PHP",
         "priceValidUntil": valid_until,
@@ -512,7 +512,7 @@ def build_services_json_ld(
         [
             {
                 "@type": "WebPage",
-                "name": "Car Rental Services in Cebu City | Self-Drive & With-Driver | LCR",
+                "name": "Car Rental Services in Bohol | Self-Drive & With-Driver | LCR",
                 "url": f"{origin}/services/",
                 "isPartOf": {"@id": f"{origin}/#website"},
                 "about": {"@id": f"{origin}/#business"},

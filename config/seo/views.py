@@ -144,13 +144,13 @@ def site_webmanifest(request):
 
 @require_GET
 def about_page(request):
-    """Public canonical About Us page for LCR Car Rentals Cebu City."""
+    """Public canonical About Us page for LCR Car Rentals Bohol."""
     pickup_locations = get_pickup_locations()
     fleet_summary = get_fleet_summary()
     canonical_url = build_canonical_url(request, "/about/")
-    page_title = "About LCR Car Rentals | Trusted Car Rental in Cebu City Since 2020"
+    page_title = "About LCR Car Rentals | Trusted Car Rental in Bohol Since 2020"
     meta_description = (
-        "Learn about LCR Car Rentals in Cebu City, Philippines — serving locals, business"
+        "Learn about LCR Car Rentals in Tagbilaran City, Bohol, Philippines — serving locals, business"
         " travelers, and tourists since 2020 with self-drive and with-driver vehicles."
     )
     breadcrumbs = [("Home", "/"), ("About Us", "/about/")]
@@ -184,10 +184,10 @@ def services_page(request):
     pickup_locations = get_pickup_locations()
     fleet_summary = get_fleet_summary()
     canonical_url = build_canonical_url(request, "/services/")
-    page_title = "Car Rental Services in Cebu City | Self-Drive & With-Driver | LCR"
+    page_title = "Car Rental Services in Bohol | Self-Drive & With-Driver | LCR"
     meta_description = (
-        "Explore LCR Car Rentals services in Cebu City: self-drive rentals, optional"
-        " chauffeur service (₱1,500/day weekday, ₱2,000/day weekend), and Cebu pickup points."
+        "Explore LCR Car Rentals services in Bohol: self-drive rentals, optional"
+        " chauffeur service (₱1,500/day weekday, ₱2,000/day weekend), and Bohol pickup points."
     )
     breadcrumbs = [("Home", "/"), ("Services", "/services/")]
     return render(
@@ -212,16 +212,16 @@ def services_page(request):
 
 @require_GET
 def faq_page(request):
-    """Public Cebu Car Rental FAQ page with FAQPage JSON-LD."""
+    """Public Bohol Car Rental FAQ page with FAQPage JSON-LD."""
     pickup_locations = get_pickup_locations()
     fleet_summary = get_fleet_summary()
     faq_items = get_faq_items(
         fleet_summary=fleet_summary, pickup_locations=pickup_locations
     )
     canonical_url = build_canonical_url(request, "/faq/")
-    page_title = "Cebu Car Rental FAQ | Rates, Requirements & Policies | LCR Car Rentals"
+    page_title = "Bohol Car Rental FAQ | Rates, Requirements & Policies | LCR Car Rentals"
     meta_description = (
-        "Answers to frequently asked questions about renting a car in Cebu City with LCR"
+        "Answers to frequently asked questions about renting a car in Bohol with LCR"
         " Car Rentals: PHP daily rates, driver fees, valid IDs, GCash/counter payment, and policies."
     )
     breadcrumbs = [("Home", "/"), ("FAQ", "/faq/")]
@@ -253,7 +253,7 @@ def terms_page(request):
     pickup_locations = get_pickup_locations()
     fleet_summary = get_fleet_summary()
     canonical_url = build_canonical_url(request, "/terms/")
-    page_title = "Terms & Conditions | LCR Car Rentals Cebu City"
+    page_title = "Terms & Conditions | LCR Car Rentals Bohol"
     meta_description = (
         "Read LCR Car Rentals Terms & Conditions covering our no-refund policy, valid"
         " driver's license requirements, full-to-full fuel rules, late returns, and damages."
@@ -289,7 +289,7 @@ def privacy_page(request):
     pickup_locations = get_pickup_locations()
     fleet_summary = get_fleet_summary()
     canonical_url = build_canonical_url(request, "/privacy/")
-    page_title = "Privacy Policy | LCR Car Rentals Cebu City"
+    page_title = "Privacy Policy | LCR Car Rentals Bohol"
     meta_description = (
         "Learn how LCR Car Rentals protects your account information, government ID and"
         " driver's license verification documents, and PayMongo payment records."
